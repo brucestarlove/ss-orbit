@@ -1,42 +1,93 @@
 {
   "name": "@starlove/orbit",
-  "version": "1.4.1",
-  "description": "Starscape Orbit — local-first, pretty, human-ai-first kanban system.",
+  "version": "2.0.0",
+  "description": "Starscape Orbit: a local-first kanban board for people and their AI agents.",
   "license": "AGPL-3.0",
   "type": "module",
+  "types": "./lib/orbit.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/orbit.d.ts",
+      "default": "./lib/orbit.js"
+    },
+    "./store": {
+      "types": "./lib/store/types.d.ts",
+      "default": "./lib/store/types.js"
+    },
+    "./store/conformance": {
+      "types": "./lib/store/conformance.d.ts",
+      "default": "./lib/store/conformance.js"
+    },
+    "./store/memory": {
+      "types": "./lib/adapters/memory/index.d.ts",
+      "default": "./lib/adapters/memory/index.js"
+    },
+    "./store/sqlite": {
+      "types": "./lib/adapters/sqlite/index.d.ts",
+      "node": "./lib/adapters/sqlite/index.js"
+    },
+    "./store/indexeddb": {
+      "types": "./lib/adapters/indexeddb/index.d.ts",
+      "default": "./lib/adapters/indexeddb/index.js"
+    },
+    "./http": {
+      "types": "./lib/http/app.d.ts",
+      "default": "./lib/http/app.js"
+    },
+    "./client": {
+      "types": "./lib/client/http.d.ts",
+      "default": "./lib/client/http.js"
+    },
+    "./package.json": "./package.json"
+  },
   "packageManager": "pnpm@10.20.0",
   "bin": {
-    "orbit": "./src/cli/orbit.js"
+    "orbit": "./lib/cli/orbit.js"
   },
   "files": [
     ".dockerignore",
     "Dockerfile",
-    "SKILL-ORBIT.md",
-    "build.mjs",
-    "docs",
+    "llms.txt",
+    "docs/AGENT_GUIDE.md",
+    "docs/UPDATING.md",
     "dist/full",
-    "public",
-    "src",
-    "package.json"
+    "lib",
+    "package.json",
+    "src/cli/orbit.js",
+    "src/mcp-server.js"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "prepublishOnly": "node build.mjs --edition=full",
-    "dev": "node src/server.js",
-    "dev:site": "pnpm run build:preview && pnpm run build:site && node serve-site.mjs",
-    "orbit": "node src/cli/orbit.js",
-    "build": "pnpm run build:bundle && pnpm run build:preview && pnpm run build:site",
-    "build:vercel": "pnpm run build:preview && pnpm run build:site",
+    "prepack": "node build.mjs --edition=full && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json && node lib/cli/orbit.js run",
+    "dev:site": "npm run build:preview && npm run build:site && node serve-site.mjs",
+    "orbit": "node lib/cli/orbit.js",
+    "build": "npm run build:bundle && npm run build:preview && npm run build:site",
+    "build:vercel": "npm run build:preview && npm run build:site",
+    "build:cloudflare": "npm run build:vercel && node scripts/cloudflare-assets.mjs",
+    "deploy:cloudflare": "npm run build:cloudflare && npx --yes wrangler@4.151.3 deploy",
     "build:bundle": "node build.mjs --edition=full",
     "build:preview": "node build.mjs --edition=preview",
     "build:site": "node build.mjs --edition=site",
+    "build:node": "tsc -p tsconfig.build.json",
     "serve:site": "node serve-site.mjs",
-    "test": "node --test"
+    "test": "tsc -p tsconfig.build.json && vitest run",
+    "check:docker": "node scripts/check-dockerfile.mjs",
+    "test:contract": "tsc -p tsconfig.build.json && node test/contract/run.mjs",
+    "bench": "node scripts/bench/bench.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p web/tsconfig.json",
+    "lint": "eslint . && node scripts/react-compiler-check.mjs",
+    "lint:copy": "node scripts/lint-copy.mjs",
+    "lint:docs": "tsc -p tsconfig.build.json && node scripts/lint-docs.mjs",
+    "verify": "npm run typecheck && npm run lint && npm run lint:copy && npm run build:bundle && npm test && node scripts/lint-docs.mjs && npm run test:contract",
+    "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=chromium-full --project=chromium-site",
+    "renders": "E2E_RENDERS=1 playwright test --project=renders && python3 e2e/support/quantize.py .tmp/renders"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": "^22.16.0 || >=24.0.0"
   },
   "repository": {
     "type": "git",
@@ -54,8 +105,39 @@
     "task-board",
     "claude-code"
   ],
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@babel/core": "8.0.9",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.64.1",
+    "@rolldown/plugin-babel": "0.2.4",
+    "@starlove/ui": "^3.4.0",
+    "@starlove/ui-react": "3.4.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "babel-plugin-react-compiler": "1.0.0",
+    "esbuild": "^0.25.0",
+    "eslint": "10.13.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "fake-indexeddb": "6.2.6",
+    "jsdom": "30.1.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sonner": "2.0.8",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vite": "8.3.5",
+    "vitest": "5.0.5",
+    "zustand": "5.0.16"
+  },
   "dependencies": {
-    "@starlove/ui": "^3.3.3",
-    "esbuild": "^0.25.0"
+    "@hono/node-server": "^2.1.5",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "hono": "^4.13.14",
+    "zod": "^4.6.7"
   }
 }

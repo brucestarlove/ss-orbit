@@ -1,54 +1,24 @@
-# MCP Setup
+# MCP setup
 
-Use `mcp-client.example.json` in this folder as a copy-editable starting point for any MCP-capable client, including VS Code, Cursor, Claude Desktop, Claude Code, Codex, OpenCode, and similar tools.
+The easiest path is to ask your agent: "Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt". [`llms.txt`](../llms.txt) has the registration command or config for each client.
 
-The easiest path is **Settings -> AI** in the web app:
+To do it by hand, use **Settings → AI** in the web app: say whether your agent has a shell or is an app that uses MCP, choose the app, then copy its setup (some apps also get an "Add to" link that does it in one step). The config tells the client how to start Orbit's MCP helper (`orbit mcp`). It does **not** copy board data or markdown files into the agent.
 
-1. Confirm or change the detected operating system.
-2. Choose the AI app or agent harness.
-3. Copy the generated setup snippet.
-4. Paste it into that app's MCP settings or run the generated CLI command.
+1. Start Orbit with `orbit run` and create/import a board in the browser (or let the agent run `boards new <name>`). No repository is required.
+2. Copy the generated command or config in Settings → AI into your app (Claude Code, Codex, Cursor, VS Code, Claude Desktop, Hermes Agent, OpenCode and about thirty more are listed, each with where its setup goes), or use the generic shape for another MCP app; restart that app.
+3. The agent gets two tools, `orbit_read` and `orbit_write`, each taking one command line (`view`, `take`, `finish #12`; long text in `text`). It learns the workflow from the server: `initialize` returns short instructions, `take` returns the card with the board's rules and next steps, `help` lists every command, and the `orbit://guide` resource holds the full guide ([`AGENT_GUIDE.md`](AGENT_GUIDE.md)). Set `ORBIT_AGENT_NAME` in the client's environment so the board shows who did what.
+4. Agents with a shell need no MCP at all: the same commands run as `orbit view`, `orbit take`, `orbit finish 12 -m "..."`.
 
-Orbit generates neutral template paths for Windows, macOS, and Linux. Replace those placeholders with the real path to **`src/mcp-server.js`** inside your Orbit checkout. That tells the AI client **how to spawn the MCP helper**; it does not ship markdown or project context—the agent reads files (like `SKILL-ORBIT.md`) from whichever repo/workspace you opened.
+A desktop app that can't see your shell's `PATH` can start the server by full paths: the command is `node` (the output of `command -v node`), and the arguments are `["<output of npm root -g>/@starlove/orbit/lib/cli/orbit.js", "mcp"]`. The snippet in Settings → AI says the same for your install.
 
-Board data lives under each tracked repo at `.orbit/board.db` (flat file or `.orbit/boards/<slug>/` for extra boards)—not beside the MCP script.
+## Local board selection
 
-After installing Orbit as a package, run **`orbit init`** in (or with `--cwd` pointing at) the repo where you want `.orbit/`, **`AGENTS.md`**, and the managed **`SKILL-ORBIT.md`** so agents and MCP line up with that tree. Orbit enables the AI Ready / In Progress / Review agent lanes by default. Add `--no-ai` if you want AI collaboration disabled, and add `--example` if you want the onboarding example tickets. Keep repo-specific agent customization in `AGENTS.md` or board *Agent Instructions*; `SKILL-ORBIT.md` is Orbit-managed and may be overwritten by `orbit init` or refreshed by `orbit run`.
+Local MCP and the web runtime must use the **same `DATA_DIR`** (default `~/.starscape/orbit`). Board databases live in `DATA_DIR/boards/<slug>/board.db` with attachments beside them, not in a code repo. The directory an agent starts in never chooses or creates a board. If there is exactly one local board, that board is the session fallback. For multiple boards, `view <board>` chooses one for the session, `--board <slug>` or `board#12` names one per command, `ORBIT_BOARD` sets one per agent, and `boards use <board>` sets the default for every folder and agent on this computer.
 
-The generated format changes by app:
+Orbit writes no files into a repo. A project's rules for agents belong in the board's Agent Instructions (Settings → AI), which `take` and `journal` hand to every agent.
 
-- Cursor, Claude Desktop, and generic MCP clients get `mcpServers` JSON.
-- VS Code gets an `mcp.json` snippet with a top-level `servers` object.
-- Claude Code gets a `claude mcp add ... -- node ...` command.
-- Codex gets a `[mcp_servers.starscape-orbit]` TOML snippet.
-- OpenCode gets an `opencode.json` snippet under `mcp`.
+## Remote mode and privacy
 
-The checked-in example file is not read automatically by Starscape Orbit. It exists so a user can:
+Set `ORBIT_MODE=remote`, `ORBIT_API_URL=<private server origin>`, and preferably `ORBIT_BOARD=<slug>` for a remote MCP client or the `orbit` CLI. Both send the same commands to the server's `POST /api/cmd` instead of opening local SQLite, and refuse to start without `ORBIT_API_URL`. This does **not** add authentication: the current Orbit HTTP server is single-trust-domain and must be reachable only through an operator-controlled private access boundary. Never point remote MCP at a public multi-user instance without a real per-board authorization layer.
 
-1. Open the example.
-2. Copy the `minimal-agent-board` server block into their own MCP client config.
-3. Replace the path to `src/mcp-server.js` with the absolute path on your machine.
-4. Restart the MCP client.
-
-By default MCP runs in local mode. It finds a board from an explicit project root first: pass `orbit mcp --cwd <repo>` or set `PROJECT_ROOT=<repo>` in persistent MCP configs. If neither is set, it falls back to the process cwd and walks upward to the first ancestor with `.orbit/board.db`. Prefer explicit roots for long-lived agent configs so launching the agent from another folder does not attach the wrong board.
-
-For a shared/deployed board, run MCP in remote mode instead: set `ORBIT_MODE=remote`, `ORBIT_API_URL=<server origin>`, and usually `ORBIT_DEFAULT_BOARD=<slug-or-id>`. Remote mode calls the HTTP API and does not open or auto-create local `.orbit` databases; it fails at startup if `ORBIT_API_URL` is missing. **`AGENTS.md` / `SKILL-ORBIT.md`** are unrelated to MCP transport: agents open them via the workspace file tree, `orbit init` keeps a terse Orbit pointer section in `AGENTS.md`, and `orbit run` refreshes managed `SKILL-ORBIT.md` copies for registered repos.
-
-Typical use:
-
-- Keep the web UI running with `orbit run` (`node src/server.js` is fine for source-tree development, but `orbit run` is the package command that refreshes managed `SKILL-ORBIT.md` copies).
-- Point the MCP client at `node src/cli/orbit.js mcp --cwd /absolute/project`, set `PROJECT_ROOT=/absolute/project` with `node src/mcp-server.js`, or paste the generated setup from Settings -> AI.
-- Use the MCP tools to claim tickets, read context, update implementation fields, and write project memory.
-
-## System Impact
-
-Running the MCP server starts a small local helper process. It reads and updates the same local board data as the web app, does not publish the board to the internet, and can be removed from your AI app's MCP settings whenever you want.
-
-On Windows, that helper process can keep `.orbit/board.db` and its WAL/SHM sidecar files locked while the AI client is running. Before deleting or recloning a repo that has an Orbit board, close or restart the AI client, stop any Orbit runtime terminal, and prefer `orbit reset --cwd <repo>` for cleanup.
-
-The MCP server is only the bridge. Your AI app is still the part that decides what to do, and that app may send ticket context to its AI provider when you ask it to work on cards. Only connect AI apps you trust with this project.
-
-Important:
-
-- Run the MCP helper and web server against the **same Orbit checkout and `DATA_DIR`** (default `~/.orbit`, override with `DATA_DIR=/path`) so they share one `registry.db` and agree on paths to `.orbit/board.db` files—but remember **`AGENTS.md` / `SKILL-ORBIT.md` are plain repo text**, not streamed over MCP.
-- The generated setup assumes local/open mode. Protected deployments can still add MCP auth manually later.
+The MCP process can hold SQLite handles open (especially on Windows). Stop Orbit and restart the AI client before moving or deleting a board. AI clients may send ticket context to their own providers when instructed; connect only clients you trust.

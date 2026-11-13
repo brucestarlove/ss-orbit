@@ -1,0 +1,27 @@
+{
+  // orbit.starscape.app on Cloudflare Workers static assets: the landing at / and the
+  // browser edition at /app/ (dist/site, from `node build.mjs --edition=site`).
+  // `npm run build:cloudflare` builds dist/site and writes _headers and _redirects from
+  // vercel.json, the one source of the site's headers and rewrites
+  // (scripts/cloudflare-assets.mjs); `npm run deploy:cloudflare` runs that build, then
+  // `wrangler deploy`. Never a bare `wrangler deploy`, which ships whatever dist/site holds.
+  "name": "orbit",
+  // The date of the workerd that wrangler 4.151.3 installs (1.20261019.1).
+  "compatibility_date": "2026-10-19",
+  // One address for people: the browser edition keeps boards per address (origin), so a
+  // second one (workers.dev) would hold a second, separate set. Preview URLs stay on for checks.
+  "workers_dev": false,
+  "preview_urls": true,
+  // The custom domain; Cloudflare keeps its DNS record, which nobody edits by hand.
+  "routes": [{ "pattern": "orbit.starscape.app", "custom_domain": true }],
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./dist/site",
+    // Unknown paths answer a bare 404, as the site always has.
+    "not_found_handling": "none",
+    // A folder keeps its slash: /app redirects to /app/, where the browser edition's
+    // relative requests (./version.json) resolve. Pages stay clean: /install serves
+    // install.html, and /install.html redirects to /install.
+    "html_handling": "auto-trailing-slash"
+  }
+}

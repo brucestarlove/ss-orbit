@@ -1,0 +1,122 @@
+{
+ "format": "orbit-board-export",
+ "version": 9,
+ "exported_at": "2026-10-29T11:14:30.050Z",
+ "include_attachments": false,
+ "board": {
+  "id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+  "slug": "side",
+  "name": "Side Quests",
+  "repo_url": "",
+  "system_path": "",
+  "default_branch": "main",
+  "project_notes": "",
+  "agent_instructions": "",
+  "ai_enabled": 0,
+  "created_at": "2026-10-29T11:13:44.897Z",
+  "updated_at": "2026-10-29T11:13:44.897Z"
+ },
+ "states": [
+  {
+   "id": "48e3bfaf-e2fc-44ea-8f0a-626591a4192a",
+   "board_id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+   "name": "Backlog",
+   "position": 0,
+   "is_default": 0,
+   "role": null,
+   "created_at": "2026-10-29T11:13:44.897Z"
+  },
+  {
+   "id": "61b0f358-8656-4c5d-b2ec-cb1eef24a5a4",
+   "board_id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+   "name": "Todo",
+   "position": 1,
+   "is_default": 1,
+   "role": null,
+   "created_at": "2026-10-29T11:13:44.897Z"
+  },
+  {
+   "id": "bc0b9ac2-8991-416c-b6e7-1f75d2ddd4db",
+   "board_id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+   "name": "In Progress",
+   "position": 2,
+   "is_default": 0,
+   "role": "in_progress",
+   "created_at": "2026-10-29T11:13:44.897Z"
+  },
+  {
+   "id": "7bc48711-f158-494d-b4c4-2f008d577187",
+   "board_id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+   "name": "Review",
+   "position": 3,
+   "is_default": 0,
+   "role": "review",
+   "created_at": "2026-10-29T11:13:44.897Z"
+  },
+  {
+   "id": "0907880e-6722-4484-952b-2ee1b4134b7c",
+   "board_id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+   "name": "Done",
+   "position": 4,
+   "is_default": 0,
+   "role": "done",
+   "created_at": "2026-10-29T11:13:44.897Z"
+  },
+  {
+   "id": "3976d2fb-3866-4d81-b88f-9980f24c27ed",
+   "board_id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+   "name": "Cancelled",
+   "position": 5,
+   "is_default": 0,
+   "role": null,
+   "created_at": "2026-10-29T11:13:44.897Z"
+  }
+ ],
+ "labels": [],
+ "tickets": [
+  {
+   "id": "6953156b-10b7-45da-b672-8c6bb4e73cd8",
+   "board_id": "e0f7554c-8a42-4a19-a112-0d1d4976460a",
+   "number": 1,
+   "title": "Sketch a new flag",
+   "description": "",
+   "type": "task",
+   "parent_ticket_id": null,
+   "ai_plan": "",
+   "plan_artifact_path": "",
+   "implementation_summary": "",
+   "implementation_artifact_path": "",
+   "implementation_updates": "",
+   "state_id": "61b0f358-8656-4c5d-b2ec-cb1eef24a5a4",
+   "priority": 2,
+   "created_by": "local",
+   "created_at": "2026-10-29T11:14:15.783Z",
+   "updated_at": "2026-10-29T11:14:15.783Z",
+   "archived_at": null,
+   "labels": []
+  }
+ ],
+ "comments": [],
+ "review_verdicts": [],
+ "relations": [],
+ "attachments": [],
+ "board_entries": [],
+ "events": [
+  {
+   "id": "f78fdeb7-8b49-4774-b5a4-aa36e0a51aad",
+   "ticket_id": null,
+   "actor": "local",
+   "type": "board_created",
+   "body_json": "{\"board_id\":\"e0f7554c-8a42-4a19-a112-0d1d4976460a\",\"slug\":\"side\"}",
+   "created_at": "2026-10-29T11:13:44.897Z"
+  },
+  {
+   "id": "dcb55faa-16a8-4e9c-92b8-b299515e2573",
+   "ticket_id": "6953156b-10b7-45da-b672-8c6bb4e73cd8",
+   "actor": "local",
+   "type": "ticket_created",
+   "body_json": "{\"title\":\"Sketch a new flag\",\"type\":\"task\",\"parent_ticket_id\":null}",
+   "created_at": "2026-10-29T11:14:15.783Z"
+  }
+ ]
+}

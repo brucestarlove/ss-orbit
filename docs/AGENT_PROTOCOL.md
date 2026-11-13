@@ -2,9 +2,9 @@
 
 The board is intentionally agent-first. Agents should not scrape the UI. They should call the API and ask for narrow context packs.
 
-If an MCP client is available, use the MCP server instead of rebuilding these HTTP calls yourself. The MCP tools map directly to the same core operations.
+Most agents want the command language instead: `POST /api/cmd` with `{ "command": "view", "board": "<slug>", "text": "..." }` runs the same commands as the `orbit` CLI and the `orbit_read`/`orbit_write` MCP tools and answers compact text (`{ "ok", "text", "board", "kind" }`, plus `data` with `"json": true`). Name the agent with `x-orbit-actor-type: agent` and `x-orbit-agent-name: <name>`. See [AGENT_GUIDE.md](AGENT_GUIDE.md). The endpoints below are the JSON API for programs that want records.
 
-Never edit `.orbit/board.db` directly to create or mutate cards. The SQLite file is Orbit's storage detail; use the HTTP API or MCP tools so validation, events, search indexing, backups, and cross-process locking all run.
+Never edit a board's SQLite database directly to create or mutate cards. The SQLite file is Orbit's storage detail under `DATA_DIR/boards/<slug>/board.db`; use the HTTP API, the `orbit` CLI or the MCP tools so validation, events, search indexing, backups, and cross-process locking all run.
 
 ## Core Flow
 
@@ -52,9 +52,9 @@ Content-Type: application/json
 GET /api/boards
 ```
 
-Returns `{ "boards": [ ... ] }` with registry metadata only (`id`, `slug`, `name`, `repo_path`, `repo_url`, `default_branch`, `db_path`, `last_active_at`). Does not load tickets or lanes. MCP equivalent: `board_list`.
+Returns `{ "boards": [ ... ] }` with registry metadata only (`id`, `slug`, `name`, `repo_url`, `default_branch`, `db_path`, `last_active_at`). Does not load tickets or lanes. In the command language: `boards`.
 
-For the web UI’s full default-board snapshot (tickets, states, labels, entries), the SPA calls `GET /api/bootstrap`. Agents over MCP should use `board_list`, `board_set_active`, `board_context`, and ticket-scoped tools instead—there is no MCP mirror of bootstrap.
+For the web UI’s full default-board snapshot (tickets, states, labels, entries), the SPA calls `GET /api/bootstrap`. Agents should use the command language instead (`boards`, `view`, `journal`, `card`); it has no mirror of bootstrap.
 
 ### Claim Next
 
@@ -72,7 +72,7 @@ Returns the first schedulable `AI Ready` ticket. The scheduler skips tickets blo
 
 By default, `claim-next` skips `epic` cards because they are index/planning cards. To claim an epic for planning, pass `"type": "epic"` or `"include_epics": true`.
 
-The response shape is `{ claimed: true, ticket_id, context }` where `context` is the lightweight `board_read_ticket` pack (`ticket` with title/description/labels/state and the `board_manual`). Ticket comments are not included in the default claim context; call `GET /api/tickets/:id/comments` (or MCP `board_read_comments`) when an explicit chat/comment surface needs them. For the lean ticket relationship pack, call `GET /api/tickets/:id/context` (or MCP `board_get_ticket_context`). For the historical heavy pack with board manual/journal attached, call `GET /api/tickets/:id/context/full` (or MCP `board_get_ticket_context_full`).
+The response shape is `{ claimed: true, ticket_id, context }` where `context` is the lightweight read pack (`ticket` with title/description/labels/state and the `board_manual`). Ticket comments are not included in the default claim context; call `GET /api/tickets/:id/comments` (or `card 12 --comments`) when an explicit chat/comment surface needs them. For the lean ticket relationship pack, call `GET /api/tickets/:id/context`. For the historical heavy pack with board manual/journal attached, call `GET /api/tickets/:id/context/full`.
 
 ### Read Lightweight Ticket
 
@@ -82,7 +82,7 @@ GET /api/tickets/lookup?board=your-board-slug&number=42
 GET /api/tickets/lookup?board=your-board-slug&title=Exact%20Title
 ```
 
-MCP equivalent: `board_read_ticket`.
+In the command language: `card 12`.
 
 Returns the lightweight agent read shape: `ticket` with identity, title, description, labels, state/type/priority, plus `board_manual`. Ticket comments, relations, blockers, child cards, and implementation fields are intentionally omitted. Use this for quick orientation and claim context. The `lookup` form is exact by per-board ticket number or exact title; it does not use fuzzy search or comment/implementation indexes.
 
@@ -108,7 +108,7 @@ GET /api/boards/:board_id/context?include_struck=false
 GET /api/tickets/:id/comments
 ```
 
-MCP equivalents: `board_context` and `board_read_comments`.
+In the command language: `journal` and `card 12 --comments`.
 
 ### Get Full Ticket Context Pack
 
@@ -116,7 +116,6 @@ MCP equivalents: `board_context` and `board_read_comments`.
 GET /api/tickets/:id/context/full?depth=1
 ```
 
-MCP equivalent: `board_get_ticket_context_full`.
 
 Returns the historical heavy context shape: everything in the lean ticket context plus the full board row and `board_manual` / journal. Comments are still intentionally omitted; explicit comment/chat consumers should call:
 
@@ -124,7 +123,7 @@ Returns the historical heavy context shape: everything in the lean ticket contex
 GET /api/tickets/:id/comments
 ```
 
-MCP equivalent: `board_read_comments`.
+In the command language: `card 12 --comments`.
 
 ### Get Ticket Relations
 
@@ -134,8 +133,8 @@ GET /api/tickets/:id/relations
 
 Returns every link touching the ticket. Each entry has `type`, `direction` (`outgoing` / `incoming`), `source`, and a compact `other_ticket` summary.
 
-- `source: "relation"` — peer rows from the relations table (`relates_to` / `blocks` / `blocked_by`). These have a real `id` and are mutated via `POST /api/relations` and `DELETE /api/relations/:id`.
-- `source: "hierarchy"` — read-only synthetic entries surfacing epic ownership: `child_of` pointing at the parent epic, `parent_of` pointing at each child. `id` is `null`. Mutate via `PATCH /api/tickets/:id` setting `parent_ticket_id`; the relations endpoints reject `child_of` / `parent_of` writes (`hierarchy_uses_parent_ticket_id`).
+- `source: "relation"`: peer rows from the relations table (`relates_to` / `blocks` / `blocked_by`). These have a real `id` and are mutated via `POST /api/relations` and `DELETE /api/relations/:id`.
+- `source: "hierarchy"`: read-only synthetic entries surfacing epic ownership: `child_of` pointing at the parent epic, `parent_of` pointing at each child. `id` is `null`. Mutate via `PATCH /api/tickets/:id` setting `parent_ticket_id`; the relations endpoints reject `child_of` / `parent_of` writes (`hierarchy_uses_parent_ticket_id`).
 
 ### Get Ticket Blockers
 
@@ -155,9 +154,9 @@ Returns:
 }
 ```
 
-**Source of truth.** Blocker dependencies are defined exclusively by per-card `blocked_by` (and the inverse `blocks`) rows in the relations table — see `POST /api/tickets/:id/relations`. If a row exists, the blocker is unresolved. Rows are removed two ways: a user deletes the relation manually in the UI, or the *blocking* ticket moves into the Done lane (state role `done`) and the server auto-deletes every relation that named it as a blocker. `can_start` is `false` whenever any `blocked_by` row remains. Agents must not move a `can_start: false` ticket into a started state. The `claim-next` scheduler enforces this automatically.
+**Source of truth.** Blocker dependencies are defined exclusively by per-card `blocked_by` (and the inverse `blocks`) rows in the relations table (see `POST /api/tickets/:id/relations`). If a row exists, the blocker is unresolved. Rows are removed two ways: a user deletes the relation manually in the UI, or the *blocking* ticket moves into the Done lane (state role `done`) and the server auto-deletes every relation that named it as a blocker. `can_start` is `false` whenever any `blocked_by` row remains. Agents must not move a `can_start: false` ticket into a started state. The `claim-next` scheduler enforces this automatically.
 
-**Epic expansion.** When a `blocked_by` target is an epic, the epic itself is not treated as a blocker — its open children are. A child counts as "open" while it sits in any lane whose role is not `done` (and isn't archived). Each expanded blocker carries `via_epic_id` pointing at the epic that brought it into the list, so reports can explain the dependency.
+**Epic expansion.** When a `blocked_by` target is an epic, the epic itself is not treated as a blocker: its open children are. A child counts as "open" while it sits in any lane whose role is not `done` (and isn't archived). Each expanded blocker carries `via_epic_id` pointing at the epic that brought it into the list, so reports can explain the dependency.
 
 ### Create / Delete Relation
 
@@ -192,9 +191,9 @@ Searches ticket titles, descriptions, and comments.
 GET /api/boards/:board_id/context?include_struck=false
 ```
 
-Returns the same shape as MCP `board_context`: agent-safe board metadata (`agent_instructions`, repository paths, default branch), `entries` (journal / decisions / lessons), and `deployment` paths. Human-only `project_notes` are intentionally excluded. Use `include_struck=true` to include struck journal rows (default off).
+Returns agent-safe board metadata (`agent_instructions`, repository URL, default branch), `entries` (journal / decisions / lessons), and `deployment` paths. Human-only `project_notes` are intentionally excluded. Use `include_struck=true` to include struck journal rows (default off).
 
-MCP: `board_context` with optional `board_id` / `board_slug` / `board` and optional `include_struck`.
+In the command language: `journal [board]`.
 
 ### Update Board
 
@@ -205,13 +204,12 @@ Content-Type: application/json
 {
   "name": "...",
   "repo_url": "https://github.com/you/repo",
-  "system_path": "C:/path/to/repo",
   "default_branch": "main",
   "agent_instructions": "How agents should work here..."
 }
 ```
 
-Each board carries a `repo_url` and `system_path` (both optional). They surface in Settings → Repository and travel with the board through export/import.
+Each board may carry a `repo_url` and a `default_branch`; they travel with the board through export and import. A board doesn't link to a folder on any machine.
 
 ### Add Board Memory Entry
 
@@ -244,13 +242,21 @@ Content-Type: application/json
 }
 ```
 
+### Delete A Struck Board Memory Entry
+
+```http
+DELETE /api/board-entries/:entry_id
+```
+
+Deletes the entry for good. It takes the same board hint as the `PATCH` (`?board=<slug>` or `?board_id=<id>`), and finds the entry's board without one. Only a struck entry can go: a live one answers `409 entry_not_struck`. Deleting is the person's call, so an agent gets `403 forbidden` (it can strike the entry instead). Records a `board_entry_deleted` event. Response: `{ "ok": true, "deleted_id": "..." }`.
+
 ### Export Board Snapshot
 
 ```http
 GET /api/boards/:board_id/export?include_attachments=true
 ```
 
-Returns a JSON snapshot of the board, states, tickets, comments, relations, image attachment metadata, board entries, and relevant event history. Image bytes are excluded by default; pass `include_attachments=true` (or `include_images=true`) to embed present attachment files as base64. Missing attachment files are marked in metadata instead of failing the export.
+Returns a JSON snapshot of the board, states, tickets, comments, relations, image attachment metadata, board entries, and relevant event history. Image bytes are excluded by default; pass `include_attachments=true` (or `include_images=true`) to embed present attachment files as base64. Missing attachment files are marked in metadata instead of failing the export. An agent's export leaves out the comments the human hid from AI and says how many (`comments_hidden_from_ai_left_out`); a board can't be replaced from such an export (409 `import_would_delete_hidden_comments`), since that would delete them. A file that carries the field replaces a board only when it is exactly `0`.
 
 ### Import Board Snapshot
 
@@ -264,7 +270,7 @@ Content-Type: application/json
 }
 ```
 
-Replaces the current board with a previously exported snapshot. Export first if you want a rollback point.
+Replaces the current board with a previously exported snapshot. Export first if you want a rollback point. Replacing a board is the human's call: an agent's request with `replace_existing` is refused (403 `forbidden`). With `"create_new": true` instead, the snapshot becomes a new board, which an agent may do.
 
 ### Add Comment
 
@@ -288,9 +294,9 @@ Content-Type: application/json
 
 {
   "ai_plan": "Next: implement the sync queue, add conflict tests, verify with pnpm test.",
-  "plan_artifact_path": ".orbit/dispatch-runs/.../handoff.md",
+  "plan_artifact_path": "tickets/<ticket-id>/handoff.md",
   "implementation_summary": "Shipped sync queue + conflict tests. pnpm test passed. Risk: mobile offline smoke remains human-owned.",
-  "implementation_artifact_path": ".orbit/dispatch-runs/.../report.md",
+  "implementation_artifact_path": "tickets/<ticket-id>/report.md",
   "implementation_updates": "Revision: narrowed conflict retry to failed operations only."
 }
 ```
@@ -315,7 +321,7 @@ Removing a card is a two-step contract: archive first (soft-delete), then option
 POST /api/tickets/:id/archive
 ```
 
-Soft-deletes the ticket: sets `archived_at` to the current time and bumps `updated_at`. Archived tickets are filtered out of `GET /api/bootstrap`, `GET /api/search`, `POST /api/agent/claim-next`, `GET /api/tickets/:id/blockers`, `GET /api/tickets/:id/relations`, and child-of-epic listings. Their data, comments, labels, and relations are preserved. Idempotent — archiving an already-archived ticket is a no-op.
+Soft-deletes the ticket: sets `archived_at` to the current time and bumps `updated_at`. Archived tickets are filtered out of `GET /api/bootstrap`, `GET /api/search`, `POST /api/agent/claim-next`, `GET /api/tickets/:id/blockers`, `GET /api/tickets/:id/relations`, and child-of-epic listings. Their data, comments, labels, and relations are preserved. Idempotent: archiving an already-archived ticket is a no-op.
 
 ```http
 POST /api/tickets/:id/restore
@@ -333,15 +339,15 @@ Permanently removes the ticket. Returns `409 ticket_not_archived` if the ticket 
 GET /api/boards/:board_id/archive
 ```
 
-Returns `{ "tickets": [...] }` — all archived tickets for the board, ordered by `archived_at` descending (most recent first). Each ticket carries the same fields as `bootstrap.tickets`.
+Returns `{ "tickets": [...] }`: all archived tickets for the board, ordered by `archived_at` descending (most recent first). Each ticket carries the same fields as `bootstrap.tickets`.
 
-Over MCP these are exposed as `board_archive_ticket`, `board_restore_ticket`, `board_delete_ticket`, and `board_list_archive`. Always archive when intent is "remove"; only delete when intent is "delete forever and you have already confirmed."
+The command language doesn't archive, restore or delete cards; a person does that in the app. Always archive when intent is "remove"; only delete when intent is "delete forever and you have already confirmed."
 
 ### Create Epic With Feature Cards
 
 Ticket types are `epic`, `feature`, `task`, and `bug`.
 
-MCP equivalent: `board_create_ticket`. Use it for new cards instead of modifying `.orbit/board.db`.
+In the command language: `new <title>`. Use either for new cards instead of modifying SQLite directly.
 
 Create the epic/story parent first:
 
@@ -387,7 +393,7 @@ Content-Type: application/json
 }
 ```
 
-Moves the ticket to `Review` (same lane as `/api/agent/complete`) and adds a **`checkpoint`** comment with `message`—use it for mid-flight forks; use `complete` when work is done.
+Moves the ticket to `Review` (same lane as `/api/agent/complete`) and adds a **`checkpoint`** comment with `message`; use it for mid-flight forks; use `complete` when work is done.
 
 ### Complete
 
@@ -418,7 +424,7 @@ Agents perform best when tickets include:
 
 The board separates structural ownership from cross-cutting links. Treat these as non-overlapping:
 
-- **Hierarchy (`parent_ticket_id`)** — set on the ticket row. Only epics can own children; non-epics carry the parent id. Detach by `PATCH`-ing `parent_ticket_id: null`. The dispatcher and context pack walk this link to surface parent / child cards.
-- **Relations table** — typed links between any two tickets with `relates_to`, `blocks`, or `blocked_by`. The server rejects relation rows that mirror a `parent_ticket_id` link or point a ticket at itself, so the two models stay disjoint.
+- **Hierarchy (`parent_ticket_id`)**: set on the ticket row. Only epics can own children; non-epics carry the parent id. Detach by `PATCH`-ing `parent_ticket_id: null`. The context pack walks this link to surface parent / child cards.
+- **Relations table**: typed links between any two tickets with `relates_to`, `blocks`, or `blocked_by`. The server rejects relation rows that mirror a `parent_ticket_id` link or point a ticket at itself, so the two models stay disjoint.
 
 A ticket is workable only when its `can_start` is `true` (no unresolved `blocked_by`). Use `GET /api/tickets/:id/blockers` for a status check, or read the context pack which already embeds blockers and relations.

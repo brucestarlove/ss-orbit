@@ -1,0 +1,14 @@
+{
+  // What npm ships: src/ compiled to lib/ (JavaScript and .d.ts files), a folder
+  // apart from dist/, where the web editions are built.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "lib",
+    "declaration": true,
+    "newLine": "lf"
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "lib", "dist", "src/cli/orbit.js", "src/mcp-server.js"]
+}

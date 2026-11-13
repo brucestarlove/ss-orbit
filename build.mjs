@@ -1,23 +1,31 @@
 #!/usr/bin/env node
-// Two-edition static build. Bundles public/js/main.js and public/styles.css
-// with esbuild, copies HTML/images alongside, and rewrites asset tags to point
-// at hashed bundles. Edition is selected via `--edition=full|preview`; preview
-// substitutes `__ORBIT_EDITION__` so config.js reports edition="preview".
+// The web app's build, in three outputs from one source (web/):
+//
+//   --edition=full     dist/full: what `orbit run` serves and npm ships (the
+//                      app over HTTP);
+//   --edition=preview  dist/preview: the browser edition (Orbit's core in the
+//                      page, over IndexedDB);
+//   --edition=site     dist/site: the landing at / and dist/preview at /app/,
+//                      the layout the site deploys (run preview first).
+//
+// Vite builds the React app (vite.config.ts); public/styles.css is bundled
+// here with esbuild, as before, and the page links it by its hash.
 
-import { build } from "esbuild";
-import { bundleCss } from "./src/core/css-bundle.js";
+import { bundleCss } from "./scripts/css-bundle.mjs";
+import { policyForPage } from "./scripts/page-policy.mjs";
 import {
   cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync
 } from "node:fs";
 import { createHash } from "node:crypto";
-import { extname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "..");
@@ -36,7 +44,8 @@ function parseArgs(argv) {
 }
 
 // "site" output combines the marketing landing at / with the preview app
-// at /app/ — the layout Vercel deploys for orbit.starscape.app.
+// at /app/: the layout orbit.starscape.app serves (its Cloudflare Worker,
+// wrangler.jsonc).
 function assembleSite() {
   const previewDir = join(DIST_DIR, "preview");
   const siteDir = join(DIST_DIR, "site");
@@ -54,6 +63,11 @@ function assembleSite() {
   writeFileSync(join(siteDir, "index.html"), marketingHtml);
   writeFileSync(join(siteDir, "install.html"), marketingHtml);
   writeFileSync(join(siteDir, "support.html"), marketingHtml);
+  for (const file of ["README.md", "llms.txt"]) {
+    cpSync(join(ROOT, file), join(siteDir, file));
+  }
+  // Agents without MCP read the same guide the orbit_guide tool serves.
+  cpSync(join(ROOT, "docs", "AGENT_GUIDE.md"), join(siteDir, "guide.md"));
 
   for (const file of ["apple-touch-icon.png", "favicon-32x32.png", "orbits-favicon.png"]) {
     const src = join(ROOT, file);
@@ -73,6 +87,8 @@ function assembleSite() {
   if (existsSync(cursorsSrc)) {
     cpSync(cursorsSrc, join(siteDir, "public", "cursors"), { recursive: true });
   }
+  // The landing's one web font, the app's default.
+  cpSync(join(ROOT, "public", "fonts", "Mona_Sans"), join(siteDir, "public", "fonts", "Mona_Sans"), { recursive: true });
 
   // Preview app at /app/.
   cpSync(previewDir, join(siteDir, "app"), { recursive: true });
@@ -82,7 +98,8 @@ function assembleSite() {
     .replace(/href="(?:\.\/|\/)(apple-touch-icon\.png|favicon-32x32\.png)"/g, 'href="/app/$1"')
     .replace(/href="(styles\.[^"]+\.css)"/g, 'href="/app/$1"')
     .replace(/src="(?:\.\/|\/)([^"]+\.png)"/g, 'src="/app/$1"')
-    .replace(/src="(js\/app\.[^"]+\.js)"/g, 'src="/app/$1"');
+    .replace(/src="(js\/[^"]+\.js)"/g, 'src="/app/$1"')
+    .replace(/(src|href)="\.\/([^"]+)"/g, '$1="/app/$2"');
   writeFileSync(appIndexPath, appHtml);
 
   console.log(`✓ site → ${siteDir}`);
@@ -95,116 +112,93 @@ function hashContent(buffer) {
   return createHash("sha256").update(buffer).digest("hex").slice(0, 8);
 }
 
-// Preview build replaces api.js's transport import with the IndexedDB
-// backend. Filter matches the literal `./transport.js` import string only —
-// other imports keep their normal resolution.
-function previewTransportPlugin() {
-  return {
-    name: "preview-transport",
-    setup(build) {
-      build.onResolve({ filter: /^\.\/transport\.js$/ }, (args) => ({
-        path: resolve(args.resolveDir, "local-backend.js")
-      }));
-    }
+// The app (web/), built by Vite (vite.config.ts) for one edition. The
+// page links styles.css bundled as before, and the app's on-demand chunks are
+// fetched once the board is up (the warm-up below), so the browser edition
+// works offline after it loads.
+async function buildEdition(edition) {
+  const outDir = join(DIST_DIR, edition);
+  process.env.ORBIT_EDITION = edition;
+  const { build: viteBuild } = await import("vite");
+  await viteBuild({ configFile: join(ROOT, "vite.config.ts"), logLevel: "warn" });
+
+  const cssBundle = await bundleCss({ entryPoint: join(PUBLIC_DIR, "styles.css"), outfile: join(outDir, "styles.css"), minify: true });
+  const cssBuf = cssBundle.cssFile.contents;
+  const cssName = `styles.${hashContent(cssBuf)}.css`;
+  writeFileSync(join(outDir, cssName), cssBuf);
+
+  for (const entry of readdirSync(PUBLIC_DIR)) {
+    if (entry === "styles.css" || entry === "vendor") continue;
+    cpSync(join(PUBLIC_DIR, entry), join(outDir, entry), { recursive: true });
+  }
+
+  let html = readFileSync(join(outDir, "index.html"), "utf8");
+  html = html.replace('href="./styles.css"', `href="./${cssName}"`);
+  if (!html.includes(cssName)) throw new Error("index.html: could not link the stylesheet");
+  html = html.replace(/<(script|link|img)\s+/g, "<$1 ");
+  for (const [, path] of html.matchAll(/<script src="\.\/(vendor\/[^"]+\.js)"><\/script>/g)) {
+    mkdirSync(dirname(join(outDir, path)), { recursive: true });
+    cpSync(realpathSync(join(PUBLIC_DIR, path)), join(outDir, path));
+  }
+  if (!existsSync(join(outDir, "vendor"))) throw new Error("index.html: theme-init.js was not copied");
+  const entry = html.match(/<script type="module" crossorigin src="\.\/js\/([^"]+\.js)"><\/script>/);
+  if (!entry) throw new Error("index.html: no app script");
+  // The first load: the entry and every chunk it imports, transitively (Vite's manifest).
+  const manifestPath = join(outDir, "manifest.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  rmSync(manifestPath);
+  const firstLoad = new Set();
+  const take = (key) => {
+    const item = manifest[key];
+    if (!item || firstLoad.has(item.file.replace(/^js\//, ""))) return;
+    firstLoad.add(item.file.replace(/^js\//, ""));
+    for (const next of item.imports ?? []) take(next);
   };
+  take(Object.keys(manifest).find((key) => manifest[key].isEntry));
+  if (!firstLoad.has(entry[1])) throw new Error("index.html's script isn't the manifest's entry");
+  const jsDir = join(outDir, "js");
+  const chunks = readdirSync(jsDir).filter((name) => name.endsWith(".js"));
+  const later = chunks.filter((name) => !firstLoad.has(name));
+  if (later.length) {
+    const warm = `// Loads the app's on-demand chunks once the page is idle, so it keeps working
+// offline and a first open doesn't wait. import() keeps each module in the page's
+// module map, where the app's own import() of it finds it (WebKit warns about a
+// modulepreload hint the page doesn't use within seconds).
+const chunks = ${JSON.stringify(later)};
+let fetched = false;
+const fetchAll = () => {
+  if (fetched) return;
+  fetched = true;
+  for (const chunk of chunks) import(new URL(chunk, import.meta.url).href).catch(() => {});
+};
+const whenIdle = () => ("requestIdleCallback" in window ? requestIdleCallback(fetchAll, { timeout: 3000 }) : setTimeout(fetchAll, 500));
+document.addEventListener("orbit:ready", whenIdle, { once: true });
+// A board that never comes up (an error, a slow disk) still gets its chunks.
+addEventListener("load", () => setTimeout(whenIdle, 10000));
+`;
+    const warmName = `warm.${hashContent(Buffer.from(warm))}.js`;
+    writeFileSync(join(jsDir, warmName), warm);
+    html = html.replace(entry[0], `${entry[0]}\n        <script type="module" src="./js/${warmName}"></script>`);
+  }
+  writeFileSync(join(outDir, "index.html"), html);
+  // The page's script policy, its inline scripts allowed by hash; the server sends it with every page.
+  writeFileSync(join(outDir, "csp.txt"), `${policyForPage(html)}\n`);
+
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  writeFileSync(join(outDir, "version.json"), JSON.stringify({ name: pkg.name, version: pkg.version, edition, builtAt: new Date().toISOString() }, null, 2) + "\n");
+  const kb = (names) => (names.reduce((sum, name) => sum + statSync(join(jsDir, name)).size, 0) / 1024).toFixed(1);
+  console.log(`✓ ${edition} build → ${outDir}`);
+  console.log(`  js:  ${entry[1]} and ${firstLoad.size - 1} chunks it imports (${kb([...firstLoad])} KB min); ${later.length} loaded when used (${kb(later)} KB)`);
+  console.log(`  css: ${cssName} (${(cssBuf.length / 1024).toFixed(1)} KB)`);
 }
 
 async function run() {
   const { edition } = parseArgs(process.argv);
-  if (edition === "site") {
-    return assembleSite();
-  }
-  const outDir = join(DIST_DIR, edition);
-
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
-
-  // 1. Bundle JS. Single entry → single file, ESM, minified, tree-shaken.
-  const bundleResult = await build({
-    entryPoints: [join(PUBLIC_DIR, "js", "main.js")],
-    bundle: true,
-    format: "esm",
-    target: "es2022",
-    minify: true,
-    sourcemap: true,
-    write: false,
-    outfile: "app.js",
-    define: {
-      __ORBIT_EDITION__: JSON.stringify(edition)
-    },
-    legalComments: "none",
-    plugins: edition === "preview" ? [previewTransportPlugin()] : []
-  });
-
-  const jsFile = bundleResult.outputFiles.find((f) => f.path.endsWith(".js") && !f.path.endsWith(".map"));
-  const mapFile = bundleResult.outputFiles.find((f) => f.path.endsWith(".map"));
-  const jsHash = hashContent(jsFile.contents);
-  const jsName = `app.${jsHash}.js`;
-  mkdirSync(join(outDir, "js"), { recursive: true });
-  writeFileSync(join(outDir, "js", jsName), jsFile.contents);
-  if (mapFile) writeFileSync(join(outDir, "js", `${jsName}.map`), mapFile.contents);
-
-  // 2. Bundle CSS package imports, then hash + copy the flattened output.
-  const cssSrc = join(PUBLIC_DIR, "styles.css");
-  const cssBundle = await bundleCss({
-    entryPoint: cssSrc,
-    outfile: join(outDir, "styles.css"),
-    minify: true
-  });
-  const cssBuf = cssBundle.cssFile.contents;
-  const cssHash = hashContent(cssBuf);
-  const cssName = `styles.${cssHash}.css`;
-  writeFileSync(join(outDir, cssName), cssBuf);
-
-  // 3. Copy static assets (images, favicons) — anything in public/ that
-  // isn't HTML/CSS/JS source. Hashing not necessary; long-cache via headers.
-  for (const entry of readdirSync(PUBLIC_DIR)) {
-    const src = join(PUBLIC_DIR, entry);
-    if (entry === "js" || entry === "styles.css") continue;
-    if (entry.endsWith(".html")) continue;
-    if (statSync(src).isDirectory()) {
-      cpSync(src, join(outDir, entry), { recursive: true });
-    } else {
-      cpSync(src, join(outDir, entry));
-    }
-  }
-
-  // 4. Render index.html with rewritten asset references.
-  const htmlSrc = join(PUBLIC_DIR, "index.html");
-  if (!existsSync(htmlSrc)) {
-    throw new Error(`Missing ${htmlSrc}`);
-  }
-  let html = readFileSync(htmlSrc, "utf8");
-  // Use relative paths so the bundle works whether the build is mounted at
-  // "/" or "/app/" (preview on Vercel).
-  html = html.replace(/"\/?js\/main\.js"/g, `"js/${jsName}"`);
-  html = html.replace(/"\/?styles\.css"/g, `"${cssName}"`);
-  writeFileSync(join(outDir, "index.html"), html);
-
-  // 5. version.json — consumed by support/debug, also lets a status check
-  // confirm which bundle a host is serving.
-  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-  writeFileSync(
-    join(outDir, "version.json"),
-    JSON.stringify(
-      {
-        name: pkg.name,
-        version: pkg.version,
-        edition,
-        builtAt: new Date().toISOString()
-      },
-      null,
-      2
-    ) + "\n"
-  );
-
-  const ext = extname(jsName);
-  console.log(`✓ ${edition} build → ${outDir}`);
-  console.log(`  js:  js/${jsName} (${(jsFile.contents.length / 1024).toFixed(1)} KB${ext === ".js" ? " min" : ""})`);
-  console.log(`  css: ${cssName} (${(cssBuf.length / 1024).toFixed(1)} KB)`);
+  if (edition === "site") return assembleSite();
+  return buildEdition(edition);
 }
 
-run().catch((err) => {
-  console.error(err);
+run().catch((error) => {
+  console.error(error);
   process.exit(1);
 });

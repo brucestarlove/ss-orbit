@@ -1,13 +1,11 @@
 {
   "mcpServers": {
-    "minimal-agent-board": {
-      "command": "node",
-      "args": [
-        "C:/path/to/minimal-agent-board/src/cli/orbit.js",
-        "mcp",
-        "--cwd",
-        "C:/path/to/your/project"
-      ]
+    "orbit": {
+      "command": "orbit",
+      "args": ["mcp"],
+      "env": {
+        "ORBIT_AGENT_NAME": "your-agent"
+      }
     }
   }
 }

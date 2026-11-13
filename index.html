@@ -6,12 +6,12 @@
     <title>Starscape Orbit</title>
     <meta
       name="description"
-      content="Starscape Orbit — a lightweight, kanban-style project management solution for AI-assisted development."
+      content="Tell your agent to use Orbit. It keeps your tasks, tickets, and decisions on a calm, beautiful board you can watch move. Free, open source, local-first."
     />
     <meta property="og:title" content="Starscape Orbit" />
     <meta
       property="og:description"
-      content="Starscape Orbit — a lightweight, kanban-style project management solution for AI-assisted development."
+      content="Tell your agent to use Orbit. It keeps your tasks, tickets, and decisions on a calm, beautiful board you can watch move. Free, open source, local-first."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="public/orbits-logo-bg-wide.png" />
@@ -22,9 +22,10 @@
     <meta name="twitter:title" content="Starscape Orbit" />
     <meta
       name="twitter:description"
-      content="Starscape Orbit — a lightweight, kanban-style project management solution for AI-assisted development."
+      content="Tell your agent to use Orbit. It keeps your tasks, tickets, and decisions on a calm, beautiful board you can watch move. Free, open source, local-first."
     />
     <meta name="twitter:image" content="public/orbits-logo-bg-wide.png" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Setup instructions for AI agents" />
     <link rel="icon" type="image/png" sizes="32x32" href="public/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="public/apple-touch-icon.png" />
     <style>
@@ -33,6 +34,15 @@
          landing page is the in-component toggle on each board preview, which
          scopes the light/dark token swap to its [data-board-theme] subtree.
          ===================================================================== */
+      /* Mona Sans, the app's own default (public/fonts/Mona_Sans). */
+      @font-face {
+        font-family: "Orbit Mona Sans";
+        src: url("public/fonts/Mona_Sans/MonaSans-subset.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+      }
+
       :root {
         color-scheme: dark;
         --ink: rgba(255, 255, 255, 0.92);
@@ -85,7 +95,7 @@
         margin: 0;
         overflow: hidden;
         color: var(--ink);
-        font-family: "Aptos Display", "Bahnschrift", "Segoe UI Variable", sans-serif;
+        font-family: "Orbit Mona Sans", "Mona Sans", system-ui, "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
         background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
         user-select: none;
         -webkit-user-select: none;
@@ -419,7 +429,7 @@
 
       .track {
         display: flex;
-        width: 400%;
+        width: 500%;
         height: 100%;
         transition: transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
@@ -1536,6 +1546,26 @@
         background: var(--dot-active);
       }
 
+      /* What we collect lives on Starscape's one privacy page. */
+      .legal {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 0.85rem;
+        z-index: 12;
+        display: inline-block;
+        padding: 0.35rem 0.2rem;
+        color: var(--muted);
+        font-size: 0.8rem;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        cursor: url('public/cursors/live_link.cur'), pointer;
+      }
+
+      .legal:hover,
+      .legal:focus-visible {
+        color: var(--ink);
+      }
+
       .scroll-hint {
         position: fixed;
         right: 1.25rem;
@@ -1612,6 +1642,247 @@
         }
       }
 
+      /* =====================================================================
+         HERO — the first slide. One sentence for the human, one for their
+         agent. Centered, quiet, and copyable. Overlays (Install / $upport)
+         flip it back to the two-column panel layout via .is-overlay.
+         ===================================================================== */
+      .panel--hero {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        align-content: center;
+      }
+
+      .panel--hero.is-overlay {
+        grid-template-columns: minmax(0, 0.92fr) minmax(23rem, 1.08fr);
+        justify-items: stretch;
+        align-content: normal;
+      }
+
+      .hero {
+        display: grid;
+        justify-items: center;
+        width: min(100%, 50rem);
+        text-align: center;
+      }
+
+      .hero h1 {
+        max-width: none;
+        font-size: clamp(2.5rem, 6.2vw, 5rem);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+      }
+
+      .hero-orbit {
+        background: linear-gradient(100deg, #a8c0ff 10%, #c084fc 55%, #6ee7ce 95%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero .lede {
+        max-width: 40rem;
+        text-wrap: balance;
+        margin-top: 1.15rem;
+        font-size: clamp(1.02rem, 1.5vw, 1.2rem);
+      }
+
+      @property --hero-spin {
+        syntax: "<angle>";
+        initial-value: 0deg;
+        inherits: false;
+      }
+
+      .hero-prompt {
+        position: relative;
+        width: 100%;
+        max-width: 40rem;
+        margin-top: 2.1rem;
+        border-radius: 16px;
+        padding: 1px;
+        background: conic-gradient(
+          from var(--hero-spin),
+          rgba(168, 192, 255, 0.18),
+          rgba(192, 132, 252, 0.7),
+          rgba(110, 231, 206, 0.55),
+          rgba(168, 192, 255, 0.18) 40%,
+          rgba(168, 192, 255, 0.18)
+        );
+        box-shadow: 0 18px 60px rgba(8, 12, 30, 0.55), 0 0 40px rgba(192, 132, 252, 0.12);
+        animation: heroSpin 9s linear infinite;
+        text-align: left;
+      }
+
+      @keyframes heroSpin {
+        to { --hero-spin: 360deg; }
+      }
+
+      .hero-prompt-inner {
+        border-radius: 15px;
+        padding: 1rem 1.1rem 1.15rem;
+        background: rgba(13, 19, 40, 0.92);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      .hero-prompt-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.55rem;
+      }
+
+      .hero-kicker {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      /* Which prompt: Orbit on this computer, or on a server the agent reaches. */
+      .hero-where {
+        display: inline-flex;
+        gap: 0.2rem;
+        margin-inline-start: auto;
+        padding: 0.15rem;
+        border: 1px solid rgba(168, 192, 255, 0.22);
+        border-radius: 999px;
+      }
+
+      .hero-where button {
+        padding: 0.2rem 0.65rem;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .hero-where button[aria-pressed="true"] {
+        background: rgba(168, 192, 255, 0.16);
+        color: #eef3ff;
+      }
+
+      .hero-where button:focus-visible {
+        outline: 2px solid var(--teal);
+        outline-offset: 1px;
+      }
+
+      .hero-prompt-note {
+        margin: 0.55rem 0 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+
+      .hero-prompt-text {
+        margin: 0;
+        color: #eef3ff;
+        font-size: clamp(1.02rem, 1.6vw, 1.22rem);
+        line-height: 1.5;
+        user-select: text;
+        -webkit-user-select: text;
+        cursor: text;
+      }
+
+      .hero-prompt-text b {
+        color: var(--teal);
+        font-weight: 600;
+      }
+
+      .hero-prompt-text::after {
+        display: inline-block;
+        width: 0.5ch;
+        height: 1.05em;
+        margin-left: 0.2ch;
+        vertical-align: -0.15em;
+        background: var(--pulse-color);
+        content: "";
+        animation: heroCaret 1.1s steps(1) infinite;
+      }
+
+      @keyframes heroCaret {
+        50% { opacity: 0; }
+      }
+
+      .copy-btn {
+        display: inline-flex;
+        min-height: 2rem;
+        align-items: center;
+        gap: 0.35rem;
+        border: 1px solid var(--command-border);
+        border-radius: 999px;
+        padding: 0 0.8rem;
+        color: var(--command-color);
+        background: var(--command-bg);
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: url('public/cursors/live_link.cur'), pointer;
+        transition: border-color 160ms ease, transform 160ms ease;
+      }
+
+      .copy-btn:hover { border-color: rgba(168, 192, 255, 0.6); }
+      .copy-btn:active { transform: scale(0.97); }
+      .copy-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+      .copy-btn.is-copied { border-color: rgba(110, 231, 206, 0.7); color: var(--pulse-color); }
+
+      .hero-or {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem 0.75rem;
+        margin-top: 1.25rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .hero-or code {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.42rem 0.7rem;
+        color: var(--terminal-color);
+        background: rgba(10, 14, 28, 0.7);
+        font-family: "Cascadia Mono", "Consolas", monospace;
+        font-size: 0.86rem;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .hero-foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        text-wrap: balance;
+        gap: 0.4rem 1.4rem;
+        margin-top: 2rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .hero-foot a,
+      .hero-foot button {
+        border: 0;
+        padding: 0;
+        color: var(--teal);
+        background: none;
+        text-decoration: none;
+        cursor: url('public/cursors/live_link.cur'), pointer;
+      }
+
+      .hero-foot a:hover,
+      .hero-foot button:hover { color: #d6e6ff; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hero-prompt { animation: none; }
+        .hero-prompt-text::after { animation: none; }
+      }
+
       @media (max-width: 980px) {
         body { overflow: auto; }
         .stage { height: auto; overflow: visible; }
@@ -1638,9 +1909,22 @@
         }
         .board-toggle { top: -1.7rem; }
         .dots, .scroll-hint { display: none; }
+        .legal { position: static; display: block; width: max-content; margin: 0 auto; padding: 1rem 0.5rem 2rem; }
+      }
+
+      @media (max-width: 980px) {
+        .panel--hero.is-overlay { grid-template-columns: 1fr; }
+        .hero h1 { max-width: none; font-size: clamp(2.2rem, 9vw, 3.2rem); }
       }
 
       @media (max-width: 640px) {
+        .hero-prompt-head { flex-wrap: wrap; }
+        .hero-break { display: none; }
+        /* Logo only on narrow phones so the wordmark can't collide with the nav. */
+        .brand > div { display: none; }
+        .hero .eyebrow { justify-content: center; text-align: center; text-wrap: balance; }
+        .hero .eyebrow::before { display: none; }
+        .hero-or code { font-size: 0.78rem; }
         .topbar { align-items: flex-start; }
         .brand span:last-child,
         .nav a:first-child { display: none; }
@@ -1664,7 +1948,7 @@
           <img class="mark" src="public/orbits-logo.png" alt="Orbits logo" />
           <div>
             <strong>Starscape Orbit</strong>
-            <span>Spin up an Orbit — track the motion of your project</span>
+            <span>Spin up an Orbit: track the motion of your project</span>
           </div>
         </div>
         <nav class="nav" aria-label="Landing navigation">
@@ -1678,11 +1962,49 @@
 
       <main class="stage" aria-live="polite">
         <div class="track" data-track>
+          <section class="panel panel--hero" data-panel aria-label="Tell your agent to use Orbit">
+            <div class="panel-left">
+            <div class="hero">
+              <div class="eyebrow">Project management for you and your AI</div>
+              <h1>Tell your agent<br />to use <span class="hero-orbit">Orbit</span>.</h1>
+              <p class="lede">
+                Your agent keeps the tickets, plans, and decisions.<br class="hero-break" />
+                You get a calm, beautiful board to watch the work move.
+              </p>
+              <div class="hero-prompt">
+                <div class="hero-prompt-inner">
+                  <div class="hero-prompt-head">
+                    <span class="hero-kicker" id="heroPromptLabel">Say this to your agent</span>
+                    <span class="hero-where" role="group" aria-label="Where Orbit runs">
+                      <button type="button" data-prompt-where="device" aria-pressed="true">This computer</button>
+                      <button type="button" data-prompt-where="server" aria-pressed="false">Your server</button>
+                    </span>
+                    <button type="button" class="copy-btn" data-copy="Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt" aria-describedby="heroPromptLabel">Copy</button>
+                  </div>
+                  <p class="hero-prompt-text" data-prompt-text>Install Starscape Orbit and use it to manage this project. Setup: <b>orbit.starscape.app/llms.txt</b></p>
+                  <p class="hero-prompt-note" data-prompt-note hidden>Orbit has no accounts yet, so your agent keeps it on localhost or your tailnet, never the public internet.</p>
+                </div>
+              </div>
+              <div class="hero-or">
+                <span>or run it yourself</span>
+                <code>npm i -g @starlove/orbit &amp;&amp; orbit run -d</code>
+                <button type="button" class="copy-btn" data-copy="npm i -g @starlove/orbit &amp;&amp; orbit run -d" aria-label="Copy install command">Copy</button>
+              </div>
+              <div class="hero-foot">
+                <span>Claude Code · Codex · Cursor · Hermes · any MCP client</span>
+                <a href="public/index.html" title="Boards stay in this browser; agents connect to Orbit on a computer">Try it in your browser</a>
+                <button type="button" data-next-slide>See how it works →</button>
+              </div>
+            </div>
+            </div>
+            <div class="panel-right"></div>
+          </section>
+
           <section class="panel" data-panel>
             <div class="panel-left">
             <div class="copy">
               <div class="eyebrow">Minimal-yet-beautiful kanban boards</div>
-              <h1>Your project, one steady orbit.</h1>
+              <h2>Your project, one steady orbit.</h2>
               <p class="lede">
                 Orbit is what you've been wishing for: simplicity, elegance, speed,
                 and magical integration with AI.
@@ -1744,7 +2066,7 @@
                   </div>
                   <div class="column column--ai-ready">
                     <div class="column-head">
-                      <h3 title="Agent staging — cards here are picked up by the claim-next tool when unblocked">
+                      <h3 title="Agent staging: an agent's take picks up the cards here once nothing blocks them">
                         <span class="agent-dot" aria-hidden="true"></span>AI Ready
                       </h3>
                     </div>
@@ -1810,7 +2132,7 @@
               <div class="eyebrow">Lightweight By Design</div>
               <h2>Manage projects easier than ever.</h2>
               <p class="lede">
-                Designed to be human-first, with AI serving as an optional assistant. You can enable the collaboration in the board settings and tell your agents to work on tickets, too.
+                Designed to be human-first, with AI as an optional assistant. One switch in a board's settings, AI on this board, lets your agents work its tickets too.
               </p>
             </div>
             </div>
@@ -1819,7 +2141,7 @@
               <div class="setup-card">
                 <div class="step">
                   <div class="star" aria-hidden="true"></div>
-                  <div><strong>Simplicity, elegance, speed</strong><span>No slop and zero external dependencies at runtime. Per-repo SQLite database. Pretty and performant.</span></div>
+                  <div><strong>Simplicity, elegance, speed</strong><span>No slop: Node's own SQLite and four well-known libraries. One SQLite file per board in one data folder. Pretty and performant.</span></div>
                 </div>
                 <div class="step">
                   <div class="star" aria-hidden="true"></div>
@@ -1827,11 +2149,11 @@
                 </div>
                 <div class="step">
                   <div class="star" aria-hidden="true"></div>
-                  <div><strong>Easy to manage lanes</strong><span>Define your own card statuses. Use the "AI Ready" specialized lane when AI Collaboration is enabled.</span></div>
+                  <div><strong>Easy to manage lanes</strong><span>Define your own card statuses. Agents take their work from the "AI Ready" lane when AI is on for the board.</span></div>
                 </div>
                 <div class="step">
                   <div class="star" aria-hidden="true"></div>
-                  <div><strong>Project notes</strong><span>Keep your own notes and describe important project context for your AI once (so you don't repeat yourself for every new agent).</span></div>
+                  <div><strong>Project context</strong><span>Describe your project once in Agent Instructions so every new agent starts informed. Keep private notes for yourself, too.</span></div>
                 </div>
                 <div class="step">
                   <div class="star" aria-hidden="true"></div>
@@ -1866,7 +2188,7 @@
               <div class="eyebrow">Made for agent handoffs</div>
               <h2>Optimized for AI assistance.</h2>
               <p class="lede">
-                Open the repo in your agent workspace, then point it at <code>SKILL-ORBIT.md</code> here and assign a ticket. The agent reads card context via MCP tools and edits like usual—you see moves and updates live.
+                Connect your agent once. Then move a card to AI Ready, or just say "work on ticket 12". Your agent claims it, checks it has enough to go on, does the work, and hands it back for review. You see every move live.
               </p>
             </div>
             </div>
@@ -1875,10 +2197,10 @@
               <div class="terminal">
                 <div class="chrome">
                   <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                  <span class="chrome-title">Example: Connect Claude to start and use your local Orbit MCP Server</span>
+                  <span class="chrome-title">Example: Claude Code with Orbit</span>
                 </div>
-                <pre>claude mcp add starscape-orbit -- node path/to/starscape-orbit/src/mcp-server.js
-claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
+                <pre><em>$</em> claude mcp add --scope user orbit -- orbit mcp
+<em>$</em> claude "work on Orbit ticket 12"</pre>
               </div>
               <div class="board-frame" data-board-theme="dark">
                 <div class="board-toggle" role="group" aria-label="Board preview theme">
@@ -1888,7 +2210,7 @@ claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
                 <div class="board agent-flow-board">
                   <div class="column column--ai-ready">
                     <div class="column-head">
-                      <h3 title="Agent staging — cards here are picked up by the claim-next tool when unblocked">
+                      <h3 title="Agent staging: an agent's take picks up the cards here once nothing blocks them">
                         <span class="agent-dot" aria-hidden="true"></span>AI Ready
                       </h3>
                     </div>
@@ -1937,11 +2259,11 @@ claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
                 <div
                   class="agent-rail"
                   data-agent-flow-mcp
-                  aria-label="Example MCP tools and handoff, synced to the demo card above"
+                  aria-label="Example agent commands and handoff, synced to the demo card above"
                 >
                   <span class="pulse" aria-hidden="true"></span>
-                  <code data-mcp-rail-line aria-hidden="true">board_claim_next({ ticket: "#12" })</code>
-                  <b data-mcp-rail-label aria-hidden="true">AI MCP</b>
+                  <code data-mcp-rail-line aria-hidden="true">take #12</code>
+                  <b data-mcp-rail-label aria-hidden="true">AI agent</b>
                 </div>
               </div>
             </div>
@@ -1952,13 +2274,13 @@ claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
             <div class="panel-left">
             <div class="copy">
               <div class="eyebrow">Get started</div>
-              <h2>From a new repo to an agent on your first ticket.</h2>
+              <h2>From first board to first shipped ticket.</h2>
               <p class="lede">
-                See the following <strong>common example</strong> for setting up Orbit alongside a new repo and your AI of choice.
+                One sentence to your agent, or one line in a terminal. Orbit works on its own, too: a code repo and an AI are optional.
               </p>
               <div class="actions">
                 <a class="command" href="README.md">Read the setup</a>
-                <a class="command" href="SKILL-ORBIT.md">SKILL-ORBIT.md</a>
+                <a class="command" href="llms.txt">Agent instructions</a>
               </div>
             </div>
             </div>
@@ -1968,26 +2290,26 @@ claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
               <ol>
                 <li>
                   <div>
-                    <strong>Start a repository for your app</strong>
-                    <span>Create a new repo (or a folder) for the app you are building. Orbit runs beside your code, per project.</span>
+                    <strong>Ask your agent to set it up</strong>
+                    <span>"Install Starscape Orbit and use it to manage this project." Or run <code>npm i -g @starlove/orbit &amp;&amp; orbit run -d</code> yourself.</span>
                   </div>
                 </li>
                 <li>
                   <div>
-                    <strong>Install Orbit</strong>
-                    <span>Add the package, run the server, and open the Orbit web UI. Your board is ready for cards and context.</span>
+                    <strong>Open your board</strong>
+                    <span>Usually at <code>localhost:13701</code>. Create or import a board.</span>
                   </div>
                 </li>
                 <li>
                   <div>
-                    <strong>Point your agent at the board</strong>
-                    <span>With your app repo open in your agent workspace, instruct it to read <code>SKILL-ORBIT.md</code> there and create or refine cards from a plan (scope, epics, tasks).</span>
+                    <strong>Hand off a card</strong>
+                    <span>Move it to AI Ready, or say "work on ticket 12". The agent asks before guessing.</span>
                   </div>
                 </li>
                 <li>
                   <div>
-                    <strong>Review and task an agent to complete a ticket</strong>
-                    <span>Read the plan on the board, then have an agent run your MCP (for example, claim a ticket) and work it to completion while you review.</span>
+                    <strong>Review the result</strong>
+                    <span>Finished cards land in Review with a short summary. You decide what's Done.</span>
                   </div>
                 </li>
               </ol>
@@ -1996,6 +2318,7 @@ claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
               <p class="agents-card-kicker">Works with your agent</p>
               <div class="agents-grid">
                 <div class="agent-chip"><strong>Claude Code</strong><span>Anthropic CLI</span></div>
+                <div class="agent-chip"><strong>Hermes Agent</strong><span>Nous Research</span></div>
                 <div class="agent-chip"><strong>OpenClaw</strong><span>Open agent runtime</span></div>
                 <div class="agent-chip"><strong>OpenCode</strong><span>Open agent CLI</span></div>
                 <div class="agent-chip"><strong>VS Code</strong><span>Microsoft editor</span></div>
@@ -2007,7 +2330,7 @@ claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
                 <div class="agent-chip"><strong>LangChain</strong><span>Agent framework</span></div>
                 <div class="agent-chip agent-chip--more"><strong>And more!</strong><span>If it speaks MCP, it works</span></div>
               </div>
-              <p class="agents-foot">If your agent speaks MCP — or just reads markdown and CURLs HTTP API endpoints — it works with Orbit. The protocol is a single server plus one briefing file, so support is the default, not a port.</p>
+              <p class="agents-foot">If your agent has a shell, speaks MCP, or can call an HTTP API, it works with Orbit: Settings has the setup for 36 agent apps. Orbit's MCP server teaches agents the workflow as they connect, so there's nothing extra to install.</p>
             </aside>
             </div>
           </section>
@@ -2016,35 +2339,28 @@ claude "Read SKILL-ORBIT.md in this repo and do ticket 12"</pre>
         <template id="install-template">
           <div data-slot="left" class="copy">
             <div class="eyebrow">Install</div>
-            <h2>One global install. Any project.</h2>
+            <h2>Ask your agent, or run one line.</h2>
             <p class="lede">
-              Install once, use everywhere. <code>orbit init</code> provisions a board beside any repo and
-              drops in <code>SKILL-ORBIT.md</code> so your agent knows exactly what to do.
-              <code>orbit run</code> starts the web UI and HTTP API. That's it.
+              Either way you get a board at <code>localhost:13701</code> and an agent that knows how to use it.
+              Orbit needs Node.js 22.16 or newer.
             </p>
+            <p class="lede">Coming from Orbit 1.x? Install 2.0, then run <code>orbit migrate</code>: it brings your boards over and only reads the old ones.</p>
             <div class="actions">
               <a class="cta" href="https://www.npmjs.com/package/@starlove/orbit" rel="noopener noreferrer">View on npm</a>
               <a class="command" href="https://github.com/brucestarlove/ss-orbit" rel="noopener noreferrer">View on GitHub</a>
+              <a class="command" href="/llms.txt">Agent instructions</a>
             </div>
           </div>
           <div data-slot="right" class="split-visual">
             <div class="setup-card">
-              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>Install globally</strong><span><code>npm i -g @starlove/orbit</code> — one time, any machine.</span></div></div>
-              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>Init your repo</strong><span>Run <code>orbit init</code> from any project folder. Provisions <code>.orbit/board.db</code> and <code>SKILL-ORBIT.md</code>.</span></div></div>
-              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>Start the board</strong><span><code>orbit run</code> — web UI and API start at <code>localhost:13701</code>.</span></div></div>
+              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>Ask your agent</strong><span>"Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt"</span></div></div>
+              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>Or do it yourself</strong><span>Install and start Orbit, then connect your agent. The snippet for each client is in Settings → AI.</span></div></div>
+              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>On a server</strong><span>Run the same commands on your VPS and reach it over Tailscale or an SSH tunnel. Keep it off the public internet.</span></div></div>
             </div>
             <div class="terminal">
               <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-              <pre><em>$</em> npm i -g @starlove/orbit
-<em>$</em> cd your-repo
-<em>$</em> orbit init
-
-Initialized Orbit board at .orbit/board.db
-Wrote SKILL-ORBIT.md
-
-<em>$</em> orbit run
-
-Starscape Orbit listening on http://localhost:13701</pre>
+              <pre><em>$</em> npm i -g @starlove/orbit &amp;&amp; orbit run -d
+<em>$</em> claude mcp add --scope user -e ORBIT_AGENT_NAME=claude orbit -- orbit mcp</pre>
             </div>
           </div>
         </template>
@@ -2063,7 +2379,7 @@ Starscape Orbit listening on http://localhost:13701</pre>
             <div class="manual-row">
               <span>Feedback</span>
               <strong
-                >Thank you for candid notes—feature ideas, UX pain, docs gaps. Mention Orbit version and OS when it helps us reproduce context.</strong
+                >Thank you for candid notes: feature ideas, UX pain, docs gaps. Mention Orbit version and OS when it helps us reproduce context.</strong
               >
             </div>
             <div class="manual-row">
@@ -2079,7 +2395,7 @@ Starscape Orbit listening on http://localhost:13701</pre>
                 >Star and watch
                 <a href="https://github.com/brucestarlove/ss-orbit" rel="noopener noreferrer">the repo on GitHub</a>.
                 Follow on
-                <a href="https://x.com/StarloveDev" rel="noopener noreferrer">X — @StarloveDev</a>.
+                <a href="https://x.com/StarloveDev" rel="noopener noreferrer">X: @StarloveDev</a>.
                 More Starscape links and outlets live on
                 <a href="https://beacons.ai/Starlove" rel="noopener noreferrer">Beacons</a>.</strong
               >
@@ -2087,7 +2403,7 @@ Starscape Orbit listening on http://localhost:13701</pre>
             <div class="manual-row">
               <span>Funding</span>
               <strong
-                >Tips help cover focus time and hosting —
+                >Tips help cover focus time and hosting:
                 <a href="https://ko-fi.com/brucestarlove" rel="noopener noreferrer">Ko-fi → brucestarlove</a>.
                 Other ways to support are rounded up on
                 <a href="https://beacons.ai/Starlove" rel="noopener noreferrer">Beacons</a>.</strong
@@ -2098,12 +2414,14 @@ Starscape Orbit listening on http://localhost:13701</pre>
       </main>
 
       <div class="dots" aria-label="Slide navigation">
-        <button class="active" type="button" data-dot="0" aria-label="Go to slide 1"></button>
+        <button class="active" type="button" data-dot="0" aria-label="Go to slide 1: Tell your agent"></button>
         <button type="button" data-dot="1" aria-label="Go to slide 2"></button>
         <button type="button" data-dot="2" aria-label="Go to slide 3"></button>
-        <button type="button" data-dot="3" aria-label="Go to slide 4 — Get started"></button>
+        <button type="button" data-dot="3" aria-label="Go to slide 4"></button>
+        <button type="button" data-dot="4" aria-label="Go to slide 5: Get started"></button>
       </div>
       <!-- <div class="scroll-hint">Wheel / arrows</div> -->
+      <a class="legal" href="https://starscape.biz/privacy/#apps">Privacy</a>
     </div>
 
     <script>
@@ -2136,6 +2454,74 @@ Starscape Orbit listening on http://localhost:13701</pre>
         go(index + direction);
         window.setTimeout(() => { locked = false; }, 700);
       }
+
+      // ---- Copy-to-clipboard for prompts and commands ----
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          const ok = document.execCommand("copy");
+          area.remove();
+          return ok;
+        }
+      }
+
+      // The hero's prompt in two versions: Orbit on this computer, or on the person's server.
+      const PROMPTS = {
+        device: ["Install Starscape Orbit and use it to manage this project. Setup: ", "orbit.starscape.app/llms.txt"],
+        server: ["Install Starscape Orbit on my server, keep it off the public internet, and connect yourself to it. Setup: ", "orbit.starscape.app/llms.txt"]
+      };
+      function choosePrompt(where) {
+        const hero = document.querySelector(".hero-prompt");
+        const [lead, link] = PROMPTS[where];
+        const text = hero.querySelector("[data-prompt-text]");
+        text.replaceChildren(lead, Object.assign(document.createElement("b"), { textContent: link }));
+        hero.querySelector(".copy-btn").dataset.copy = lead + link;
+        hero.querySelector("[data-prompt-note]").hidden = where !== "server";
+        for (const button of hero.querySelectorAll("[data-prompt-where]")) button.setAttribute("aria-pressed", String(button.dataset.promptWhere === where));
+      }
+
+      document.addEventListener("click", async (event) => {
+        const where = event.target.closest("[data-prompt-where]");
+        if (where) {
+          choosePrompt(where.dataset.promptWhere);
+          return;
+        }
+        const nextSlide = event.target.closest("[data-next-slide]");
+        if (nextSlide) {
+          go(index + 1);
+          return;
+        }
+        const btn = event.target.closest("[data-copy]");
+        if (!btn) return;
+        const ok = await copyText(btn.dataset.copy);
+        if (!ok) {
+          // Clipboard blocked: select the visible text so a manual copy works.
+          const source = btn.closest(".hero-prompt, .hero-or")?.querySelector(".hero-prompt-text, code");
+          if (source) {
+            const range = document.createRange();
+            range.selectNodeContents(source);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+        }
+        const label = btn.textContent;
+        btn.textContent = ok ? "Copied" : "Selected";
+        btn.classList.toggle("is-copied", ok);
+        setTimeout(() => {
+          btn.textContent = label;
+          btn.classList.remove("is-copied");
+        }, 1600);
+      });
 
       document.querySelector("[data-prev]").addEventListener("click", () => go(index - 1));
       document.querySelector("[data-next]").addEventListener("click", () => go(index + 1));
@@ -2215,6 +2601,7 @@ Starscape Orbit listening on http://localhost:13701</pre>
         const newRight = frag.querySelector('[data-slot="right"]');
         left.replaceChildren(newLeft);
         right.replaceChildren(newRight);
+        panel.classList.add("is-overlay");
 
         overlayMode = mode;
         overlayPanelIndex = index;
@@ -2228,6 +2615,7 @@ Starscape Orbit listening on http://localhost:13701</pre>
           panel.querySelector(".panel-left").replaceChildren(...saved.left);
           panel.querySelector(".panel-right").replaceChildren(...saved.right);
         }
+        panel?.classList.remove("is-overlay");
         panelOriginals.delete(overlayPanelIndex);
         overlayMode = null;
         overlayPanelIndex = null;
@@ -2344,14 +2732,14 @@ Starscape Orbit listening on http://localhost:13701</pre>
         if (!board || !lineEl || !labelEl || !flowTicket) return;
 
         const TID = "#12";
-        const AI_LABEL = "AI MCP";
+        const AI_LABEL = "AI agent";
         const RAIL = [
-          { line: `board_claim_next({ ticket: "${TID}" })`, label: AI_LABEL, humanLine: false },
-          { line: `board_get_ticket_context({ ticket: "${TID}" })`, label: AI_LABEL, humanLine: false },
-          { line: `board_complete({ ticket: "${TID}", summary: "…" })`, label: AI_LABEL, humanLine: false },
+          { line: `take ${TID}`, label: AI_LABEL, humanLine: false },
+          { line: `note ${TID} "Tests passing"`, label: AI_LABEL, humanLine: false },
+          { line: `finish ${TID} "…"`, label: AI_LABEL, humanLine: false },
           { line: "You review the work", label: "Human-in-the-loop", humanLine: true },
         ];
-        const REST = { line: `board_get_ticket_context({ ticket: "${TID}" })`, label: AI_LABEL, humanLine: false };
+        const REST = { line: `take ${TID}`, label: AI_LABEL, humanLine: false };
         const STYLE_TTL_MS = 2000;
         const fallBackPeriodS = () => {
           const v = getComputedStyle(board).getPropertyValue("--agent-flow-duration-s").trim();

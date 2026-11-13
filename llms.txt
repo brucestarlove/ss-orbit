@@ -1,0 +1,63 @@
+# Starscape Orbit
+
+> Orbit is a local-first kanban board that AI agents use for project management: tasks, tickets, plans, decisions, and lessons. The human watches the work move on a calm, live board. It's free and open source (AGPL-3.0), published on npm as `@starlove/orbit`, and needs Node.js 22.16+ (or 24).
+
+If your user said something like "install and use Starscape Orbit", this page is for you, the agent. Follow the setup below, then use Orbit for this user's project tracking from now on.
+
+## Set it up
+
+1. **Check Node.js.** `node -v` must print 22.16 or newer (24 is best; 23 won't do). If it doesn't, ask the user before installing or upgrading Node.
+2. **Install Orbit.** Run `npm install -g @starlove/orbit` (skip if `orbit --version` already prints 2 or later). Orbit keeps every board in its data folder, `~/.starscape/orbit`. If the user had Orbit 1.x (boards in `~/.orbit`), Orbit says their old boards are waiting: run `orbit migrate`, which copies them over and only reads the old folder.
+3. **Connect yourself to Orbit's MCP server.** It's a stdio server started with `orbit mcp`. Use the entry for your harness:
+   - Claude Code: `claude mcp add --scope user orbit -- orbit mcp`
+   - Codex CLI: `codex mcp add orbit -- orbit mcp`
+   - Hermes Agent, in `~/.hermes/config.yaml`:
+     ```yaml
+     mcp_servers:
+       orbit:
+         command: orbit
+         args: [mcp]
+     ```
+   - Cursor (`~/.cursor/mcp.json`), Claude Desktop (`claude_desktop_config.json`), Gemini CLI (`~/.gemini/settings.json`), and most other clients:
+     ```json
+     { "mcpServers": { "orbit": { "command": "orbit", "args": ["mcp"] } } }
+     ```
+   - VS Code's GitHub Copilot and Copilot CLI share `~/.copilot/mcp-config.json`: `{ "mcpServers": { "orbit": { "type": "stdio", "command": "orbit", "args": ["mcp"], "tools": ["*"] } } }`
+
+   Add `-e ORBIT_AGENT_NAME=<your name>` (or an `env` entry) so the board shows who did what.
+
+   Desktop apps often can't see the shell's PATH. If `orbit` isn't found, use absolute paths: set the command to the output of `command -v node`, and set the args to `["<output of npm root -g>/@starlove/orbit/lib/cli/orbit.js", "mcp"]`. Most clients load MCP servers at startup, so tell the user if they need to restart the app or open a new session.
+4. **Start the board app** so the user can see it. If `curl -s http://127.0.0.1:13701/api/health` fails, run `orbit run -d`, which starts Orbit in the background. Give the user the URL, normally http://localhost:13701.
+5. **Create a board for the project.** Send `boards` (orbit_read) to see what exists. If no board fits, send `boards new <project name>` (orbit_write). From a shell it's `orbit boards` and `orbit boards new <name>`.
+6. **Remember it.** Save a durable note wherever you keep standing instructions (your memory, `AGENTS.md`, `CLAUDE.md`, rules files): *"Use Starscape Orbit for project management: tasks, tickets, kanban, plans, decisions. Board: `<slug>`. Start with `orbit view <slug>` (or orbit_read `view <slug>`); `help` lists the commands."* So every agent in a repo lands on its board, run `orbit boards link <slug>` in the repo and commit the `orbit.json` it writes (one line: `{ "board": "<slug>" }`); commands that name no board then use it. Otherwise, with several boards, name the board in each command (`view <slug>`, `<slug>#12`, `--board <slug>`), or make it the default for every folder on this computer with `orbit boards use <slug>`. Ask before editing files other people share.
+7. **Tell the user it's ready.** Give them the board URL and the board name, and explain how to hand you work: "Move a card to AI Ready, or say 'work on ticket 12'."
+
+## Run it on a server
+
+Orbit has no login yet, so keep it on a private network.
+
+- On the server: `npm install -g @starlove/orbit && DATA_DIR=/var/lib/orbit orbit run -d`. For restarts after a reboot, run it under systemd, or build the `Dockerfile` that ships with Orbit and run the container with a restart policy.
+- Reach it privately with `tailscale serve --bg 13701` (only your tailnet can reach it) or an SSH tunnel: `ssh -N -L 13701:127.0.0.1:13701 user@server`.
+- To connect an agent on another machine, use remote mode: the same MCP entry, plus the environment variables `ORBIT_MODE=remote`, `ORBIT_API_URL=<private URL>`, and optionally `ORBIT_BOARD=<slug>`. For example:
+  `claude mcp add orbit --scope user -e ORBIT_MODE=remote -e ORBIT_API_URL=https://orbit.your-tailnet.ts.net -e ORBIT_AGENT_NAME=claude -- orbit mcp`
+- The `orbit` CLI takes the same variables, and every Orbit serves its own `/llms.txt` with the commands for that version.
+- Never put Orbit on a public address.
+
+## Day to day
+
+Orbit speaks one small command language. Over MCP you get two tools, orbit_read and orbit_write, each taking one command line, with long text in `text`. In a shell the same commands are `orbit view`, `orbit take`, `orbit finish 12 -m "..."`. Cards are #n (in a shell write `orbit card 12`, because a word starting with `#` is a comment), lanes are named, priorities are words. AI Ready holds cards an agent may take: each says its goal and when it's done. The core loop:
+
+1. `view` shows the board, one line per card.
+2. `take` claims the next card in AI Ready, or `take #12` the card the user names. It returns the card with the board's rules and next steps.
+3. If the goal or "done" is unclear, `ask #12` with what's missing, then stop.
+4. `finish #12` with what changed and how you checked it. The card moves to Review for the human.
+
+When the user mentions new work, `new <title>` makes a card instead of a private list. `help` lists every command; the guide linked below has the whole workflow. Never edit Orbit's SQLite files directly.
+
+## Links
+
+- [Agent guide](https://orbit.starscape.app/guide.md): the full workflow, every command, and the HTTP API
+- [README](https://orbit.starscape.app/README.md): install, storage, backups, and self-hosting
+- [npm package](https://www.npmjs.com/package/@starlove/orbit)
+- [Source](https://github.com/brucestarlove/ss-orbit)
+- [Live demo](https://orbit.starscape.app/app/): runs in the browser only, so agents can't connect to it

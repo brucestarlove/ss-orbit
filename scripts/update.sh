@@ -7,12 +7,12 @@
 # (systemd `Restart=always`, pm2, `docker compose` restart policy, etc.). Run
 # from a git checkout — Docker images carry no git tree and update by rebuild.
 #
-# Your board data lives in ORBIT_DATA_DIR (default ~/.orbit, /data in Docker),
+# Your board data lives in ORBIT_DATA_DIR (default ~/.starscape/orbit, /data in Docker),
 # outside the repo, so updating never touches it.
 set -euo pipefail
 
 REPO_DIR="${ORBIT_REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-LOG="${ORBIT_DATA_DIR:-$HOME/.orbit}/update.log"
+LOG="${ORBIT_DATA_DIR:-$HOME/.starscape/orbit}/update.log"
 mkdir -p "$(dirname "$LOG")"
 
 {
@@ -29,11 +29,11 @@ mkdir -p "$(dirname "$LOG")"
     npm install
   fi
 
-  echo "[3/3] build production bundle"
+  echo "[3/3] build the web app (dist/full) and the server (lib/)"
   if command -v pnpm >/dev/null 2>&1; then
-    pnpm run build:bundle
+    pnpm run build:bundle && pnpm run build:node
   else
-    npm run build:bundle
+    npm run build:bundle && npm run build:node
   fi
 
   echo "build complete"

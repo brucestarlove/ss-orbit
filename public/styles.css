@@ -4,6 +4,7 @@
 @import "@starlove/ui/components/input";
 @import "@starlove/ui/components/slider";
 @import "@starlove/ui/components/topbar-btn";
+@import "@starlove/ui/components/theme-toggle";
 @import "@starlove/ui/components/topbar-search";
 @import "@starlove/ui/components/topbar-notes";
 @import "@starlove/ui/components/topbar-chip";
@@ -20,6 +21,15 @@
 @import "@starlove/ui/components/lightbox";
 @import "@starlove/ui/components/section";
 @import "@starlove/ui/components/separator";
+@import "@starlove/ui/components/switch";
+
+@font-face {
+    font-family: "Orbit Mona Sans";
+    src: url("./fonts/Mona_Sans/MonaSans-subset.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+}
 
 @font-face {
     font-family: "Orbit Inter";
@@ -248,6 +258,11 @@ input[type="file"] {
 }
 
 :root {
+    /* Orbit's primary button is the bare <button> (no data-variant). Its colours
+       are theme tokens, so a new button is legible in both themes without a dark
+       rule of its own. */
+    --orbit-btn-color: #fff;
+    --orbit-btn-bg: var(--ink);
     --paper: #f6f0e5;
     --paper-deep: #eadfcf;
     --ink: #1d2528;
@@ -355,14 +370,15 @@ input[type="file"] {
     /* Native <select> chevron: same horizontal inset for value text (left) and glyph (right). */
     --select-chevron-pad-x: var(--field-padding-x);
     --select-chevron-size: 12px;
-    --orbit-font-system:
-        "Aptos Display", "Bahnschrift", "Segoe UI Variable", "Segoe UI",
-        sans-serif;
-    /* Inter is the default site/body font; headings and badges default to
-     Orbitron via font-preference.js / the inline script in index.html. */
+    /* Mona Sans is the default for every category (font-preference.ts and
+     the inline script in index.html set them; this is what they start from). */
     --orbit-font-default:
-        "Orbit Inter", "Inter", "Segoe UI Variable", "Segoe UI", Arial,
-        sans-serif;
+        "Orbit Mona Sans", "Mona Sans", system-ui, "Segoe UI Variable",
+        "Segoe UI", Arial, sans-serif;
+    /* Code, commands and anything else set in a monospace. */
+    --orbit-font-code:
+        "Orbit JetBrains Mono", "JetBrains Mono", ui-monospace,
+        "SFMono-Regular", Consolas, monospace;
     --orbit-font-control: var(--orbit-font-default);
     --orbit-font-heading: var(--orbit-font-default);
     --orbit-font-body: var(--orbit-font-default);
@@ -506,8 +522,8 @@ button:not([data-variant]) {
     border: 0;
     border-radius: 999px;
     padding: 0.72rem 1rem;
-    color: #fff;
-    background: var(--ink);
+    color: var(--orbit-btn-color);
+    background: var(--orbit-btn-bg);
     cursor: url("cursors/live_link.cur"), pointer;
     transition:
         transform 150ms ease,
@@ -566,38 +582,22 @@ button[data-variant="ghost"]:active,
     background: var(--accent-active);
 }
 
-/* Dark-mode submit buttons would render near-white-on-white without this
-   override, since var(--ink) remaps to near-white in dark mode. Scoped to
-   button[type="submit"] so topbar chips, icon buttons, and CTAs are
-   left alone. */
-[data-theme="dark"] button[type="submit"]:not([data-variant]),
-[data-theme="dark"] .menu-flyout-actions-row button {
-    color: #e8efff;
-    border: 1px solid rgba(var(--starlight-rgb), 0.32);
-    background: linear-gradient(
-        135deg,
-        rgba(30, 58, 100, 0.95),
-        rgba(var(--void-rgb), 0.98) 55%,
-        rgba(26, 43, 84, 0.95)
-    );
-    box-shadow:
+/* By night the bare button's edge is a starlight ring drawn inside the shadow,
+   so it takes no layout. It sets ss-ui's own --btn-shadow tokens on the element:
+   ss-ui's rules still draw it, which keeps their hover glow and focus ring. At
+   the base rule's specificity, so icon and chip buttons that style themselves
+   (button.x, declared later) keep their look. */
+:where([data-theme="dark"]) button:not([data-variant], .ghost) {
+    --btn-shadow:
+        inset 0 0 0 1px rgba(var(--starlight-rgb), 0.32),
         inset 0 1px 0 rgba(210, 225, 255, 0.18),
         0 2px 10px rgba(5, 12, 30, 0.45);
-    font-weight: 700;
-    letter-spacing: 0.01em;
-}
-
-[data-theme="dark"] button[type="submit"]:not([data-variant]):hover,
-[data-theme="dark"] .menu-flyout-actions-row button:hover {
-    filter: brightness(1.08);
-    border-color: rgba(var(--starlight-rgb), 0.6);
-    box-shadow:
-        inset 0 1px 0 rgba(210, 225, 255, 0.28),
+    --btn-hover-shadow:
+        inset 0 0 0 1px rgba(var(--starlight-rgb), 0.6),
         0 4px 18px rgba(var(--starlight-rgb), 0.3);
 }
 
 [data-theme="dark"] .drawer button.ghost,
-[data-theme="dark"] .deployment-actions button.ghost,
 [data-theme="dark"] button[data-variant="ghost"],
 [data-theme="dark"] [role="button"][data-variant="ghost"] {
     color: rgba(232, 239, 255, 0.95);
@@ -608,7 +608,6 @@ button[data-variant="ghost"]:active,
 }
 
 [data-theme="dark"] .drawer button.ghost:hover,
-[data-theme="dark"] .deployment-actions button.ghost:hover,
 [data-theme="dark"] button[data-variant="ghost"]:hover,
 [data-theme="dark"] button[data-variant="ghost"]:focus-visible,
 [data-theme="dark"] [role="button"][data-variant="ghost"]:hover,
@@ -648,24 +647,6 @@ textarea {
     padding: var(--field-padding-y) var(--field-padding-x);
 }
 
-.control-section {
-    --control-section-gap: 0.5rem;
-    --control-legend-gap: 0.35rem;
-    display: grid;
-    gap: var(--control-section-gap);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.control-section legend {
-    margin-bottom: var(--control-legend-gap);
-    color: var(--ink);
-    font-size: calc((0.88rem) * var(--type-scale));
-    font-weight: 800;
-}
-
 .control-grid {
     --control-grid-row-gap: 0.6rem;
     --control-grid-column-gap: 0.75rem;
@@ -673,15 +654,6 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--control-grid-row-gap) var(--control-grid-column-gap);
     margin: 0.5rem 0;
-}
-
-.control-grid--single {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.control-section > .control-field,
-.control-section > .control-inline {
-    margin-top: 0;
 }
 
 .control-field {
@@ -706,7 +678,6 @@ details.section > summary h3 {
 }
 
 .control-field-label,
-.ticket-meta dt,
 .settings-row-title {
     margin: 0;
     color: var(--ink);
@@ -723,17 +694,6 @@ details.section > summary h3 {
 .control-field textarea {
     min-width: 0;
     font-size: calc((0.88rem) * var(--type-scale));
-}
-
-.control-inline {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.control-inline input[type="range"] {
-    flex: 1;
-    min-width: 0;
 }
 
 .control-value {
@@ -908,6 +868,11 @@ p {
    font-size for a field that must always use one font at a fixed size,
    independent of the site font and the size slider — px does not scale with
    the rem-based type lever. e.g. <div class="font-runescape-uf" style="font-size:19px">. */
+.font-mona-sans {
+    font-family:
+        "Orbit Mona Sans", "Mona Sans", system-ui, "Segoe UI Variable",
+        "Segoe UI", Arial, sans-serif;
+}
 .font-inter {
     font-family:
         "Orbit Inter", "Inter", "Segoe UI Variable", "Segoe UI", Arial,
@@ -1198,7 +1163,7 @@ h1 {
 }
 
 #boardFlyout {
-    min-width: 20.25rem;
+    min-width: min(20.25rem, calc(100vw - 1.5rem));
     max-width: min(30rem, calc(100vw - 1.5rem));
     max-height: min(36rem, calc(100vh - 4rem));
 }
@@ -1271,58 +1236,6 @@ h1 {
     font-size: calc((0.82rem) * var(--type-scale));
 }
 
-.menu-flyout-form .folder-picker-field {
-    display: flex;
-    gap: 0.45rem;
-}
-
-.menu-flyout-form .folder-picker-field input {
-    min-width: 0;
-}
-
-.folder-picker-field input[readonly] {
-    cursor: default;
-    background: var(--surface-input);
-}
-
-.folder-picker-field button[type="button"] {
-    padding: 0.42rem 0.65rem;
-    border-radius: calc(var(--radius-control) - 2px);
-    border: 1px solid var(--btn-border);
-    font: inherit;
-    font-size: calc((0.82rem) * var(--type-scale));
-    font-weight: 700;
-    color: inherit;
-    cursor: url("cursors/live_link.cur"), pointer;
-    background: var(--surface-raised);
-    white-space: nowrap;
-}
-
-.folder-picker-field button[type="button"]:disabled {
-    cursor: wait;
-    opacity: 0.7;
-}
-
-.helper-files-folder {
-    margin: 0.5rem 0 0.75rem;
-}
-
-.menu-flyout-check {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    font-size: calc((0.8rem) * var(--type-scale));
-    line-height: 1.35;
-    cursor: pointer;
-}
-
-.menu-flyout-check input[type="checkbox"] {
-    width: auto;
-    margin: 0.1rem 0 0;
-    flex: none;
-    cursor: pointer;
-}
-
 .menu-flyout-form button[type="submit"],
 .menu-flyout-actions-row button {
     padding: 0.42rem 0.65rem;
@@ -1348,11 +1261,6 @@ h1 {
 .menu-flyout-hint--empty {
     border: 0;
     padding: 0.65rem 0.75rem;
-}
-
-.menu-flyout-hint--intro {
-    margin: 0 0 0.35rem;
-    opacity: 0.85;
 }
 
 .menu-flyout-toggle.orbit-check {
@@ -1451,10 +1359,16 @@ h1 {
 
 .topbar-btn .topbar-icon,
 .topbar-chip .topbar-icon {
-    display: inline-grid;
     place-items: center;
     align-self: center;
     line-height: 1;
+}
+
+/* The sun/moon button's two icons take their display from ss-ui's
+   components/theme-toggle, which shows one at a time. */
+.topbar-btn .topbar-icon:not([data-icon]),
+.topbar-chip .topbar-icon {
+    display: inline-grid;
 }
 
 .topbar-btn-label {
@@ -1788,47 +1702,6 @@ button.create-flyout-close::after {
     font-family: var(--orbit-font-control);
 }
 
-/* Create-ticket form when shown inside the right drawer. */
-.drawer-composer,
-.composer {
-    display: grid;
-    gap: 0.7rem;
-    padding: 0.8rem 0;
-}
-
-.drawer-composer input,
-.drawer-composer textarea,
-.composer input,
-.composer textarea {
-    padding: var(--field-padding-y) var(--field-padding-x);
-}
-
-.drawer-composer textarea,
-.composer textarea {
-    min-height: 4.5rem;
-    resize: vertical;
-}
-
-.composer-row {
-    display: grid;
-    grid-template-columns:
-        8rem minmax(10rem, 14rem) 9rem 9rem minmax(8rem, 1fr)
-        auto;
-    gap: 0.55rem;
-}
-
-.composer-row select,
-.composer-row input {
-    padding: var(--field-padding-y) var(--field-padding-x);
-}
-
-.composer-row select.select-chevron-field {
-    padding: var(--field-padding-y) var(--select-chevron-pad-x);
-    padding-right: calc(
-        var(--select-chevron-pad-x) * 2 + var(--select-chevron-size)
-    );
-}
-
 /* Topbar search overrides must not clobber the shared fixed typeahead portal. */
 .search-results:not(.typeahead-results) {
     position: absolute;
@@ -1953,6 +1826,57 @@ button.create-flyout-close::after {
     box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* First-run is a deliberate choice, not a cwd-derived surprise board. */
+.orbit-first-run {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    min-width: min(34rem, 100%);
+    width: 100%;
+    padding: clamp(1rem, 5vw, 4rem);
+    text-align: center;
+    cursor: default;
+    user-select: text;
+}
+
+.orbit-first-run-eyebrow {
+    color: var(--accent);
+    font-family: var(--orbit-font-label);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+}
+
+.orbit-first-run h1 {
+    max-width: 24ch;
+    margin: 1rem 0 0.5rem;
+    font-size: clamp(1.65rem, 4vw, 2.5rem);
+    line-height: 1.16;
+}
+
+.orbit-first-run p {
+    max-width: 38ch;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.orbit-first-run-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+/* A matched pair: same shape, weight and height for both choices. */
+.orbit-first-run-actions button {
+    min-width: 9.5rem;
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-control);
+    font-weight: 600;
 }
 
 .kanban::-webkit-scrollbar {
@@ -2291,22 +2215,6 @@ button.add-card-phantom::after,
     cursor: pointer;
 }
 
-/* Settings → Data "Version & Updates" card. Neutral by default; the whole card
-   lifts to a purple accent (header tint + ring) when an update is available. */
-.update-card--available {
-    border-color: rgba(var(--purple-rgb), 0.4);
-    box-shadow: 0 8px 24px rgba(var(--purple-rgb), 0.16);
-}
-
-.update-card--available .settings-card-head {
-    border-bottom-color: rgba(var(--purple-rgb), 0.26);
-    background: linear-gradient(
-        135deg,
-        rgba(var(--purple-rgb), 0.2),
-        rgba(var(--purple-rgb), 0.02)
-    );
-}
-
 /* Status chip pinned to the right of the card header. */
 .update-status-chip {
     margin-left: auto;
@@ -2368,130 +2276,11 @@ button.add-card-phantom::after,
     }
 }
 
-/* Version line: "v1.3.16" alone, or "v1.3.16 → v1.3.17" when an update exists. */
-.update-version-line {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    font-family: var(--orbit-font-heading);
-}
-
-.update-version-now {
-    font-size: calc(1.25rem * var(--type-scale));
-    font-weight: 800;
-    color: var(--ink);
-}
-
-.update-card--available .update-version-now {
-    font-size: calc(1.05rem * var(--type-scale));
-    font-weight: 700;
-    color: var(--muted);
-}
-
-.update-version-arrow {
-    color: rgb(var(--purple-rgb));
-    font-weight: 700;
-}
-
-.update-version-next {
-    font-size: calc(1.3rem * var(--type-scale));
-    font-weight: 800;
-    color: rgb(var(--purple-rgb));
-}
-
-.update-row .deployment-actions {
-    margin-top: 0;
-}
-
-/* "How to update" disclosure: framed panel with a dark terminal command block
-   (matching .mcp-snippet) and a footer for copy + changelog. */
-.update-howto {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--subtle-bg-2);
-    overflow: hidden;
-}
-
-.update-howto > summary {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.55rem 0.75rem;
-    cursor: pointer;
-    font-weight: 700;
-    list-style: none;
-}
-
-.update-howto > summary::-webkit-details-marker {
-    display: none;
-}
-
-.update-howto-mode {
-    margin-left: auto;
-    padding: 0.1rem 0.5rem;
-    border-radius: 999px;
-    background: rgba(var(--purple-rgb), 0.16);
-    color: rgb(var(--purple-rgb));
-    font-size: calc(0.66rem * var(--type-scale));
-    font-weight: 700;
-}
-
-.update-commands {
-    margin: 0;
-    padding: 0.8rem 0.95rem;
-    border-top: 1px solid var(--line);
-    background: rgba(10, 14, 28, 0.95);
-    color: #d6e6ff;
-    overflow-x: auto;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: calc(0.82rem * var(--type-scale));
-    line-height: 1.6;
-    white-space: pre;
-}
-
-.update-howto-foot {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.55rem 0.75rem;
-}
-
-.update-changes-link {
-    font-size: calc(0.85rem * var(--type-scale));
-    font-weight: 600;
-}
-
-.update-docs-hint {
-    margin-top: 0.1rem;
-}
-
-.agents-pill {
-    display: inline-block;
-    margin-left: 0.15rem;
-    padding: 0.08rem 0.42rem;
-    border-radius: 999px;
-    background: rgba(168, 85, 247, 0.14);
-    border: 1px solid rgba(168, 85, 247, 0.35);
-    color: #7c3aed;
-    font-size: calc((0.58rem) * var(--type-scale));
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    line-height: 1.4;
-}
-
 [data-theme="dark"] .column--ai-ready {
     border-color: rgba(var(--purple-rgb), 0.32);
     background:
         linear-gradient(180deg, rgba(168, 85, 247, 0.09), transparent 28%),
         var(--orbit-column);
-}
-
-[data-theme="dark"] .agents-pill {
-    background: rgba(var(--purple-rgb), 0.14);
-    border-color: rgba(var(--purple-rgb), 0.4);
-    color: #e9d5ff;
 }
 
 /* Empty State Flair */
@@ -3036,6 +2825,9 @@ button.card-action-button:disabled {
     max-width: 100%;
     flex-direction: column;
     overflow: hidden;
+    /* Only .drawer-inner scrolls: clip, unlike hidden, can't be scrolled by focus or
+       scrollIntoView, which slid the whole drawer up and left an empty band at its foot. */
+    overflow: clip;
     border: 1px solid var(--line);
     border-radius: var(--radius-drawer);
     background: var(--drawer-bg);
@@ -3728,12 +3520,6 @@ button.drawer-archive::after {
     font-style: italic;
 }
 
-.detail-title {
-    display: inline-block;
-    max-width: 100%;
-    line-height: 1.15;
-}
-
 .inline-title-editor,
 .inline-desc-editor {
     width: 100%;
@@ -3924,9 +3710,7 @@ p.description,
     padding: 0.05rem 0.25rem;
     color: var(--ink);
     background: rgba(var(--blue-rgb), 0.08);
-    font-family:
-        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-        "Liberation Mono", monospace;
+    font-family: var(--orbit-font-code);
     font-size: 0.9em;
 }
 
@@ -3991,14 +3775,6 @@ p.description,
     line-height: 1.45;
 }
 
-/* Project Repository tab metadata grid for read-only repository details. */
-.meta-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin-top: 0.7rem;
-}
-
 .meta {
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -4025,36 +3801,6 @@ p.description,
  * as text-first (clicking reveals the editing affordance, like Linear/Notion)
  * so the pane reads more like a document than a form.
  */
-.ticket-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    margin: 1.2rem 0 0;
-    padding: 0;
-}
-
-.ticket-meta-row {
-    display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: 1rem;
-    align-items: center;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid rgba(29, 37, 40, 0.07);
-}
-
-.ticket-meta-row:last-child {
-    border-bottom: none;
-}
-
-.ticket-meta dt {
-    padding-top: 0.15rem;
-    white-space: nowrap;
-}
-
-.ticket-meta dd {
-    margin: 0;
-    min-width: 0;
-}
 
 /* Inline meta controls — borderless and transparent until you reach for them.
    Hover/focus reveals a soft accent backdrop so the affordance is unambiguous
@@ -4108,8 +3854,7 @@ select.meta-inline::-ms-expand {
 [data-theme="dark"] select,
 [data-theme="dark"] .create-flyout-form select,
 [data-theme="dark"] .lane-row select,
-[data-theme="dark"] .lane-create-form select,
-[data-theme="dark"] .project-entry-form select {
+[data-theme="dark"] .lane-create-form select {
     color: #e8efff;
     background: linear-gradient(
         180deg,
@@ -4186,10 +3931,6 @@ input.meta-inline {
     background: var(--surface-input);
     border-color: var(--accent-focus-border);
     box-shadow: var(--accent-ring);
-}
-
-[data-theme="dark"] .ticket-meta-row {
-    border-bottom-color: rgba(var(--starlight-rgb), 0.08);
 }
 
 [data-theme="dark"] .meta-inline {
@@ -4346,33 +4087,50 @@ button.label-pill-remove::after {
     opacity: 0.7;
 }
 
-.detail-label-block {
-    margin-top: 1rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--line);
+/* When the card last changed, and the button that edits its description. The
+   button keeps its place while the editor is open, so nothing below moves. */
+.detail-description-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
 }
 
-.detail-label-heading {
-    margin: 0 0 0.25rem;
-    color: var(--muted);
-    font-size: calc((0.72rem) * var(--type-scale));
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+.detail-description-bar .detail-updated {
+    margin: 0;
 }
 
-.detail-label-help {
-    margin: 0 0 0.5rem;
-    color: var(--muted);
-    font-size: calc((0.78rem) * var(--type-scale));
-    line-height: 1.35;
+/* On its own line (a phone), the button still sits at the end. */
+.detail-description-bar .detail-description-edit {
+    margin-inline-start: auto;
 }
 
-.detail-label-help code {
-    padding: 0.08rem 0.28rem;
-    border-radius: 6px;
-    background: var(--subtle-bg);
-    font-size: calc((0.76rem) * var(--type-scale));
+.detail-description-bar.is-editing .detail-description-edit {
+    visibility: hidden;
+}
+
+/* Notes and Agent Instructions: the same pattern, the field's label or
+   explanation at the start of the row and its Edit button at the end. */
+.editable-text-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+}
+
+.editable-text-bar > .inline-md-field-label,
+.editable-text-bar > .description {
+    margin: 0;
+}
+
+.editable-text-bar .editable-text-edit {
+    margin-inline-start: auto;
+}
+
+.editable-text-bar.is-editing .editable-text-edit {
+    visibility: hidden;
 }
 
 .label-pills-row {
@@ -4534,40 +4292,6 @@ details.section > summary {
     resize: vertical;
 }
 
-#boardRenameForm {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-}
-
-.field-form {
-    display: grid;
-    gap: 0.65rem;
-}
-
-.field-form textarea {
-    min-height: 6rem;
-    padding: var(--field-padding-y) var(--field-padding-x);
-    resize: vertical;
-}
-
-/* Settings → Notes tab — form gaps, hint alignment, larger textareas. */
-.field-form.settings-notes-form {
-    gap: 1.45rem;
-}
-
-.field-form.settings-notes-form > .settings-notes-field-group {
-    gap: 0.42rem;
-}
-
-.field-form.settings-notes-form textarea.settings-notes-textarea {
-    min-height: 12rem;
-    margin-top: 0.12rem;
-}
-
-.field-form.settings-notes-form .settings-notes-save {
-    margin-top: 0.65rem;
-}
-
 /* Click-to-edit field shared by AI plan/impl/review and board Notes. The
    label/body pairing replaces the old <label><span>…</span><textarea>…</textarea></label>
    form-row pattern; the body div is rendered markdown and the editable-field
@@ -4582,8 +4306,7 @@ details.section > summary {
     gap: 0.42rem;
 }
 
-/* Notes For You — extra air between the Orbitron label and the scratch pad. */
-.settings-notes-section .inline-md-field,
+/* Notes For You: extra air between its heading and the scratch pad. */
 .brand-focus-notes-field {
     gap: 0.85rem;
 }
@@ -4603,9 +4326,8 @@ details.section > summary {
     text-transform: uppercase;
 }
 
-/* Notes tab label — Orbitron eyebrow, matching settings card titles. */
-.settings-notes-section .inline-md-field-label.font-orbitron,
-.brand-focus-popover .inline-md-field-label.font-orbitron {
+/* Notes For You's title: a heading, in the heading font. */
+.brand-focus-popover .inline-md-field-label.notes-for-you-title {
     color: var(--ink);
     font-size: calc((0.74rem) * var(--type-scale));
     letter-spacing: 0.08em;
@@ -4688,56 +4410,6 @@ details.section > summary {
     min-height: 4.5rem;
 }
 
-.repository-delete-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-    margin-top: 0.8rem;
-}
-
-/* Danger-card actions: primary arc surface; red sweep ring only (no red fill/text). */
-.settings-card--danger button[data-arc="danger"] {
-    --arc-c1: rgba(var(--red-rgb), 0.95);
-    --arc-c2: rgba(var(--amber-rgb), 0.9);
-    --arc-duration: 1.2s;
-}
-
-.settings-card--danger .settings-row > button[data-arc="danger"] {
-    justify-self: start;
-    width: auto;
-}
-
-.repository-confirm-field strong {
-    color: var(--ink);
-    font-size: calc((0.95rem) * var(--type-scale));
-    overflow-wrap: anywhere;
-}
-
-/* The composer reads as a distinct "create" panel — a raised surface with its
-   own header — so it never blurs into the recessed (--surface-dim) entry cards
-   stacked above it. */
-.project-entry-form {
-    margin-top: 1.1rem;
-    padding: 0.8rem 0.85rem 0.9rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-surface);
-    background: var(--surface);
-}
-
-.project-entry-form-header {
-    color: var(--muted);
-    font-size: calc((0.72rem) * var(--type-scale));
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    padding-bottom: 0.7rem;
-    border-bottom: 1px solid var(--line);
-}
-
-.project-entry-form input {
-    padding: var(--field-padding-y) var(--field-padding-x);
-}
-
 .comment-form input,
 .comment-form select,
 .comment-form textarea {
@@ -4752,7 +4424,9 @@ details.section > summary {
     text-transform: uppercase;
 }
 
-.project-entry.is-struck,
+/* A struck entry dims its words, not its actions: Delete and Restore keep
+   their contrast. */
+.project-entry.is-struck > :not(.comment-footer),
 .comment.is-ai-omitted {
     opacity: 0.72;
 }
@@ -4763,8 +4437,41 @@ details.section > summary {
     text-decoration-thickness: 0.1em;
 }
 
-.backup-list,
-.deployment-actions,
+.project-entry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+}
+
+.project-entry-question {
+    color: var(--ink);
+    font-size: calc((0.8rem) * var(--type-scale));
+    font-weight: 600;
+}
+
+/* On a phone the question takes its own line, its two answers under it. */
+@media (max-width: 560px) {
+    .project-entry-question {
+        flex-basis: 100%;
+        text-align: right;
+    }
+}
+
+/* Delete in the danger colour in both themes: scoped past the ghost
+   variant's dark colours, (0,2,1) and the system-dark (0,3,1). */
+.settings-sheet .project-entry button.project-entry-delete[data-variant] {
+    color: var(--danger);
+}
+
+.settings-sheet .project-entry button.project-entry-delete[data-variant]:hover,
+.settings-sheet .project-entry button.project-entry-delete[data-variant]:focus-visible {
+    border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    color: var(--danger);
+}
+
 .lane-list {
     display: grid;
     gap: 0.55rem;
@@ -4824,22 +4531,6 @@ details.section > summary {
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-}
-
-/* Danger variant — destructive sections (Replace / Delete Board) get a red
-   border + tinted header + red title so they read as set-apart from routine
-   settings, while keeping the same card structure. */
-.settings-card--danger {
-    border-color: rgba(var(--red-rgb), 0.32);
-}
-
-.settings-card--danger .settings-card-head {
-    border-bottom-color: rgba(var(--red-rgb), 0.22);
-    background: rgba(var(--red-rgb), 0.07);
-}
-
-.settings-card--danger .settings-card-title {
-    color: var(--danger);
 }
 
 /* Collapsible variant — the card header doubles as a <details>/<summary>
@@ -4923,13 +4614,6 @@ details.section > summary {
     align-items: center;
 }
 
-/* Sole direct-child toggle in a card body (Enable AI) — restore the row
-   inset that .settings-card-body > * normally provides; nested toggles inside
-   .settings-row keep their own spacing and must not pick this up. */
-.settings-card-body > .orbit-check.settings-toggle {
-    padding: 0.8rem 0;
-}
-
 .orbit-check.settings-toggle:hover {
     border-color: transparent;
     background: none;
@@ -4937,12 +4621,6 @@ details.section > summary {
 
 .orbit-check.settings-toggle > .orbit-check-box {
     margin-top: 0;
-}
-
-/* Explainer line after a flush settings checkbox — space comes from the
-   description, not margin on the toggle itself. */
-.orbit-check.settings-toggle + .description {
-    margin-top: 1rem;
 }
 
 .settings-toggle-text {
@@ -5005,29 +4683,13 @@ details.section > summary {
     font-size: calc((0.8rem) * var(--type-scale));
 }
 
-/* Appearance → Typography: site-font swap, size slider, per-element overrides. */
-.appearance-typography-card {
-    --control-field-gap: 0.42rem;
-    --control-grid-row-gap: 0.85rem;
-    --control-grid-column-gap: 0.75rem;
-}
-
-.appearance-typography-card .control-grid {
-    margin: 0;
-}
-
-/* Lanes tab opens directly with the checkbox — drop the default .section
-   top margin so it sits flush under the drawer tabs. */
-.section:has(> .orbit-check:first-child),
-.section.settings-notes-section {
-    margin-top: 0.4rem;
-}
-
 /* ---- Orbit checkbox ----
    Hides the native input and renders a custom box that follows the starscape
    palette in dark mode and the paper/teal palette in light mode. The label is
    the click target; the SVG tick fades in via opacity + scale. */
 .orbit-check {
+    /* Holds its visually hidden checkbox where the box is drawn, so focusing it scrolls to the box. */
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -5159,379 +4821,15 @@ details.section > summary {
         0 4px 14px rgba(var(--starlight-rgb), 0.3);
 }
 
-.backup-item {
-    display: grid;
-    gap: 0.2rem;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 0.7rem 0.8rem;
-    background: var(--surface-dim);
-}
-
-.backup-item strong,
-.deployment-meta strong {
-    color: var(--muted);
-    font-size: calc((0.76rem) * var(--type-scale));
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.deployment-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-    margin-top: 0.8rem;
-}
-
-.mcp-hero {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.85rem;
-    align-items: center;
-    border: 1px solid rgba(var(--accent-rgb), 0.2);
-    border-radius: 18px;
-    padding: 0.85rem;
-    background:
-        radial-gradient(
-            circle at 0 0,
-            rgba(var(--accent-rgb), 0.16),
-            transparent 42%
-        ),
-        linear-gradient(
-            135deg,
-            rgba(var(--blue-rgb), 0.08),
-            rgba(var(--paper-rgb), 0)
-        );
-}
-
-.mcp-hero-mark {
-    display: grid;
-    width: 3.2rem;
-    height: 3.2rem;
-    place-items: center;
-    border-radius: 18px;
-    background: linear-gradient(
-        135deg,
-        rgba(var(--accent-rgb), 0.95),
-        rgba(var(--blue-rgb), 0.9)
-    );
-    color: #fff;
-    font-size: calc((0.76rem) * var(--type-scale));
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    box-shadow: 0 12px 28px rgba(var(--accent-rgb), 0.25);
-}
-
-.mcp-kicker {
-    margin: 0;
-    color: var(--accent);
-    font-size: calc((0.74rem) * var(--type-scale));
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.mcp-path-note {
-    margin: 0.5rem 0 0;
-    color: var(--muted);
-    font-size: calc((0.76rem) * var(--type-scale));
-    line-height: 1.35;
-}
-
-.mcp-step-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.55rem;
-}
-
-.mcp-step {
-    display: grid;
-    gap: 0.3rem;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 0.75rem;
-    background: var(--surface-dim);
-}
-
-.mcp-step b {
-    display: grid;
-    width: 1.6rem;
-    height: 1.6rem;
-    place-items: center;
-    border-radius: 999px;
-    background: rgba(var(--accent-rgb), 0.12);
-    color: var(--accent);
-    font-size: calc((0.8rem) * var(--type-scale));
-}
-
-.mcp-step strong {
-    color: var(--ink);
-    font-size: calc((0.86rem) * var(--type-scale));
-}
-
-.mcp-step span {
-    color: var(--muted);
-    font-size: calc((0.78rem) * var(--type-scale));
-    line-height: 1.35;
-}
-
-.mcp-path-details {
-    border: 1px dashed rgba(var(--accent-rgb), 0.28);
-    border-radius: 16px;
-    padding: 0.75rem 0.85rem;
-    background: rgba(var(--accent-rgb), 0.04);
-}
-
-.mcp-path-details summary {
-    color: var(--ink);
-    cursor: url("cursors/live_link.cur"), pointer;
-    font-size: calc((0.86rem) * var(--type-scale));
-    font-weight: 800;
-}
-
-.mcp-picker-note {
-    margin: 0.55rem 0 0;
-    color: var(--muted);
-    font-size: calc((0.8rem) * var(--type-scale));
-    line-height: 1.4;
-}
-
-.mcp-path-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.65rem;
-}
-
-.mcp-path-actions button {
-    padding: 0.5rem 0.7rem;
-    font-size: calc((0.8rem) * var(--type-scale));
-}
-
-.mcp-path-grid {
-    margin-top: 0.95rem;
-}
-
-.mcp-path-grid input {
-    min-width: 0;
-    padding: var(--field-padding-y) var(--field-padding-x);
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: calc((0.82rem) * var(--type-scale));
-}
-
-.system-impact {
-    display: grid;
-    gap: 0.35rem;
-    border: 1px solid rgba(var(--blue-rgb), 0.22);
-    border-radius: 14px;
-    padding: 0.75rem 0.85rem;
-    background: rgba(var(--blue-rgb), 0.06);
-}
-
-.system-impact-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.55rem;
-}
-
-.system-impact strong,
-.mcp-output-card strong {
-    color: var(--ink);
-    font-size: calc((0.86rem) * var(--type-scale));
-}
-
-.system-impact p,
-.mcp-output-card p {
-    margin: 0;
-}
-
-.mcp-options-stack {
-    display: grid;
-    gap: 0.7rem;
-}
-
-.mcp-option-card {
-    display: grid;
-    gap: 0.65rem;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 0.75rem 0.85rem;
-    background: var(--surface-dim);
-}
-
-.mcp-option-card-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.75rem;
-    align-items: center;
-}
-
-.mcp-output-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.75rem;
-    align-items: center;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 0.75rem 0.85rem;
-    background: var(--surface-dim);
-}
-
-.mcp-snippet {
-    max-height: 16rem;
-    overflow: auto;
-    margin: 0;
-    border: 0;
-    border-radius: 0 0 12px 12px;
-    padding: 0.9rem 1rem;
-    background: rgba(10, 14, 28, 0.95);
-    color: #d6e6ff;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: calc((0.84rem) * var(--type-scale));
-    line-height: 1.55;
-    white-space: pre-wrap;
-}
-
-.mcp-option-card .mcp-snippet {
-    margin-top: 0.05rem;
-}
-
-.mcp-snippet--compact {
-    max-height: 8rem;
-}
-
-.mcp-terminal {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
-}
-
-.mcp-terminal-chrome {
-    display: flex;
-    align-items: center;
-    gap: 0.38rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 0.62rem 0.72rem;
-    background: rgba(10, 14, 28, 0.95);
-}
-
-.mcp-terminal-chrome span {
-    width: 0.62rem;
-    height: 0.62rem;
-    border-radius: 50%;
-    background: #a63d2f;
-}
-
-.mcp-terminal-chrome span:nth-child(2) {
-    background: #bf8f21;
-}
-
-.mcp-terminal-chrome span:nth-child(3) {
-    background: #3d7c46;
-}
-
-.mcp-or-divider {
-    position: relative;
-    display: grid;
-    place-items: center;
-    margin: 0.05rem 0;
-}
-
-.mcp-or-divider::before {
-    content: "";
-    position: absolute;
-    inset: 50% 0 auto;
-    border-top: 1px solid var(--line);
-}
-
-.mcp-or-divider span {
-    position: relative;
-    z-index: 1;
-    padding: 0.12rem 0.55rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--muted);
-    font-size: calc((0.72rem) * var(--type-scale));
-    font-weight: 800;
-    letter-spacing: 0.08em;
-}
-
-[data-theme="dark"] .system-impact {
-    border-color: rgba(var(--starlight-rgb), 0.2);
-    background: rgba(var(--starlight-rgb), 0.07);
-}
-
-[data-theme="dark"] .mcp-hero {
-    border-color: rgba(var(--starlight-rgb), 0.16);
-    background:
-        radial-gradient(
-            circle at 0 0,
-            rgba(var(--starlight-rgb), 0.16),
-            transparent 42%
-        ),
-        linear-gradient(
-            135deg,
-            rgba(15, 25, 50, 0.82),
-            rgba(var(--cosmos-rgb), 0.15)
-        );
-}
-
-[data-theme="dark"] .mcp-hero-mark {
-    background: linear-gradient(135deg, #d6e6ff, #9fbaff);
-    color: #08111f;
-    box-shadow: 0 12px 30px rgba(var(--starlight-rgb), 0.28);
-}
-
-[data-theme="dark"] .mcp-step,
-[data-theme="dark"] .mcp-option-card,
-[data-theme="dark"] .mcp-output-card {
-    background: rgba(15, 25, 50, 0.55);
-    border-color: rgba(var(--starlight-rgb), 0.14);
-}
-
-[data-theme="dark"] .mcp-terminal {
-    border-color: rgba(var(--starlight-rgb), 0.2);
-}
-
-[data-theme="dark"] .mcp-path-details {
-    border-color: rgba(var(--starlight-rgb), 0.22);
-    background: rgba(var(--starlight-rgb), 0.055);
-}
-
-@media (max-width: 800px) {
-    .mcp-step-grid,
-    .system-impact-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .mcp-output-card {
-        grid-template-columns: 1fr;
-    }
-
-    .mcp-option-card-head {
-        grid-template-columns: 1fr;
-    }
-}
-
-.deployment-meta {
-    display: grid;
-    gap: 0.35rem;
-    margin-top: 0.7rem;
-    color: var(--muted);
-    font-size: calc((0.82rem) * var(--type-scale));
-}
-
 .import-file-input {
     display: none;
 }
 
 .lane-row {
     display: grid;
-    /* Up/down | name (flex) | New | delete. Every control is a 2rem square except the
-     name field, so the cluster stays tight at every width (fits phones too). */
-    grid-template-columns: 2rem 2rem minmax(4rem, 1fr) 2rem 2rem;
+    /* Up/down | name (flex) | New cards | delete. Every control is a 2rem square except
+     the name field and the New cards radio, whose one-line label sets its width. */
+    grid-template-columns: 2rem 2rem minmax(4rem, 1fr) minmax(2rem, auto) 2rem;
     gap: 0.4rem;
     align-items: center;
     border: 1px solid var(--line);
@@ -5675,6 +4973,9 @@ button.settings-lane-new-toggle {
     align-content: center;
     justify-items: center;
     gap: 0.2rem;
+    /* As wide as its label ("NEW CARDS", on one line), never under the 2rem square. */
+    width: auto;
+    min-width: 2rem;
     padding: 0;
     border: 0;
     background: none;
@@ -5689,7 +4990,11 @@ button.settings-lane-new-toggle:hover:not(:disabled) {
 }
 
 [data-theme="dark"] .settings-lane-new-toggle,
-[data-theme="dark"] .settings-lane-new-toggle:hover:not(:disabled) {
+[data-theme="dark"] .settings-lane-new-toggle:hover:not(:disabled),
+.lane-row button.settings-lane-new-toggle[data-variant],
+.lane-row button.settings-lane-new-toggle[data-variant]:hover:not(:disabled) {
+    /* .lane-row ...[data-variant] outranks the ghost button's dark looks, the
+       system's dark one too (:root:not([data-theme="light"]) ..., 0,3,1). */
     background: none;
     border-color: transparent;
     box-shadow: none;
@@ -5716,6 +5021,7 @@ button.settings-lane-new-toggle:hover:not(:disabled) {
 }
 
 .lane-new-label {
+    white-space: nowrap;
     font-size: calc((0.52rem) * var(--type-scale));
     font-weight: 800;
     letter-spacing: 0.06em;
@@ -5748,8 +5054,8 @@ button.settings-lane-new-toggle:hover:not(:disabled) {
 }
 
 .settings-lane-new-toggle.is-on .lane-new-label {
+    /* The colour and the lit sun mark it; the same weight keeps every row's column one width. */
     color: var(--teal-deep);
-    font-weight: 900;
 }
 
 [data-theme="dark"] .settings-lane-new-toggle.is-on {
@@ -5772,24 +5078,6 @@ button.settings-lane-new-toggle:hover:not(:disabled) {
 
 [data-theme="dark"] .settings-lane-new-toggle.is-on .lane-new-label {
     color: #d2deff;
-}
-
-.icon-button,
-button.icon-button {
-    display: inline-grid;
-    width: 2.35rem;
-    height: 2.35rem;
-    min-width: 0;
-    min-height: 0;
-    place-items: center;
-    border-radius: 999px;
-    padding: 0;
-    box-shadow: none;
-}
-
-button.icon-button::after {
-    content: none;
-    display: none;
 }
 
 .danger-button {
@@ -5985,10 +5273,6 @@ button.card-archive-btn--delete:hover {
 button.card-archive-btn::after {
     content: none;
     display: none;
-}
-
-.archive-list {
-    min-height: 4rem;
 }
 
 .related-add-row {
@@ -6390,9 +5674,7 @@ button.toast-close::after {
         padding-inline: 0.68rem;
     }
 
-    .composer-row {
-        grid-template-columns: 1fr 1fr;
-    }
+    
 
     .drawer {
         width: min(100vw, 28rem);
@@ -6404,9 +5686,7 @@ button.toast-close::after {
         flex-wrap: wrap;
     }
 
-    .composer-row {
-        grid-template-columns: 1fr 1fr;
-    }
+    
 
     .detail-card-grid {
         grid-template-columns: 1fr;
@@ -7028,6 +6308,13 @@ button.help-dialog-close::after {
     /* Tells the browser to render native widgets (dropdowns, scrollbars,
      date pickers, etc.) in their dark variant so option popups match. */
     color-scheme: dark;
+    --orbit-btn-color: #e8efff;
+    --orbit-btn-bg: linear-gradient(
+        135deg,
+        rgba(30, 58, 100, 0.95),
+        rgba(var(--void-rgb), 0.98) 55%,
+        rgba(26, 43, 84, 0.95)
+    );
     --paper: #1a1a2e;
     --paper-deep: #16213e;
     --ink: rgba(255, 255, 255, 0.92);
@@ -7085,18 +6372,6 @@ button.help-dialog-close::after {
     --orbit-phantom-bg: rgba(0, 0, 0, 0.08);
     --scrollbar-thumb: rgba(var(--starlight-rgb), 0.3);
     --scrollbar-thumb-hover: rgba(var(--starlight-rgb), 0.5);
-}
-
-.attachment-heading-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0;
-}
-
-.attachment-heading-row h3 {
-    margin-bottom: 0;
 }
 
 .attachment-upload-button {
@@ -7243,6 +6518,34 @@ button.attachment-thumb-button::after {
     text-transform: uppercase;
 }
 
+/* A file Orbit won't draw (an SVG an import brought): a download, never an image. */
+.attachment-file-thumb {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    place-content: center;
+    justify-items: center;
+    gap: 0.2rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.attachment-file-thumb span {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.attachment-file-thumb small {
+    color: var(--lede-color);
+}
+
+.attachment-file-thumb:hover,
+.attachment-file-thumb:focus-visible {
+    border-color: var(--accent);
+}
+
 .attachment-card-meta {
     display: grid;
     gap: 0.15rem;
@@ -7264,6 +6567,11 @@ button.attachment-thumb-button::after {
 .attachment-card-meta span {
     color: var(--muted);
     font-size: calc((0.72rem) * var(--type-scale));
+}
+
+/* A file's line says what it is in full: it wraps rather than cutting off. */
+.attachment-card.is-file .attachment-card-meta span {
+    white-space: normal;
 }
 
 .attachment-delete,
@@ -7537,6 +6845,10 @@ label,
     font-family: var(--orbit-font-label);
 }
 
+.brand-focus-popover .inline-md-field-label.notes-for-you-title {
+    font-family: var(--orbit-font-heading);
+}
+
 .state-pill,
 .priority-pill,
 .detail-meta-badge,
@@ -7559,6 +6871,12 @@ textarea,
 
 /* Explicit utility classes are the escape hatch after category routing. Pair
    them with a literal px font-size for fixed-size previews or samples. */
+.font-mona-sans {
+    font-family:
+        "Orbit Mona Sans", "Mona Sans", system-ui, "Segoe UI Variable",
+        "Segoe UI", Arial, sans-serif;
+}
+
 .font-inter {
     font-family:
         "Orbit Inter", "Inter", "Segoe UI Variable", "Segoe UI", Arial,
@@ -7602,4 +6920,1870 @@ textarea,
 .font-open-ring {
     font-family:
         "Orbit Open Ring", "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+}
+
+/* Connect your agents (Settings, AI) */
+.connect-agents .settings-row + .settings-row {
+    margin-top: 0.4rem;
+}
+
+.connect-sentence {
+    border-radius: 12px;
+}
+
+.empty-state-action {
+    margin-top: 0.75rem;
+    font-size: calc((0.8rem) * var(--type-scale));
+}
+
+.help-dialog-connect {
+    margin-top: 0.55rem;
+}
+
+/* ==========================================================================
+   Quick menu: web/src/quick-menu/. The logo opens it.
+   In columns. One block, on ss-ui's
+   tokens, so it moves into ss-ui as one file when Nebula takes the menu.
+   Text colours meet AA: secondary text is #4a5653 on
+   the card by day and starlight at 74% by night; amber text by day is #8a4710.
+   ========================================================================== */
+
+:where(.qm-card, .qm-backdrop) {
+    --qm-bg: rgb(var(--paper-rgb, 255, 252, 246));
+    --qm-ink: var(--ink, #1d2528);
+    --qm-soft: #4a5653;
+    --qm-faint: rgba(29, 37, 40, 0.13);
+    --qm-hover: rgba(15, 118, 110, 0.08);
+    --qm-press: rgba(15, 118, 110, 0.14);
+    --qm-accent: #0f766e;
+    --qm-accent-rgb: 15, 118, 110;
+    --qm-on-accent: #ffffff;
+    --qm-lit: #0f766e;
+    --qm-lit-glow: rgba(15, 118, 110, 0.35);
+    --qm-lit-text: #0b5f58;
+    --qm-link: #0b5f58;
+    --qm-amber: #bf6b21;
+    --qm-amber-glow: rgba(191, 107, 33, 0.35);
+    --qm-amber-text: #8a4710;
+    --qm-ring: 0 0 0 3px rgba(15, 118, 110, 0.32);
+    --qm-border: rgba(15, 118, 110, 0.24);
+    --qm-shadow: 0 18px 50px rgba(53, 43, 28, 0.18), 0 4px 12px rgba(12, 18, 26, 0.08);
+    --qm-chip: rgba(29, 37, 40, 0.06);
+    --qm-planet-edge: inset 0 0 0 1px rgba(29, 37, 40, 0.28);
+    --qm-scrim: rgba(29, 37, 40, 0.28);
+    --qm-switch-off: rgba(29, 37, 40, 0.34);
+    --qm-toast-bg: #1d2528;
+    --qm-toast-ink: #ffffff;
+    --qm-label-font: var(--orbit-font-heading);
+    --qm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:where([data-theme="dark"]) :where(.qm-card, .qm-backdrop) {
+    --qm-bg: #16213e;
+    --qm-ink: #edf3ff;
+    --qm-soft: rgba(237, 243, 255, 0.74);
+    --qm-faint: rgba(168, 192, 255, 0.16);
+    --qm-hover: rgba(168, 192, 255, 0.09);
+    --qm-press: rgba(168, 192, 255, 0.15);
+    --qm-accent: #a8c0ff;
+    --qm-accent-rgb: 168, 192, 255;
+    --qm-on-accent: #101a33;
+    --qm-lit: #8ff0ff;
+    --qm-lit-glow: rgba(143, 240, 255, 0.55);
+    --qm-lit-text: #9eeefb;
+    --qm-link: #a8c0ff;
+    --qm-amber: #fbbf24;
+    --qm-amber-glow: rgba(251, 191, 36, 0.5);
+    --qm-amber-text: #fcd34d;
+    --qm-ring: 0 0 0 3px rgba(168, 192, 255, 0.45);
+    --qm-border: rgba(168, 192, 255, 0.24);
+    --qm-shadow: 0 24px 60px rgba(4, 8, 22, 0.6), 0 0 0 1px rgba(168, 192, 255, 0.05);
+    --qm-chip: rgba(168, 192, 255, 0.1);
+    --qm-planet-edge: inset -3px -4px 6px rgba(4, 8, 22, 0.35);
+    --qm-scrim: rgba(6, 10, 26, 0.5);
+    --qm-switch-off: rgba(168, 192, 255, 0.3);
+    --qm-toast-bg: #edf3ff;
+    --qm-toast-ink: #101a33;
+}
+
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme="light"])) :where(.qm-card, .qm-backdrop) {
+        --qm-bg: #16213e;
+        --qm-ink: #edf3ff;
+        --qm-soft: rgba(237, 243, 255, 0.74);
+        --qm-faint: rgba(168, 192, 255, 0.16);
+        --qm-hover: rgba(168, 192, 255, 0.09);
+        --qm-press: rgba(168, 192, 255, 0.15);
+        --qm-accent: #a8c0ff;
+        --qm-accent-rgb: 168, 192, 255;
+        --qm-on-accent: #101a33;
+        --qm-lit: #8ff0ff;
+        --qm-lit-glow: rgba(143, 240, 255, 0.55);
+        --qm-lit-text: #9eeefb;
+    --qm-link: #a8c0ff;
+        --qm-amber: #fbbf24;
+        --qm-amber-glow: rgba(251, 191, 36, 0.5);
+        --qm-amber-text: #fcd34d;
+        --qm-ring: 0 0 0 3px rgba(168, 192, 255, 0.45);
+        --qm-border: rgba(168, 192, 255, 0.24);
+        --qm-shadow: 0 24px 60px rgba(4, 8, 22, 0.6), 0 0 0 1px rgba(168, 192, 255, 0.05);
+        --qm-chip: rgba(168, 192, 255, 0.1);
+        --qm-planet-edge: inset -3px -4px 6px rgba(4, 8, 22, 0.35);
+        --qm-scrim: rgba(6, 10, 26, 0.5);
+        --qm-switch-off: rgba(168, 192, 255, 0.3);
+        --qm-toast-bg: #edf3ff;
+        --qm-toast-ink: #101a33;
+    }
+}
+
+.qm-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.qm-backdrop {
+    position: fixed;
+    inset: var(--qm-top, 3.6rem) 0 0 0;
+    z-index: 1300;
+    background: var(--qm-scrim);
+}
+
+.qm-backdrop[hidden],
+.qm-card[hidden] {
+    display: none;
+}
+
+.qm-card {
+    --pad: 14px;
+    position: fixed;
+    top: var(--qm-top, 3.6rem);
+    left: 10px;
+    z-index: 1301;
+    display: flex;
+    flex-direction: column;
+    width: min(1060px, calc(100vw - 20px));
+    max-height: min(640px, calc(100dvh - var(--qm-top, 3.6rem) - 12px));
+    overflow: hidden;
+    border: 1px solid var(--qm-border);
+    border-radius: 18px;
+    background: var(--qm-bg);
+    box-shadow: var(--qm-shadow);
+    color: var(--qm-ink);
+    font-size: 16px;
+    letter-spacing: 0.2px;
+    line-height: 1.35;
+    text-align: left;
+    transform-origin: 22px -8px;
+    user-select: text;
+}
+
+/* The phone sheet drops from the top, where the logo is, and leaves a strip of
+   backdrop below it to tap closed within a thumb's reach. */
+.qm-card[data-mode="phone"] {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    height: calc(100dvh - var(--qm-top, 3.6rem) - 56px);
+    max-height: none;
+}
+
+.qm-card :where(p, h2, h3, h4, ul) {
+    margin: 0;
+}
+
+.qm-card a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The house button is element-first (lift, bevel, gradient, arc ring); the
+   menu's buttons carry data-variant="qm" and data-no-arc, and start bare. */
+.qm-card button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    filter: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: none;
+    transform: none;
+    cursor: var(--sl-cursor-link, pointer);
+    transition: none;
+}
+
+.qm-card button:is(:hover, :active, :focus-visible) {
+    transform: none;
+    filter: none;
+}
+
+.qm-card button:disabled {
+    opacity: 0.35;
+    filter: none;
+    cursor: default;
+}
+
+.qm-card :focus-visible {
+    outline: none;
+    box-shadow: var(--qm-ring);
+}
+
+.qm-card .qm-i {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Head */
+
+.qm-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px var(--pad) 10px;
+    border-bottom: 1px solid var(--qm-faint);
+}
+
+.qm-here {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.qm-here-text {
+    min-width: 0;
+}
+
+.qm-card .qm-eyebrow {
+    color: var(--qm-soft);
+    font-family: var(--qm-label-font);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.qm-here-name {
+    overflow: hidden;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.qm-here-place {
+    margin-left: 4px;
+    color: var(--qm-soft);
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.qm-head-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Layout: columns, tabs, edit */
+
+.qm-main {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.qm-cols {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+}
+
+.qm-col,
+.qm-panel,
+.qm-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.qm-panel,
+.qm-scroll {
+    flex: 1 1 auto;
+}
+
+.qm-panel:focus {
+    outline: none;
+}
+
+.qm-col + .qm-col {
+    border-left: 1px solid var(--qm-faint);
+}
+
+.qm-tabs {
+    position: relative;
+    display: flex;
+    flex: none;
+    padding: 6px 8px 0;
+    border-bottom: 1px solid var(--qm-faint);
+}
+
+.qm-card .qm-tab {
+    flex: 1;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px 4px;
+    border-radius: 10px 10px 0 0;
+    color: var(--qm-soft);
+    font-family: var(--qm-label-font);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.qm-card .qm-tab[aria-selected="true"] {
+    color: var(--qm-ink);
+}
+
+.qm-tab-badge {
+    min-width: 18px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: var(--qm-amber);
+    color: #1d1405;
+    font-family: inherit;
+    font-size: 0.68rem;
+    letter-spacing: 0;
+    text-align: center;
+}
+
+.qm-tab-badge[hidden] {
+    display: none;
+}
+
+.qm-tab-ink {
+    position: absolute;
+    bottom: -1px;
+    left: calc(8px + (100% - 16px) / var(--n, 1) * var(--i, 0));
+    width: calc((100% - 16px) / var(--n, 1));
+    height: 2px;
+    border-radius: 2px;
+    background: var(--qm-accent);
+    transition: left 220ms var(--qm-ease);
+}
+
+/* Sections */
+
+.qm-sec {
+    padding: 10px 10px 12px;
+}
+
+.qm-sec + .qm-sec {
+    border-top: 1px solid var(--qm-faint);
+}
+
+.qm-sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 2px 6px 8px;
+}
+
+.qm-card .qm-sec-title {
+    font-family: var(--qm-label-font);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.qm-sec-meta {
+    margin-left: auto;
+    color: var(--qm-soft);
+    font-size: 0.74rem;
+}
+
+.qm-card .qm-list {
+    display: grid;
+    gap: 2px;
+    padding: 0;
+    list-style: none;
+}
+
+.qm-group + .qm-group {
+    margin-top: 8px;
+}
+
+.qm-card .qm-group-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px 4px;
+    color: var(--qm-soft);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.qm-card .qm-group-title[data-state="waiting"] {
+    color: var(--qm-amber-text);
+}
+
+.qm-card .qm-group-title[data-state="working"] {
+    color: var(--qm-lit-text);
+}
+
+.qm-count {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--qm-chip);
+    color: var(--qm-soft);
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.qm-card .qm-empty {
+    padding: 8px 6px;
+    color: var(--qm-soft);
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.qm-main > .qm-empty {
+    padding: 24px var(--pad);
+    text-align: center;
+}
+
+.qm-card .qm-foot {
+    padding: 8px 6px 0;
+    color: var(--qm-soft);
+    font-size: 0.76rem;
+}
+
+.qm-card .qm-link-btn {
+    display: inline;
+    padding: 2px;
+    border-radius: 4px;
+    color: var(--qm-link);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* Satellites: lit when working, amber when waiting for you. */
+
+.qm-sat {
+    display: inline-block;
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--qm-soft);
+}
+
+.qm-sat[hidden] {
+    display: none;
+}
+
+.qm-sat[data-state="working"] {
+    background: var(--qm-lit);
+    box-shadow: 0 0 0 3px rgba(var(--qm-accent-rgb), 0.12), 0 0 10px var(--qm-lit-glow);
+    animation: qm-breathe 2.4s ease-in-out infinite;
+}
+
+.qm-sat[data-state="waiting"] {
+    background: var(--qm-amber);
+    box-shadow: 0 0 0 3px rgba(191, 107, 33, 0.14), 0 0 10px var(--qm-amber-glow);
+}
+
+@keyframes qm-breathe {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.55;
+    }
+}
+
+/* Sessions */
+
+.qm-ses {
+    position: relative;
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px;
+    padding: 6px 4px 6px 8px;
+    border-radius: 12px;
+    touch-action: pan-y;
+    transition: background 120ms ease;
+}
+
+.qm-ses:hover,
+.qm-ses:focus-within {
+    background: var(--qm-hover);
+}
+
+.qm-ses.is-swiping {
+    background: var(--qm-press);
+    transition: none;
+}
+
+.qm-ses > .qm-sat {
+    margin-top: 6px;
+}
+
+.qm-ses-main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding: 2px;
+    border-radius: 8px;
+}
+
+.qm-ses-line {
+    font-size: 0.86rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.qm-ses-agent {
+    font-weight: 700;
+}
+
+.qm-ses-detail {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--qm-soft);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.qm-ses-detail[hidden] {
+    display: none;
+}
+
+.qm-ses-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--qm-soft);
+    font-size: 0.72rem;
+}
+
+.qm-ses-where {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.qm-dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: var(--qm-planet-edge);
+}
+
+.qm-card .qm-x {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--qm-soft);
+    opacity: 0;
+    transition:
+        opacity 120ms ease,
+        background 120ms ease;
+}
+
+.qm-ses:hover .qm-x,
+.qm-ses:focus-within .qm-x,
+.qm-card .qm-x:focus-visible {
+    opacity: 1;
+}
+
+.qm-card .qm-x:hover {
+    background: var(--qm-press);
+    color: var(--qm-ink);
+}
+
+@media (hover: none), (pointer: coarse) {
+    .qm-card .qm-x {
+        width: 44px;
+        height: 44px;
+        opacity: 0.8;
+    }
+}
+
+.qm-card[data-mode="phone"] .qm-x {
+    width: 44px;
+    height: 44px;
+    opacity: 0.8;
+}
+
+/* Boards */
+
+.qm-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px;
+    padding-right: 2px;
+    border-radius: 12px;
+    transition: background 120ms ease;
+}
+
+.qm-board:hover,
+.qm-board:focus-within {
+    background: var(--qm-hover);
+}
+
+.qm-board-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 7px 8px;
+    border-radius: 12px;
+}
+
+.qm-planet {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.55), transparent 38%),
+        radial-gradient(circle at 60% 65%, var(--c), color-mix(in srgb, var(--c) 60%, #0b1024) 120%);
+    box-shadow: var(--qm-planet-edge);
+}
+
+.qm-planet[hidden] {
+    display: none;
+}
+
+.qm-planet--sm {
+    width: 18px;
+    height: 18px;
+}
+
+.qm-sat--planet {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+}
+
+.qm-board-text {
+    display: grid;
+    min-width: 0;
+}
+
+.qm-board-name {
+    overflow: hidden;
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.qm-here-tag {
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--qm-chip);
+    color: var(--qm-soft);
+    font-family: var(--qm-label-font);
+    font-size: 0.54rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 1px;
+}
+
+.qm-here-tag[hidden] {
+    display: none;
+}
+
+.qm-board-meta {
+    overflow: hidden;
+    color: var(--qm-soft);
+    font-size: 0.74rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.qm-activity[data-state="working"] {
+    color: var(--qm-lit-text);
+    font-weight: 600;
+}
+
+.qm-activity[data-state="waiting"] {
+    color: var(--qm-amber-text);
+    font-weight: 600;
+}
+
+.qm-card .qm-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    color: var(--qm-soft);
+    transition:
+        background 120ms ease,
+        color 120ms ease;
+}
+
+.qm-card .qm-icon-btn:hover:not(:disabled) {
+    background: var(--qm-press);
+    color: var(--qm-ink);
+}
+
+@media (pointer: coarse) {
+    .qm-card .qm-icon-btn {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+.qm-card[data-mode="phone"] .qm-icon-btn {
+    width: 44px;
+    height: 44px;
+}
+
+.qm-card .qm-pin[aria-pressed="true"] {
+    color: var(--qm-link);
+}
+
+.qm-pin[aria-pressed="true"] .qm-i {
+    fill: currentColor;
+}
+
+.qm-pin .qm-i {
+    transition: transform 200ms var(--qm-ease);
+}
+
+.qm-pin[aria-pressed="false"] .qm-i {
+    transform: rotate(35deg);
+}
+
+/* Nebula row */
+
+.qm-app-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--qm-faint);
+    border-radius: 14px;
+    transition:
+        background 120ms ease,
+        border-color 120ms ease;
+}
+
+.qm-app-row:hover {
+    border-color: rgba(var(--qm-accent-rgb), 0.4);
+    background: var(--qm-hover);
+}
+
+.qm-app-glyph {
+    display: inline-block;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 50% 50%, #fff 0 8%, transparent 22%),
+        conic-gradient(from 210deg, #a78bfa, #e879f9, #7c8cff, #38d1eb, #a78bfa);
+    opacity: 0.9;
+}
+
+.qm-app-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.qm-app-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.qm-app-meta {
+    color: var(--qm-soft);
+    font-size: 0.74rem;
+}
+
+.qm-app-row .qm-i {
+    flex: none;
+    color: var(--qm-soft);
+}
+
+/* Text buttons (Edit, Done). No transition: pressed, the label turns white at
+   once, and a background fading in behind it would leave it white on the pale
+   card until the fade caught up (WebKit holds a transition's first frame for a
+   moment after a click). Like the menu's other buttons, they change at once. */
+
+.qm-card .qm-text-btn {
+    min-height: 30px;
+    padding: 4px 11px;
+    border: 1px solid var(--qm-faint);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.qm-card .qm-text-btn:hover {
+    border-color: rgba(var(--qm-accent-rgb), 0.45);
+    background: var(--qm-hover);
+}
+
+.qm-card .qm-text-btn[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--qm-accent);
+    color: var(--qm-on-accent);
+}
+
+.qm-card[data-mode="phone"] .qm-text-btn {
+    min-height: 44px;
+    padding: 6px 16px;
+}
+
+/* Edit */
+
+.qm-card .qm-edit-hint {
+    padding: 10px var(--pad) 4px;
+    color: var(--qm-soft);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.qm-edit-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px 6px 10px;
+}
+
+.qm-edit-cols.is-stacked {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.qm-edit-col {
+    padding-top: 6px;
+    border-radius: 14px;
+    background: rgba(var(--qm-accent-rgb), 0.05);
+}
+
+.qm-card .qm-edit-list {
+    display: grid;
+    gap: 6px;
+    min-height: 56px;
+    padding: 4px 6px 8px;
+    list-style: none;
+}
+
+.qm-edit-empty {
+    padding: 10px;
+    border: 1px dashed var(--qm-faint);
+    border-radius: 12px;
+    color: var(--qm-soft);
+    font-size: 0.78rem;
+    text-align: center;
+}
+
+.qm-edit-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 4px;
+    border: 1px solid var(--qm-faint);
+    border-radius: 12px;
+    background: var(--qm-bg);
+}
+
+.qm-edit-item.is-hidden .qm-edit-name {
+    color: var(--qm-soft);
+}
+
+.qm-edit-item.is-dragging {
+    z-index: 5;
+    border-color: rgba(var(--qm-accent-rgb), 0.5);
+    box-shadow: 0 14px 30px rgba(12, 18, 26, 0.25);
+    cursor: grabbing;
+}
+
+.qm-card.is-dragging {
+    user-select: none;
+}
+
+.qm-grip {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--qm-soft);
+    cursor: grab;
+    touch-action: none;
+}
+
+.qm-card .qm-grip .qm-i {
+    fill: currentColor;
+    stroke: none;
+}
+
+.qm-card[data-mode="phone"] .qm-grip {
+    display: none;
+}
+
+.qm-edit-name {
+    flex: 1;
+    min-width: 0;
+    padding-left: 2px;
+    font-family: var(--qm-label-font);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.qm-edit-hidden {
+    margin-left: 6px;
+    font-family: var(--font-body, inherit);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.qm-edit-hidden[hidden] {
+    display: none;
+}
+
+.qm-edit-ctrls {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+.qm-card .qm-edit-cols:not(.is-stacked) .qm-edit-ctrls .qm-icon-btn {
+    width: 28px;
+}
+
+.qm-card .qm-switch {
+    position: relative;
+    width: 44px;
+    height: 32px;
+    margin-left: 4px;
+    border-radius: 999px;
+}
+
+.qm-card[data-mode="phone"] .qm-switch {
+    height: 44px;
+}
+
+.qm-switch::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 9px);
+    left: 4px;
+    width: 36px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--qm-switch-off);
+    transition: background 160ms ease;
+}
+
+.qm-switch[aria-checked="true"]::before {
+    background: var(--qm-accent);
+}
+
+.qm-switch-knob {
+    position: absolute;
+    top: calc(50% - 7px);
+    left: 6px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 180ms var(--qm-ease);
+}
+
+.qm-switch[aria-checked="true"] .qm-switch-knob {
+    transform: translateX(18px);
+}
+
+.qm-drop-marker {
+    position: absolute;
+    z-index: 6;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--qm-accent);
+    box-shadow: 0 0 10px rgba(var(--qm-accent-rgb), 0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: top 80ms ease;
+}
+
+/* Toast (Undo) and ghosts */
+
+.qm-toast-slot {
+    position: relative;
+    flex: none;
+}
+
+.qm-toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 10px 10px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 12px;
+    background: var(--qm-toast-bg);
+    color: var(--qm-toast-ink);
+    font-size: 0.8rem;
+}
+
+.qm-card .qm-toast .qm-link-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    color: inherit;
+}
+
+.qm-card[data-mode="phone"] .qm-toast .qm-link-btn {
+    min-height: 44px;
+}
+
+.qm-ghosts {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.qm-ghost {
+    position: absolute;
+    margin: 0;
+    list-style: none;
+}
+
+.qm-card[data-mode="phone"] .qm-here-name {
+    white-space: normal;
+}
+
+.qm-card[data-mode="phone"] .qm-here-place {
+    display: block;
+    margin-left: 0;
+}
+
+/* On a phone the tab names the panel's first section already. */
+.qm-card[data-mode="phone"] .qm-panel > .qm-sec:first-child .qm-sec-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Motion: Orbit's data-motion over the OS (ss-ui 3.4's starscape-motion), and
+   capture mode's single frame. The JS animations check reducedMotion(). */
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) :is(.qm-card, .qm-backdrop),
+    :root:not([data-motion="full"]) :is(.qm-card, .qm-backdrop) *,
+    :root:not([data-motion="full"]) .qm-card *::before {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+[data-motion="reduce"] :is(.qm-card, .qm-backdrop),
+[data-motion="reduce"] :is(.qm-card, .qm-backdrop) *,
+[data-motion="reduce"] .qm-card *::before,
+[data-shot] :is(.qm-card, .qm-backdrop),
+[data-shot] :is(.qm-card, .qm-backdrop) *,
+[data-shot] .qm-card *::before {
+    animation: none !important;
+    transition: none !important;
+}
+
+/* ===================== end of the quick menu's block ===================== */
+
+/* ---------------------------------------------------------------------------
+   A card's link to a Nebula file or folder: one quiet
+   row under the description, opening Nebula in a new tab. The glyph is the
+   quick menu's Nebula mark. Buttons here are ghost buttons, so their own looks
+   are scoped to the row and the attribute (0,3,1), above the ghost variant's
+   dark rule (0,2,1). */
+
+.nebula-link {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.nebula-glyph {
+    display: inline-block;
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 50% 50%, #fff 0 8%, transparent 22%),
+        conic-gradient(from 210deg, #a78bfa, #e879f9, #7c8cff, #38d1eb, #a78bfa);
+    opacity: 0.9;
+}
+
+.nebula-link-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-dim);
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+        border-color 120ms ease,
+        background-color 120ms ease;
+}
+
+.nebula-link-open:hover {
+    border-color: rgba(167, 139, 250, 0.6);
+    background: var(--surface);
+}
+
+.nebula-link-open:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.nebula-link-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.nebula-link-label {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nebula-link-meta {
+    color: var(--muted);
+    font-size: calc((0.72rem) * var(--type-scale));
+}
+
+.nebula-link-out {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--muted);
+}
+
+.nebula-link button.nebula-link-action[data-variant] {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 12px;
+    font-family: var(--orbit-font-control);
+    font-size: calc((0.78rem) * var(--type-scale));
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.nebula-link button.nebula-link-remove[data-variant] {
+    width: 2.75rem;
+    padding: 0;
+}
+
+.nebula-link-remove svg {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.nebula-link button.nebula-link-add[data-variant] {
+    justify-content: flex-start;
+    gap: 0.55rem;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.85rem 0.35rem 0.55rem;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.nebula-link button.nebula-link-add[data-variant]:hover,
+.nebula-link button.nebula-link-add[data-variant]:focus-visible {
+    border-color: rgba(167, 139, 250, 0.6);
+    background: var(--surface-dim);
+    color: var(--ink);
+}
+
+[data-theme="dark"] .nebula-link button.nebula-link-add[data-variant] {
+    border-color: rgba(var(--starlight-rgb), 0.28);
+    background: transparent;
+    color: rgba(232, 239, 255, 0.78);
+}
+
+[data-theme="dark"] .nebula-link button.nebula-link-add[data-variant]:hover,
+[data-theme="dark"] .nebula-link button.nebula-link-add[data-variant]:focus-visible {
+    border-color: rgba(196, 181, 253, 0.65);
+    background: rgba(var(--starlight-rgb), 0.08);
+    color: #fff;
+}
+
+.nebula-link-add .nebula-glyph {
+    width: 1.1rem;
+    height: 1.1rem;
+    opacity: 0.8;
+}
+
+.nebula-link-form {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.nebula-link-input {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.nebula-link-error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--danger);
+    font-size: calc((0.78rem) * var(--type-scale));
+}
+
+[data-theme="dark"] .nebula-link-error {
+    color: #f9a8b8;
+}
+
+/* On the board: a small mark beside the card's type when it links to Nebula. */
+.card-nebula {
+    display: inline-block;
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 50% 50%, #fff 0 9%, transparent 24%),
+        conic-gradient(from 210deg, #a78bfa, #e879f9, #7c8cff, #38d1eb, #a78bfa);
+    opacity: 0.85;
+}
+
+/* On the board: a card waiting on a card on another board ("waits on identity#3"). */
+.card-waiting {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    max-width: 100%;
+    padding: 0.05rem 0.45rem;
+    border: 1px dashed color-mix(in srgb, var(--danger) 55%, transparent);
+    border-radius: 999px;
+    color: var(--danger);
+    font-size: calc((0.7rem) * var(--type-scale));
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+[data-theme="dark"] .card-waiting {
+    color: #f9a8b8;
+}
+
+/* A toast's action (Undo): small, beside the close button. */
+.toast button.toast-action[data-variant] {
+    flex: none;
+    min-height: 1.9rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    font-size: calc((0.78rem) * var(--type-scale));
+    font-weight: 700;
+}
+
+/* Reduced motion: buttons' rings (ss-ui's arc sweep, running on hover and focus)
+   stand still. The reset above shortens animations to 0.01ms, which WebKit
+   still loops on the board chip's ring. Rings only; no code waits on their
+   animationend (toasts and meteors do, so the reset stays as it is). */
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) button::after,
+    :root:not([data-motion="full"]) button::before {
+        animation: none !important;
+    }
+}
+
+[data-motion="reduce"] button::after,
+[data-motion="reduce"] button::before {
+    animation: none !important;
+}
+
+/* By day the inactive Settings tabs are text on paper and need 4.5:1; Orbit's
+   --muted reads 3.1:1 there. Inside the tab strip only, a deeper tone of the same
+   grey-green reads 5.3:1 (4.6:1 on paper-deep). The app-wide --muted stays as it is until
+   the palette is chosen. */
+:root:not([data-theme="dark"]) .drawer-tabs {
+    --muted: #5a6561;
+}
+
+/* Before any board exists the header offers only the board menu, which is where
+   a first board is made (first-run review, row 1); board notes need a board too. */
+[data-no-boards] #newTicketBtn,
+[data-no-boards] #topbarSearch,
+[data-no-boards] #brandNotesBtn {
+    display: none;
+}
+
+/* The way to an upgrader's old boards: read before the choices, so it takes the lede's stronger colour. */
+.orbit-first-run p.orbit-first-run-older {
+    margin-top: 0.35rem;
+    color: var(--lede-color);
+}
+
+/* A command reads as one unit: never broken between its words. */
+.orbit-first-run-older code {
+    white-space: nowrap;
+}
+
+.orbit-first-run p.orbit-first-run-agents {
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+}
+
+/* What a card shows when its description can't be drawn as markdown: the text as it is. */
+.card-description-plain {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The workspace's own fallback, when a part of it couldn't be drawn. */
+.workspace-failed {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    max-width: 32rem;
+    margin: 4rem auto;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    background: var(--surface-raised);
+}
+
+/* ---- Settings: one flat sheet per tab ----
+   Sections are a heading in the card drawer's voice and space, never a frame;
+   code is the one thing in a panel, a shade into the page with a quiet Copy;
+   four text styles: heading, label, body, mono. A control that governs a
+   section is a switch at the right of its heading. */
+.settings-sheet {
+    --sheet-quiet: var(--lede-color);
+    --sheet-mono: var(--orbit-font-code);
+    --sheet-code-bg: rgba(var(--warmth-rgb), 0.07);
+    --drawer-action-min-inline-size: 0;
+    padding: 0.5rem 0.25rem 3rem;
+    color: var(--ink);
+    font-size: calc(0.9rem * var(--type-scale));
+    line-height: 1.5;
+}
+
+[data-theme="dark"] .settings-sheet {
+    --sheet-code-bg: rgba(0, 0, 0, 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .settings-sheet {
+        --sheet-code-bg: rgba(0, 0, 0, 0.4);
+    }
+}
+
+h2.drawer-eyebrow {
+    margin: 0;
+    line-height: inherit;
+}
+
+.settings-sheet :where(p, ul) {
+    margin: 0;
+}
+
+.sheet-section + .sheet-section {
+    margin-top: 2.5rem;
+}
+
+.sheet-section:not(.sheet-section--danger) + .sheet-section--danger {
+    margin-top: 3.25rem;
+}
+
+/* One gap inside a section, everywhere. */
+.settings-sheet :where(.sheet-section, .sheet-steps, .sheet-more-body) > * + * {
+    margin-top: 0.85rem;
+}
+
+.settings-sheet .sheet-heading {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--orbit-font-heading);
+    font-size: calc(1.08rem * var(--type-scale));
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+    text-transform: none;
+}
+
+.settings-sheet .sheet-heading--danger {
+    color: var(--danger);
+}
+
+.sheet-heading-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.settings-sheet :where(.sheet-heading, .sheet-heading-line) + .sheet-lead {
+    margin-top: 0.35rem;
+}
+
+.settings-sheet :is(.sheet-lead, .sheet-note, .description, .sheet-list) {
+    max-width: 66ch;
+    color: var(--sheet-quiet);
+    font-size: inherit;
+    white-space: normal;
+    text-wrap: pretty;
+}
+
+.settings-sheet .sheet-lead strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+.settings-sheet .sheet-note {
+    font-size: calc(0.82rem * var(--type-scale));
+}
+
+.settings-sheet .sheet-list {
+    padding-left: 1.1rem;
+}
+
+.settings-sheet .sheet-list li + li {
+    margin-top: 0.45rem;
+}
+
+/* Labels and check titles share the label voice. */
+.settings-sheet :is(.control-field-label, .settings-row-title, .sheet-more > summary) {
+    color: var(--ink);
+    font-family: var(--orbit-font-label);
+    font-size: calc(0.92rem * var(--type-scale));
+    font-weight: 650;
+    letter-spacing: 0.005em;
+    text-transform: none;
+}
+
+/* Commands keep their two hyphens: JetBrains Mono's ligatures would join "--". */
+.settings-sheet :is(code, pre, .sheet-version, .sheet-mode, .sheet-switch-state) {
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
+}
+
+.settings-sheet code {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-family: var(--sheet-mono);
+    font-size: 0.88em;
+    letter-spacing: 0;
+}
+
+.settings-sheet a:not([data-variant]) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+/* Code: the one inset panel. */
+.sheet-code {
+    position: relative;
+    min-width: 0;
+    border-radius: var(--radius-control);
+    background: var(--sheet-code-bg);
+}
+
+.settings-sheet .sheet-code pre {
+    margin: 0;
+    padding: 0.8rem 4.6rem 0.8rem 1rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-family: var(--sheet-mono);
+    font-size: calc(0.8rem * var(--type-scale));
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.settings-sheet .sheet-code pre code {
+    font-size: inherit;
+}
+
+.sheet-code-actions {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* With an "Add to" link beside Copy, the two sit on their own line. */
+.settings-sheet .sheet-code:has(a.sheet-quiet-button) pre {
+    padding-top: 2.6rem;
+    padding-right: 1rem;
+}
+
+/* Copy and its kin: a quiet word, not a glowing button (beats the ghost
+   variant's looks, day and night, at 0,3,1 and later in the file). */
+.settings-sheet :is(button, a).sheet-quiet-button[data-variant],
+.settings-sheet a.sheet-quiet-button {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 2rem;
+    margin: 0;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    backdrop-filter: none;
+    color: var(--sheet-quiet);
+    box-shadow: none;
+    filter: none;
+    transform: none;
+    font: inherit;
+    font-size: calc(0.78rem * var(--type-scale));
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+    text-decoration: none;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease,
+        border-color 140ms ease;
+}
+
+.settings-sheet :is(button, a).sheet-quiet-button[data-variant]:is(:hover, :focus-visible),
+.settings-sheet a.sheet-quiet-button:is(:hover, :focus-visible) {
+    border-color: var(--accent-border);
+    background: var(--accent-hover);
+    color: var(--ink);
+    box-shadow: none;
+}
+
+.settings-sheet :is(button, a, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.sheet-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Folded extras ("Other ways to name the board", "How to update"). */
+.settings-sheet .sheet-more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2rem;
+    color: var(--sheet-quiet);
+    list-style: none;
+    cursor: url("cursors/live_link.cur"), pointer;
+}
+
+.sheet-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.sheet-more > summary::before {
+    content: "›";
+    display: inline-block;
+    width: 0.7em;
+    font-size: 1.15em;
+    line-height: 1;
+    transition: transform 150ms ease;
+}
+
+.sheet-more[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.settings-sheet .sheet-more > summary:hover {
+    color: var(--ink);
+}
+
+.sheet-more-body {
+    padding: 0.35rem 0 0.25rem 1.15rem;
+}
+
+.settings-sheet .sheet-mode {
+    margin-left: 0.25rem;
+    color: var(--sheet-quiet);
+    font-family: var(--sheet-mono);
+    font-size: 0.78em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Actions and forms: buttons size to their words. */
+.sheet-actions,
+.sheet-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.6rem;
+}
+
+.sheet-inline-form > .control-field {
+    flex: 1 1 14rem;
+    max-width: 24rem;
+}
+
+.settings-sheet :is(.sheet-actions, .sheet-inline-form) > button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.sheet-fields,
+.sheet-form {
+    max-width: 40rem;
+}
+
+.sheet-form {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.sheet-form textarea {
+    min-height: 6rem;
+    padding: var(--field-padding-y) var(--field-padding-x);
+    resize: vertical;
+}
+
+.sheet-entries {
+    display: grid;
+    gap: 0.75rem;
+}
+
+/* A check row after other content keeps the section's one gap (Orbit's
+   .orbit-check.settings-toggle sets its own margins). */
+.settings-sheet :is(.sheet-section, .sheet-steps, .sheet-more-body) > * + .orbit-check.settings-toggle {
+    margin-top: 0.85rem;
+}
+
+.settings-sheet .settings-slider-row {
+    max-width: 40rem;
+}
+
+.settings-sheet .settings-toggle .description {
+    font-size: calc(0.84rem * var(--type-scale));
+}
+
+/* Version: a line of mono text, not a monument. */
+.settings-sheet .sheet-version {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--sheet-mono);
+    font-size: calc(0.98rem * var(--type-scale));
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.sheet-version-arrow {
+    color: var(--sheet-quiet);
+}
+
+.sheet-version-next {
+    color: var(--accent);
+}
+
+.settings-sheet .sheet-version .update-status-chip {
+    margin: 0;
+    font-family: var(--orbit-font-label);
+}
+
+/* ss-ui's switch with its state in small mono beside it, on a 44px row. */
+.sheet-switch {
+    flex: 0 0 auto;
+    min-height: 2.75rem;
+}
+
+.sheet-switch-state {
+    color: var(--sheet-quiet);
+    font-family: var(--sheet-mono);
+    font-size: calc(0.72rem * var(--type-scale));
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* "Your agent is": a label and ss-ui's segmented control, guarded from the
+   ghost variant's looks; unpressed words in the quiet colour (--muted is 3.1:1
+   by day). */
+.sheet-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+}
+
+.sheet-choice-label {
+    color: var(--sheet-quiet);
+}
+
+.settings-sheet .segmented {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--subtle-bg-2);
+}
+
+.settings-sheet button.segmented-option[data-variant] {
+    min-height: 2.25rem;
+    padding: 0.32rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius-control) - 3px);
+    background: transparent;
+    backdrop-filter: none;
+    color: var(--sheet-quiet);
+    box-shadow: none;
+    filter: none;
+    transform: none;
+    font-size: calc(0.82rem * var(--type-scale));
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.settings-sheet button.segmented-option[data-variant]:hover {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: none;
+}
+
+.settings-sheet button.segmented-option[data-variant][aria-checked="true"] {
+    border-color: var(--accent-border);
+    background: var(--surface-raised);
+    color: var(--ink);
+}
+
+[data-theme="dark"] .settings-sheet button.segmented-option[data-variant][aria-checked="true"] {
+    border-color: rgba(var(--starlight-rgb), 0.32);
+    background: rgba(var(--starlight-rgb), 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .settings-sheet button.segmented-option[data-variant][aria-checked="true"] {
+        border-color: rgba(var(--starlight-rgb), 0.32);
+        background: rgba(var(--starlight-rgb), 0.16);
+    }
+}
+
+/* Lanes, flattened: one hairline between rows instead of a box per row. */
+.settings-sheet .lane-list {
+    gap: 0;
+}
+
+.settings-sheet .lane-row,
+[data-theme="dark"] .settings-sheet .lane-row {
+    padding: 0.4rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.settings-sheet .lane-row:first-child {
+    border-top: 1px solid var(--line);
+}
+
+/* Danger actions: the primary surface with a red sweep ring only. */
+.sheet-section--danger button[data-arc="danger"] {
+    --arc-c1: rgba(var(--red-rgb), 0.95);
+    --arc-c2: rgba(var(--amber-rgb), 0.9);
+    --arc-duration: 1.2s;
 }

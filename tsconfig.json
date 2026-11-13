@@ -1,0 +1,35 @@
+{
+  // One config for the editor and `npm run typecheck`; tsconfig.build.json emits
+  // what npm ships. Sources import with .ts extensions and use only syntax Node
+  // can strip (erasableSyntaxOnly), so Node 24 runs them as they are in
+  // development, and tsc rewrites the extensions when it emits JavaScript for
+  // Node 22.13 and later. allowJs keeps the JavaScript files building while they
+  // move to TypeScript; they are type-checked once they become .ts.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "useUnknownInCatchVariables": true,
+
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "rewriteRelativeImportExtensions": true,
+    "resolveJsonModule": true,
+
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "test", "scripts", "e2e", "*.config.ts", "*.config.mjs"],
+  // src/cli/orbit.js and src/mcp-server.js are 1.x's old paths, kept as plain JavaScript (each says why).
+  "exclude": ["node_modules", "lib", "dist", "test/contract/fixtures", "src/cli/orbit.js", "src/mcp-server.js"]
+}

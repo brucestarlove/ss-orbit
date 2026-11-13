@@ -1,0 +1,91 @@
+[
+  {
+    "name": "commands: initialize",
+    "answer": {
+      "result": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "tools": {},
+          "resources": {}
+        },
+        "serverInfo": {
+          "name": "starscape-orbit",
+          "title": "Starscape Orbit",
+          "version": "<version>"
+        },
+        "instructions": "Orbit is the user's kanban board: cards (#12) in lanes. Start with orbit_read `view`. Loop: orbit_write `take` (next AI Ready card, or `take #12`), do the work, then `finish #12` with a summary in text (it goes to Review). Unclear? `ask #12` with what's missing, then stop. The board's rules come with each card you take and win over these defaults: work on a branch, commit locally, never push or deploy. `help` lists every command."
+      },
+      "jsonrpc": "2.0",
+      "id": 1
+    }
+  },
+  {
+    "name": "commands: ping",
+    "answer": {
+      "result": {},
+      "jsonrpc": "2.0",
+      "id": 3
+    }
+  },
+  {
+    "name": "commands: resources/templates/list",
+    "answer": {
+      "result": {
+        "resourceTemplates": []
+      },
+      "jsonrpc": "2.0",
+      "id": 5
+    }
+  },
+  {
+    "name": "commands: resources/read, unknown",
+    "answer": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "error": {
+        "code": -32602,
+        "message": "Resource not found: orbit://nope",
+        "data": {
+          "uri": "orbit://nope"
+        }
+      }
+    }
+  },
+  {
+    "name": "commands: prompts/list",
+    "answer": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      }
+    }
+  },
+  {
+    "name": "commands: unknown method",
+    "answer": {
+      "jsonrpc": "2.0",
+      "id": 9,
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      }
+    }
+  },
+  {
+    "name": "commands: unknown tool",
+    "answer": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "error": {
+        "code": -32601,
+        "message": "Unknown tool: board_list"
+      }
+    }
+  },
+  {
+    "name": "Content-Length framing, then a line that isn't JSON",
+    "raw": ""
+  }
+]

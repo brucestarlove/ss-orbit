@@ -1,0 +1,1619 @@
+[
+  {
+    "args": [],
+    "code": 0,
+    "name": "no arguments",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit: a kanban board for you and your AI agents.",
+        "",
+        "For agents:",
+        "  Name yourself so cards say which agent did what: export ORBIT_AGENT_NAME=<your name>",
+        "  For code, unless the board's rules say otherwise (orbit journal): work on a branch, commit locally, and never push, merge or deploy.",
+        "",
+        "Start:",
+        "  orbit run: open Orbit in your browser at the address it prints, and make a board",
+        "  orbit run --port 8080 -d: another port, kept running in the background",
+        "  orbit migrate: boards from an older Orbit (in ~/.orbit), brought over",
+        "",
+        "Boards:",
+        "  orbit boards: list boards; * marks the one commands use",
+        "  orbit boards new <name> [--slug s]: make a board",
+        "  orbit boards link <board>: this repo's board, named in its orbit.json (commit it)",
+        "  orbit boards use <board>: the default board for every folder on this computer",
+        "  With several boards and no default, name one: orbit view garden, orbit card garden#12, or --board garden.",
+        "",
+        "Cards are numbers: orbit card 12 (in a shell #12 starts a comment; garden#12 works). Lanes by name.",
+        "Lanes: Backlog someday, Todo next, AI Ready for an agent, In Progress being worked, Review for a person to check, Done and Cancelled closed.",
+        "orbit new puts a card in Todo when no --lane is given (or in the lane a person chose for new cards).",
+        "AI Ready holds cards an agent may take: each says its goal and when it's done.",
+        "Priorities are words: urgent, high, med, low, maybe (med is the default; view leaves it unsaid).",
+        "Long text goes in -m \"...\". Add --json for structured output.",
+        "Read:",
+        "  orbit view [board] [--all] [--lane L]: the board: lanes in order, one line per open card",
+        "  orbit card 12 [--comments]: one card: its facts, links and text; --comments for the discussion",
+        "  orbit journal [board]: the board's rules for agents, and its journal of decisions and lessons",
+        "  orbit find <words>: cards matching words, one line each",
+        "  orbit changes [--since 2h]: what happened on the board lately (default: the last 24h)",
+        "  orbit help [command]: this list, or one command",
+        "Write:",
+        "  orbit take [12] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
+        "  orbit move 12 <lane>: move a card to a lane, named any way you like",
+        "  orbit new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent 12]: create a card; its description as text",
+        "  orbit edit 12 [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent 12|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
+        "  orbit note 12 | note [12] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
+        "  orbit ask 12: the goal or \"done\" is unclear: post what's missing (text) and hand the card to a person, then stop",
+        "  orbit finish 12 [--pr URL] [--lane L]: done working: the summary (text) of what changed and how you checked; moves the card to Review",
+        "  orbit link 12 blocks|blocked-by|relates 13: say one card blocks (or relates to) another",
+        "  orbit unlink 12 13: remove the links between two cards",
+        "  orbit archive 12: put a card away (restore brings it back)",
+        "  orbit restore 12: bring an archived card back",
+        "Work loop: orbit take -> work -> orbit finish 12 -m \"...\". Unclear? orbit ask 12 -m \"...\", then stop.",
+        "",
+        "Connect an agent:",
+        "  An agent with a shell needs only the orbit command. Say this to it once, or put it",
+        "  in the project's AGENTS.md or CLAUDE.md:",
+        "    Use Orbit for this project's tasks, on the board <board>: run orbit help to learn it,",
+        "    and name the board in commands (orbit view <board>, <board>#12) unless the repo's",
+        "    orbit.json names it.",
+        "  MCP apps get one server for your user, named orbit. In Claude Code:",
+        "    claude mcp add --scope user orbit --env ORBIT_AGENT_NAME=claude -- orbit mcp",
+        "  Name each agent so cards say which did what: in a shell, export ORBIT_AGENT_NAME=<name>;",
+        "  an MCP app sets it in the server's env, as --env does above.",
+        "",
+        "orbit help <command> explains one command; orbit -v prints the version.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help"
+    ],
+    "code": 0,
+    "name": "help",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit: a kanban board for you and your AI agents.",
+        "",
+        "For agents:",
+        "  Name yourself so cards say which agent did what: export ORBIT_AGENT_NAME=<your name>",
+        "  For code, unless the board's rules say otherwise (orbit journal): work on a branch, commit locally, and never push, merge or deploy.",
+        "",
+        "Start:",
+        "  orbit run: open Orbit in your browser at the address it prints, and make a board",
+        "  orbit run --port 8080 -d: another port, kept running in the background",
+        "  orbit migrate: boards from an older Orbit (in ~/.orbit), brought over",
+        "",
+        "Boards:",
+        "  orbit boards: list boards; * marks the one commands use",
+        "  orbit boards new <name> [--slug s]: make a board",
+        "  orbit boards link <board>: this repo's board, named in its orbit.json (commit it)",
+        "  orbit boards use <board>: the default board for every folder on this computer",
+        "  With several boards and no default, name one: orbit view garden, orbit card garden#12, or --board garden.",
+        "",
+        "Cards are numbers: orbit card 12 (in a shell #12 starts a comment; garden#12 works). Lanes by name.",
+        "Lanes: Backlog someday, Todo next, AI Ready for an agent, In Progress being worked, Review for a person to check, Done and Cancelled closed.",
+        "orbit new puts a card in Todo when no --lane is given (or in the lane a person chose for new cards).",
+        "AI Ready holds cards an agent may take: each says its goal and when it's done.",
+        "Priorities are words: urgent, high, med, low, maybe (med is the default; view leaves it unsaid).",
+        "Long text goes in -m \"...\". Add --json for structured output.",
+        "Read:",
+        "  orbit view [board] [--all] [--lane L]: the board: lanes in order, one line per open card",
+        "  orbit card 12 [--comments]: one card: its facts, links and text; --comments for the discussion",
+        "  orbit journal [board]: the board's rules for agents, and its journal of decisions and lessons",
+        "  orbit find <words>: cards matching words, one line each",
+        "  orbit changes [--since 2h]: what happened on the board lately (default: the last 24h)",
+        "  orbit help [command]: this list, or one command",
+        "Write:",
+        "  orbit take [12] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
+        "  orbit move 12 <lane>: move a card to a lane, named any way you like",
+        "  orbit new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent 12]: create a card; its description as text",
+        "  orbit edit 12 [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent 12|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
+        "  orbit note 12 | note [12] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
+        "  orbit ask 12: the goal or \"done\" is unclear: post what's missing (text) and hand the card to a person, then stop",
+        "  orbit finish 12 [--pr URL] [--lane L]: done working: the summary (text) of what changed and how you checked; moves the card to Review",
+        "  orbit link 12 blocks|blocked-by|relates 13: say one card blocks (or relates to) another",
+        "  orbit unlink 12 13: remove the links between two cards",
+        "  orbit archive 12: put a card away (restore brings it back)",
+        "  orbit restore 12: bring an archived card back",
+        "Work loop: orbit take -> work -> orbit finish 12 -m \"...\". Unclear? orbit ask 12 -m \"...\", then stop.",
+        "",
+        "Connect an agent:",
+        "  An agent with a shell needs only the orbit command. Say this to it once, or put it",
+        "  in the project's AGENTS.md or CLAUDE.md:",
+        "    Use Orbit for this project's tasks, on the board <board>: run orbit help to learn it,",
+        "    and name the board in commands (orbit view <board>, <board>#12) unless the repo's",
+        "    orbit.json names it.",
+        "  MCP apps get one server for your user, named orbit. In Claude Code:",
+        "    claude mcp add --scope user orbit --env ORBIT_AGENT_NAME=claude -- orbit mcp",
+        "  Name each agent so cards say which did what: in a shell, export ORBIT_AGENT_NAME=<name>;",
+        "  an MCP app sets it in the server's env, as --env does above.",
+        "",
+        "orbit help <command> explains one command; orbit -v prints the version.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "--help"
+    ],
+    "code": 0,
+    "name": "--help",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit: a kanban board for you and your AI agents.",
+        "",
+        "For agents:",
+        "  Name yourself so cards say which agent did what: export ORBIT_AGENT_NAME=<your name>",
+        "  For code, unless the board's rules say otherwise (orbit journal): work on a branch, commit locally, and never push, merge or deploy.",
+        "",
+        "Start:",
+        "  orbit run: open Orbit in your browser at the address it prints, and make a board",
+        "  orbit run --port 8080 -d: another port, kept running in the background",
+        "  orbit migrate: boards from an older Orbit (in ~/.orbit), brought over",
+        "",
+        "Boards:",
+        "  orbit boards: list boards; * marks the one commands use",
+        "  orbit boards new <name> [--slug s]: make a board",
+        "  orbit boards link <board>: this repo's board, named in its orbit.json (commit it)",
+        "  orbit boards use <board>: the default board for every folder on this computer",
+        "  With several boards and no default, name one: orbit view garden, orbit card garden#12, or --board garden.",
+        "",
+        "Cards are numbers: orbit card 12 (in a shell #12 starts a comment; garden#12 works). Lanes by name.",
+        "Lanes: Backlog someday, Todo next, AI Ready for an agent, In Progress being worked, Review for a person to check, Done and Cancelled closed.",
+        "orbit new puts a card in Todo when no --lane is given (or in the lane a person chose for new cards).",
+        "AI Ready holds cards an agent may take: each says its goal and when it's done.",
+        "Priorities are words: urgent, high, med, low, maybe (med is the default; view leaves it unsaid).",
+        "Long text goes in -m \"...\". Add --json for structured output.",
+        "Read:",
+        "  orbit view [board] [--all] [--lane L]: the board: lanes in order, one line per open card",
+        "  orbit card 12 [--comments]: one card: its facts, links and text; --comments for the discussion",
+        "  orbit journal [board]: the board's rules for agents, and its journal of decisions and lessons",
+        "  orbit find <words>: cards matching words, one line each",
+        "  orbit changes [--since 2h]: what happened on the board lately (default: the last 24h)",
+        "  orbit help [command]: this list, or one command",
+        "Write:",
+        "  orbit take [12] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
+        "  orbit move 12 <lane>: move a card to a lane, named any way you like",
+        "  orbit new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent 12]: create a card; its description as text",
+        "  orbit edit 12 [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent 12|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
+        "  orbit note 12 | note [12] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
+        "  orbit ask 12: the goal or \"done\" is unclear: post what's missing (text) and hand the card to a person, then stop",
+        "  orbit finish 12 [--pr URL] [--lane L]: done working: the summary (text) of what changed and how you checked; moves the card to Review",
+        "  orbit link 12 blocks|blocked-by|relates 13: say one card blocks (or relates to) another",
+        "  orbit unlink 12 13: remove the links between two cards",
+        "  orbit archive 12: put a card away (restore brings it back)",
+        "  orbit restore 12: bring an archived card back",
+        "Work loop: orbit take -> work -> orbit finish 12 -m \"...\". Unclear? orbit ask 12 -m \"...\", then stop.",
+        "",
+        "Connect an agent:",
+        "  An agent with a shell needs only the orbit command. Say this to it once, or put it",
+        "  in the project's AGENTS.md or CLAUDE.md:",
+        "    Use Orbit for this project's tasks, on the board <board>: run orbit help to learn it,",
+        "    and name the board in commands (orbit view <board>, <board>#12) unless the repo's",
+        "    orbit.json names it.",
+        "  MCP apps get one server for your user, named orbit. In Claude Code:",
+        "    claude mcp add --scope user orbit --env ORBIT_AGENT_NAME=claude -- orbit mcp",
+        "  Name each agent so cards say which did what: in a shell, export ORBIT_AGENT_NAME=<name>;",
+        "  an MCP app sets it in the server's env, as --env does above.",
+        "",
+        "orbit help <command> explains one command; orbit -v prints the version.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "-h"
+    ],
+    "code": 0,
+    "name": "-h",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit: a kanban board for you and your AI agents.",
+        "",
+        "For agents:",
+        "  Name yourself so cards say which agent did what: export ORBIT_AGENT_NAME=<your name>",
+        "  For code, unless the board's rules say otherwise (orbit journal): work on a branch, commit locally, and never push, merge or deploy.",
+        "",
+        "Start:",
+        "  orbit run: open Orbit in your browser at the address it prints, and make a board",
+        "  orbit run --port 8080 -d: another port, kept running in the background",
+        "  orbit migrate: boards from an older Orbit (in ~/.orbit), brought over",
+        "",
+        "Boards:",
+        "  orbit boards: list boards; * marks the one commands use",
+        "  orbit boards new <name> [--slug s]: make a board",
+        "  orbit boards link <board>: this repo's board, named in its orbit.json (commit it)",
+        "  orbit boards use <board>: the default board for every folder on this computer",
+        "  With several boards and no default, name one: orbit view garden, orbit card garden#12, or --board garden.",
+        "",
+        "Cards are numbers: orbit card 12 (in a shell #12 starts a comment; garden#12 works). Lanes by name.",
+        "Lanes: Backlog someday, Todo next, AI Ready for an agent, In Progress being worked, Review for a person to check, Done and Cancelled closed.",
+        "orbit new puts a card in Todo when no --lane is given (or in the lane a person chose for new cards).",
+        "AI Ready holds cards an agent may take: each says its goal and when it's done.",
+        "Priorities are words: urgent, high, med, low, maybe (med is the default; view leaves it unsaid).",
+        "Long text goes in -m \"...\". Add --json for structured output.",
+        "Read:",
+        "  orbit view [board] [--all] [--lane L]: the board: lanes in order, one line per open card",
+        "  orbit card 12 [--comments]: one card: its facts, links and text; --comments for the discussion",
+        "  orbit journal [board]: the board's rules for agents, and its journal of decisions and lessons",
+        "  orbit find <words>: cards matching words, one line each",
+        "  orbit changes [--since 2h]: what happened on the board lately (default: the last 24h)",
+        "  orbit help [command]: this list, or one command",
+        "Write:",
+        "  orbit take [12] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
+        "  orbit move 12 <lane>: move a card to a lane, named any way you like",
+        "  orbit new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent 12]: create a card; its description as text",
+        "  orbit edit 12 [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent 12|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
+        "  orbit note 12 | note [12] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
+        "  orbit ask 12: the goal or \"done\" is unclear: post what's missing (text) and hand the card to a person, then stop",
+        "  orbit finish 12 [--pr URL] [--lane L]: done working: the summary (text) of what changed and how you checked; moves the card to Review",
+        "  orbit link 12 blocks|blocked-by|relates 13: say one card blocks (or relates to) another",
+        "  orbit unlink 12 13: remove the links between two cards",
+        "  orbit archive 12: put a card away (restore brings it back)",
+        "  orbit restore 12: bring an archived card back",
+        "Work loop: orbit take -> work -> orbit finish 12 -m \"...\". Unclear? orbit ask 12 -m \"...\", then stop.",
+        "",
+        "Connect an agent:",
+        "  An agent with a shell needs only the orbit command. Say this to it once, or put it",
+        "  in the project's AGENTS.md or CLAUDE.md:",
+        "    Use Orbit for this project's tasks, on the board <board>: run orbit help to learn it,",
+        "    and name the board in commands (orbit view <board>, <board>#12) unless the repo's",
+        "    orbit.json names it.",
+        "  MCP apps get one server for your user, named orbit. In Claude Code:",
+        "    claude mcp add --scope user orbit --env ORBIT_AGENT_NAME=claude -- orbit mcp",
+        "  Name each agent so cards say which did what: in a shell, export ORBIT_AGENT_NAME=<name>;",
+        "  an MCP app sets it in the server's env, as --env does above.",
+        "",
+        "orbit help <command> explains one command; orbit -v prints the version.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "-v"
+    ],
+    "code": 0,
+    "name": "-v",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "<version>",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "--version"
+    ],
+    "code": 0,
+    "name": "--version",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "<version>",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "run"
+    ],
+    "code": 0,
+    "name": "help run",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit run [--port <n>] [-d]",
+        "Start Orbit: it serves the app and the board commands, then prints the address to open.",
+        "--port <n> uses that port (without it Orbit starts at 13701 and moves up if it's busy);",
+        "-d keeps it running in the background and prints its PID and log.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "serve"
+    ],
+    "code": 0,
+    "name": "help serve",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit run [--port <n>] [-d]",
+        "Start Orbit: it serves the app and the board commands, then prints the address to open.",
+        "--port <n> uses that port (without it Orbit starts at 13701 and moves up if it's busy);",
+        "-d keeps it running in the background and prints its PID and log.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "mcp"
+    ],
+    "code": 0,
+    "name": "help mcp",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit mcp",
+        "Serve the board commands to an MCP app over stdio (the orbit_read and orbit_write tools).",
+        "Add it once for your user, for example in Claude Code:",
+        "  claude mcp add --scope user orbit --env ORBIT_AGENT_NAME=claude -- orbit mcp",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "version"
+    ],
+    "code": 0,
+    "name": "help version",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit -v",
+        "Print Orbit's version (also orbit --version).",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "v"
+    ],
+    "code": 0,
+    "name": "help v",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit -v",
+        "Print Orbit's version (also orbit --version).",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "--run"
+    ],
+    "code": 0,
+    "name": "help --run",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit run [--port <n>] [-d]",
+        "Start Orbit: it serves the app and the board commands, then prints the address to open.",
+        "--port <n> uses that port (without it Orbit starts at 13701 and moves up if it's busy);",
+        "-d keeps it running in the background and prints its PID and log.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "view"
+    ],
+    "code": 0,
+    "name": "help view",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit view [board] [--all] [--lane L]",
+        "the board: lanes in order, one line per open card",
+        "Also: board, ls, list.",
+        "Takes no text.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "take"
+    ],
+    "code": 0,
+    "name": "help take",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "orbit take [12] [--force]",
+        "claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
+        "Also: claim, start.",
+        "Name the card (orbit take 12) to take that one. With no card named it takes the top card in AI Ready at once (highest priority, then oldest; blocked cards and epics wait).",
+        "Takes no text.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "help",
+      "frobnicate"
+    ],
+    "code": 1,
+    "name": "help, unknown word",
+    "stderr": {
+      "lines": [
+        "Unknown command \"frobnicate\". Commands: view, card, journal, find, changes, boards, help, take, move, new, edit, note, ask, finish, link, unlink, archive, restore.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "help",
+      "run",
+      "now"
+    ],
+    "code": 1,
+    "name": "help run, extra word",
+    "stderr": {
+      "lines": [
+        "Unexpected words \"now\". Usage: orbit help [command]",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "init",
+      "anything"
+    ],
+    "code": 1,
+    "name": "init (removed)",
+    "stderr": {
+      "lines": [
+        "orbit init was removed in Orbit 2.0: boards live in Orbit now, not in your repo. Run `orbit run` and make a board in the app, or `orbit boards new <name>`.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "help",
+      "init"
+    ],
+    "code": 1,
+    "name": "help init (removed)",
+    "stderr": {
+      "lines": [
+        "orbit init was removed in Orbit 2.0: boards live in Orbit now, not in your repo. Run `orbit run` and make a board in the app, or `orbit boards new <name>`.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "reset",
+      "anything"
+    ],
+    "code": 1,
+    "name": "reset (removed)",
+    "stderr": {
+      "lines": [
+        "orbit reset was removed in Orbit 2.0: Orbit no longer writes files into your repo. To delete a board, open the app with `orbit run`, then Settings, Data, Delete Board.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "help",
+      "reset"
+    ],
+    "code": 1,
+    "name": "help reset (removed)",
+    "stderr": {
+      "lines": [
+        "orbit reset was removed in Orbit 2.0: Orbit no longer writes files into your repo. To delete a board, open the app with `orbit run`, then Settings, Data, Delete Board.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "dispatch",
+      "anything"
+    ],
+    "code": 1,
+    "name": "dispatch (removed)",
+    "stderr": {
+      "lines": [
+        "orbit dispatch was removed in Orbit 2.0: your agent takes cards itself: have it run `orbit take`, or `orbit take 12` for one card.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "help",
+      "dispatch"
+    ],
+    "code": 1,
+    "name": "help dispatch (removed)",
+    "stderr": {
+      "lines": [
+        "orbit dispatch was removed in Orbit 2.0: your agent takes cards itself: have it run `orbit take`, or `orbit take 12` for one card.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "docker",
+      "anything"
+    ],
+    "code": 1,
+    "name": "docker (removed)",
+    "stderr": {
+      "lines": [
+        "orbit docker was removed in Orbit 2.0: start Orbit with `orbit run`, or build the Dockerfile that ships with Orbit with docker build.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "help",
+      "docker"
+    ],
+    "code": 1,
+    "name": "help docker (removed)",
+    "stderr": {
+      "lines": [
+        "orbit docker was removed in Orbit 2.0: start Orbit with `orbit run`, or build the Dockerfile that ships with Orbit with docker build.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "--frobnicate"
+    ],
+    "code": 1,
+    "name": "unknown option",
+    "stderr": {
+      "lines": [
+        "Unknown option --frobnicate.",
+        ""
+      ]
+    },
+    "stdout": {
+      "lines": [
+        "Orbit: a kanban board for you and your AI agents.",
+        "",
+        "For agents:",
+        "  Name yourself so cards say which agent did what: export ORBIT_AGENT_NAME=<your name>",
+        "  For code, unless the board's rules say otherwise (orbit journal): work on a branch, commit locally, and never push, merge or deploy.",
+        "",
+        "Start:",
+        "  orbit run: open Orbit in your browser at the address it prints, and make a board",
+        "  orbit run --port 8080 -d: another port, kept running in the background",
+        "  orbit migrate: boards from an older Orbit (in ~/.orbit), brought over",
+        "",
+        "Boards:",
+        "  orbit boards: list boards; * marks the one commands use",
+        "  orbit boards new <name> [--slug s]: make a board",
+        "  orbit boards link <board>: this repo's board, named in its orbit.json (commit it)",
+        "  orbit boards use <board>: the default board for every folder on this computer",
+        "  With several boards and no default, name one: orbit view garden, orbit card garden#12, or --board garden.",
+        "",
+        "Cards are numbers: orbit card 12 (in a shell #12 starts a comment; garden#12 works). Lanes by name.",
+        "Lanes: Backlog someday, Todo next, AI Ready for an agent, In Progress being worked, Review for a person to check, Done and Cancelled closed.",
+        "orbit new puts a card in Todo when no --lane is given (or in the lane a person chose for new cards).",
+        "AI Ready holds cards an agent may take: each says its goal and when it's done.",
+        "Priorities are words: urgent, high, med, low, maybe (med is the default; view leaves it unsaid).",
+        "Long text goes in -m \"...\". Add --json for structured output.",
+        "Read:",
+        "  orbit view [board] [--all] [--lane L]: the board: lanes in order, one line per open card",
+        "  orbit card 12 [--comments]: one card: its facts, links and text; --comments for the discussion",
+        "  orbit journal [board]: the board's rules for agents, and its journal of decisions and lessons",
+        "  orbit find <words>: cards matching words, one line each",
+        "  orbit changes [--since 2h]: what happened on the board lately (default: the last 24h)",
+        "  orbit help [command]: this list, or one command",
+        "Write:",
+        "  orbit take [12] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
+        "  orbit move 12 <lane>: move a card to a lane, named any way you like",
+        "  orbit new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent 12]: create a card; its description as text",
+        "  orbit edit 12 [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent 12|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
+        "  orbit note 12 | note [12] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
+        "  orbit ask 12: the goal or \"done\" is unclear: post what's missing (text) and hand the card to a person, then stop",
+        "  orbit finish 12 [--pr URL] [--lane L]: done working: the summary (text) of what changed and how you checked; moves the card to Review",
+        "  orbit link 12 blocks|blocked-by|relates 13: say one card blocks (or relates to) another",
+        "  orbit unlink 12 13: remove the links between two cards",
+        "  orbit archive 12: put a card away (restore brings it back)",
+        "  orbit restore 12: bring an archived card back",
+        "Work loop: orbit take -> work -> orbit finish 12 -m \"...\". Unclear? orbit ask 12 -m \"...\", then stop.",
+        "",
+        "Connect an agent:",
+        "  An agent with a shell needs only the orbit command. Say this to it once, or put it",
+        "  in the project's AGENTS.md or CLAUDE.md:",
+        "    Use Orbit for this project's tasks, on the board <board>: run orbit help to learn it,",
+        "    and name the board in commands (orbit view <board>, <board>#12) unless the repo's",
+        "    orbit.json names it.",
+        "  MCP apps get one server for your user, named orbit. In Claude Code:",
+        "    claude mcp add --scope user orbit --env ORBIT_AGENT_NAME=claude -- orbit mcp",
+        "  Name each agent so cards say which did what: in a shell, export ORBIT_AGENT_NAME=<name>;",
+        "  an MCP app sets it in the server's env, as --env does above.",
+        "",
+        "orbit help <command> explains one command; orbit -v prints the version.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "run",
+      "--frobnicate"
+    ],
+    "code": 1,
+    "name": "run with an unknown argument",
+    "stderr": {
+      "lines": [
+        "Unknown argument: --frobnicate",
+        "Run orbit help to see what Orbit takes.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "mcp",
+      "--frobnicate"
+    ],
+    "code": 1,
+    "name": "mcp with an unknown argument",
+    "stderr": {
+      "lines": [
+        "Unknown argument: --frobnicate",
+        "Run orbit help to see what Orbit takes.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "boards"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Boards (2):",
+        "  harbor \"Harbor Lights\": 8 open",
+        "  side \"Side Quests\": 1 open",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "view"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "view, no board",
+    "stderr": {
+      "lines": [
+        "Which board? harbor, side. Name it (orbit view harbor, orbit card harbor#12, or --board harbor) or let this folder name it: orbit boards link <board>.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "view",
+      "harbor"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "view harbor",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"harbor\" (\"Harbor Lights\"): 8 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Read first: orbit journal (board rules, 2 entries)",
+        "Backlog (1)",
+        "  #5 maybe \"Paint the railings\"",
+        "Todo (2)",
+        "  #1 epic high \"Relight the north tower\" [north,tower] (2 sub)",
+        "  #3 \"Trace the \\\"old\\\" wiring\" [electrical] ^#1",
+        "AI Ready (1)",
+        "  #2 urgent \"Replace the lamp housing\" [electrical,tower] ^#1 blocked by #3 2c",
+        "In Progress (1)",
+        "  #4 bug urgent \"Roof leaks in storms\"",
+        "Review (2)",
+        "  #11 high \"Check the generator fuel\" [generator] 2c",
+        "  #6 low \"Survey the south pier\"",
+        "Inbox (1)",
+        "  #9 \"Report from the ferry crew\"",
+        "Hidden: Done 1, Cancelled 1 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "view"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_BOARD": "side"
+    },
+    "name": "view, ORBIT_BOARD",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"side\" (\"Side Quests\"): 1 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Backlog (0)",
+        "Todo (1)",
+        "  #1 \"Sketch a new flag\"",
+        "In Progress (0)",
+        "Review (0)",
+        "Hidden: Done 0, Cancelled 0 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "card",
+      "harbor#2"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "card",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "#2 Replace the lamp housing",
+        "feature · urgent · AI Ready · [electrical, tower] · by a person · orbit:card/harbor/2",
+        "Parent: #1 \"Relight the north tower\"",
+        "Blocked by: #3 \"Trace the \\\"old\\\" wiring\" (Todo)",
+        "Nebula: https://nebula.starscape.app/app/p/seedproj01/Towers/North%20lamp.md",
+        "",
+        "Description:",
+        "  Replace the lamp housing on the north tower.",
+        "",
+        "  ## Steps",
+        "",
+        "  1. Order the **gasket** kit",
+        "  2. Check the `wiring` diagram",
+        "  - [ ] test at dusk",
+        "  - [x] buy fuses",
+        "",
+        "  > The old housing leaks in storms.",
+        "",
+        "  ```sh",
+        "  lamp --check north",
+        "  ```",
+        "",
+        "  See [the manual](https://example.com/manual) for torque values.",
+        "",
+        "Comments: 2 (orbit card 2 --comments)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "card",
+      "harbor#2",
+      "--json"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "card --json",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "{\"n\":2,\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"lane\":\"AI Ready\",\"archived\":false,\"labels\":[\"electrical\",\"tower\"],\"author\":\"person\",\"holder\":null,\"link\":\"orbit:card/harbor/2\",\"parent\":{\"n\":1,\"title\":\"Relight the north tower\",\"lane\":\"Todo\"},\"children\":[],\"blockedBy\":[{\"n\":3,\"title\":\"Trace the \\\"old\\\" wiring\",\"lane\":\"Todo\"}],\"blocks\":[],\"related\":[],\"description\":\"Replace the lamp housing on the north tower.\\n\\n## Steps\\n\\n1. Order the **gasket** kit\\n2. Check the `wiring` diagram\\n- [ ] test at dusk\\n- [x] buy fuses\\n\\n> The old housing leaks in storms.\\n\\n```sh\\nlamp --check north\\n```\\n\\nSee [the manual](https://example.com/manual) for torque values.\",\"plan\":\"\",\"summary\":\"\",\"revisions\":\"\",\"nebula\":\"https://nebula.starscape.app/app/p/seedproj01/Towers/North%20lamp.md\",\"commentCount\":2,\"priority\":\"urgent\"}",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "card",
+      "harbor#999"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "card, no such card",
+    "stderr": {
+      "lines": [
+        "No card #999 on board harbor (cards go up to #11).",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "frobnicate"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "unknown command",
+    "stderr": {
+      "lines": [
+        "Unknown command \"frobnicate\". Commands: view, card, journal, find, changes, boards, help, take, move, new, edit, note, ask, finish, link, unlink, archive, restore.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "new",
+      "Fix the gate latch",
+      "--board",
+      "harbor",
+      "-m",
+      "-"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "new with text from stdin",
+    "stderr": "",
+    "stdin": {
+      "lines": [
+        "The latch sticks.",
+        "Oil it.",
+        ""
+      ]
+    },
+    "stdout": {
+      "lines": [
+        "Created #12 \"Fix the gate latch\" in Todo.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "note",
+      "harbor#5",
+      "--text=-"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "note with --text=-",
+    "stderr": "",
+    "stdin": {
+      "lines": [
+        "Primer is dry.",
+        ""
+      ]
+    },
+    "stdout": {
+      "lines": [
+        "Noted on #5.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "note",
+      "harbor#5"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "note, no text",
+    "stderr": {
+      "lines": [
+        "note needs its text. Add it with -m \"...\".",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "take",
+      "harbor#5"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "take",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Took #5: now In Progress, held by you (shell-agent).",
+        "#5 Paint the railings",
+        "task · maybe · In Progress · by a person · held by @shell-agent · orbit:card/harbor/5",
+        "Related: #4 \"Roof leaks in storms\" (In Progress)",
+        "",
+        "Comments: 1 (orbit card 5 --comments)",
+        "",
+        "Board rules:",
+        "  Keep each change small.",
+        "  Run the lamp check before finish.",
+        "Journal: 2 entries (`orbit journal`).",
+        "Next: do the work. Goal or \"done\" unclear? `orbit ask 5 -m \"what's missing\"`, then stop.",
+        "Milestones: `orbit note 5 -m \"...\"`. Finished: `orbit finish 5 -m \"what changed; how you checked\"` (it goes to Review; never Done unless the user says so).",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "finish",
+      "harbor#5",
+      "-m",
+      "Painted the gate; checked for drips."
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "finish",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "#5 In Progress -> Review. Summary saved.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "view",
+      "side"
+    ],
+    "code": 0,
+    "name": "as a person, no agent name",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"side\" (\"Side Quests\"): 1 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Backlog (0)",
+        "Todo (1)",
+        "  #1 \"Sketch a new flag\"",
+        "In Progress (0)",
+        "Review (0)",
+        "Hidden: Done 0, Cancelled 0 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards",
+      "use",
+      "side"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards use, in a shell",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Board side is now the default for every folder and agent on this computer.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "view"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "view uses the default",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"side\" (\"Side Quests\"): 1 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Backlog (0)",
+        "Todo (1)",
+        "  #1 \"Sketch a new flag\"",
+        "In Progress (0)",
+        "Review (0)",
+        "Hidden: Done 0, Cancelled 0 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards shows the default",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Boards (2):",
+        "  harbor \"Harbor Lights\": 9 open",
+        "* side \"Side Quests\": 1 open (default)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards",
+      "use",
+      "nope"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards use, unknown",
+    "stderr": {
+      "lines": [
+        "No board \"nope\". Boards: harbor, side.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "boards",
+      "link",
+      "harbor"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards link",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "This folder's orbit.json names board harbor now, so commands here use it when they name none. It isn't in a git repo, so it counts in this folder only.",
+        ""
+      ]
+    }
+  },
+  {
+    "file": {
+      "lines": [
+        "{ \"board\": \"harbor\" }",
+        ""
+      ]
+    },
+    "name": "orbit.json after link"
+  },
+  {
+    "args": [
+      "view"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "view in the linked repo",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"harbor\" (\"Harbor Lights\"): 9 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Read first: orbit journal (board rules, 2 entries)",
+        "Backlog (0)",
+        "Todo (3)",
+        "  #1 epic high \"Relight the north tower\" [north,tower] (2 sub)",
+        "  #3 \"Trace the \\\"old\\\" wiring\" [electrical] ^#1",
+        "  #12 \"Fix the gate latch\"",
+        "AI Ready (1)",
+        "  #2 urgent \"Replace the lamp housing\" [electrical,tower] ^#1 blocked by #3 2c",
+        "In Progress (1)",
+        "  #4 bug urgent \"Roof leaks in storms\"",
+        "Review (3)",
+        "  #11 high \"Check the generator fuel\" [generator] 2c",
+        "  #6 low \"Survey the south pier\"",
+        "  #5 maybe \"Paint the railings\" 2c",
+        "Inbox (1)",
+        "  #9 \"Report from the ferry crew\"",
+        "Hidden: Done 1, Cancelled 1 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards in the linked repo",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Boards (2):",
+        "* harbor \"Harbor Lights\": 9 open (this repo's orbit.json)",
+        "  side \"Side Quests\": 1 open (default)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards",
+      "link",
+      "nope"
+    ],
+    "code": 1,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards link, unknown board",
+    "stderr": {
+      "lines": [
+        "No board \"nope\". Boards: harbor, side.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "boards",
+      "unlink"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards unlink",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "This folder's orbit.json named board harbor; Orbit removed the file, since nothing else was in it.",
+        ""
+      ]
+    }
+  },
+  {
+    "file": null,
+    "name": "orbit.json after unlink"
+  },
+  {
+    "args": [
+      "boards",
+      "unlink"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent"
+    },
+    "name": "boards unlink, nothing linked",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "This folder's orbit.json names no board, so there's nothing to unlink.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: boards",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Boards (2):",
+        "  harbor \"Harbor Lights\": 9 open",
+        "* side \"Side Quests\": 1 open (default)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "view"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: view, no board",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"side\" (\"Side Quests\"): 1 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Backlog (0)",
+        "Todo (1)",
+        "  #1 \"Sketch a new flag\"",
+        "In Progress (0)",
+        "Review (0)",
+        "Hidden: Done 0, Cancelled 0 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "view",
+      "harbor"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: view harbor",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"harbor\" (\"Harbor Lights\"): 9 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Read first: orbit journal (board rules, 2 entries)",
+        "Backlog (0)",
+        "Todo (3)",
+        "  #1 epic high \"Relight the north tower\" [north,tower] (2 sub)",
+        "  #3 \"Trace the \\\"old\\\" wiring\" [electrical] ^#1",
+        "  #12 \"Fix the gate latch\"",
+        "AI Ready (1)",
+        "  #2 urgent \"Replace the lamp housing\" [electrical,tower] ^#1 blocked by #3 2c",
+        "In Progress (1)",
+        "  #4 bug urgent \"Roof leaks in storms\"",
+        "Review (3)",
+        "  #11 high \"Check the generator fuel\" [generator] 2c",
+        "  #6 low \"Survey the south pier\"",
+        "  #5 maybe \"Paint the railings\" 2c",
+        "Inbox (1)",
+        "  #9 \"Report from the ferry crew\"",
+        "Hidden: Done 1, Cancelled 1 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "note",
+      "harbor#1",
+      "-m",
+      "-"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: note from stdin",
+    "stderr": "",
+    "stdin": {
+      "lines": [
+        "Remote shell note.",
+        ""
+      ]
+    },
+    "stdout": {
+      "lines": [
+        "Noted on #1.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards",
+      "use",
+      "harbor"
+    ],
+    "code": 0,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: boards use",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Board harbor chosen for this command only. This Orbit is shared, so set ORBIT_BOARD=harbor or name the board in each command.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards",
+      "link",
+      "side"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: boards link",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "This folder's orbit.json names board side now, so commands here use it when they name none. It isn't in a git repo, so it counts in this folder only.",
+        ""
+      ]
+    }
+  },
+  {
+    "file": {
+      "lines": [
+        "{ \"board\": \"side\" }",
+        ""
+      ]
+    },
+    "name": "orbit.json after remote link"
+  },
+  {
+    "args": [
+      "view"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: view in the linked repo",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Orbit board \"side\" (\"Side Quests\"): 1 open. Cards are #n (in a shell: orbit card 12), med unless marked; lanes by name.",
+        "Backlog (0)",
+        "Todo (1)",
+        "  #1 \"Sketch a new flag\"",
+        "In Progress (0)",
+        "Review (0)",
+        "Hidden: Done 0, Cancelled 0 (orbit view --all)",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards",
+      "link",
+      "harbor",
+      "--json"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: boards link --json",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "{\"board\":\"harbor\",\"linked\":true,\"previous\":\"side\"}",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "boards",
+      "unlink"
+    ],
+    "code": 0,
+    "cwd": "<work>/repo",
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:<port>",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: boards unlink",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "This folder's orbit.json named board harbor; Orbit removed the file, since nothing else was in it.",
+        ""
+      ]
+    }
+  },
+  {
+    "args": [
+      "view",
+      "harbor"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_API_URL": "http://127.0.0.1:9",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: Orbit not reachable",
+    "stderr": {
+      "lines": [
+        "fetch failed",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "view",
+      "harbor"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_MODE": "remote"
+    },
+    "name": "remote: no URL",
+    "stderr": {
+      "lines": [
+        "ORBIT_MODE=remote requires ORBIT_API_URL.",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "args": [
+      "view",
+      "harbor"
+    ],
+    "code": 1,
+    "env": {
+      "ORBIT_AGENT_NAME": "shell-agent",
+      "ORBIT_MODE": "satellite"
+    },
+    "name": "unknown mode",
+    "stderr": {
+      "lines": [
+        "Unsupported ORBIT_MODE: satellite",
+        ""
+      ]
+    },
+    "stdout": ""
+  },
+  {
+    "name": "orbit run, no boards yet",
+    "output": {
+      "lines": [
+        "Starscape Orbit listening on http://127.0.0.1:<port>",
+        "",
+        "Next:",
+        "  1. Open http://127.0.0.1:<port> in your browser and make a board.",
+        "  2. Connect your agents: in the app, Help, then Connect your agents. Or run orbit help.",
+        "",
+        "Boards: none yet, in <data>",
+        "Stop it with Ctrl+C.",
+        ""
+      ]
+    }
+  },
+  {
+    "name": "orbit run, one board",
+    "output": {
+      "lines": [
+        "Starscape Orbit listening on http://127.0.0.1:<port>",
+        "",
+        "Next:",
+        "  1. Open http://127.0.0.1:<port> in your browser to see your boards.",
+        "  2. Connect your agents: in the app, Help, then Connect your agents. Or run orbit help.",
+        "",
+        "Boards: 1, in <data>",
+        "Stop it with Ctrl+C.",
+        ""
+      ]
+    }
+  },
+  {
+    "code": 1,
+    "name": "orbit run, port taken",
+    "stderr": "Error: listen EADDRINUSE: address already in use 127.0.0.1:<port>",
+    "stdout": ""
+  },
+  {
+    "code": 0,
+    "name": "orbit run -d",
+    "stderr": "",
+    "stdout": {
+      "lines": [
+        "Started Orbit in detached mode.",
+        "PID: <pid:1>",
+        "Log: <data>/orbit-run.log",
+        "URL: http://localhost:<port>",
+        "",
+        "Next:",
+        "  1. Open http://localhost:<port> in your browser.",
+        "  2. Connect your agents: in the app, Help, then Connect your agents. Or run orbit help.",
+        "",
+        "Stop it with: kill <pid:1>",
+        ""
+      ]
+    }
+  },
+  {
+    "log_exists": true,
+    "name": "orbit run -d writes its log in the data folder"
+  }
+]

@@ -1,0 +1,258 @@
+{
+ "schema": "orbit.board.snapshot/v1",
+ "exported_at": "2026-10-29T11:58:02.882Z",
+ "board": {
+  "id": "preview-board",
+  "slug": "preview",
+  "name": "Preview Board",
+  "repo_url": "",
+  "default_branch": "main",
+  "project_notes": "This preview lives entirely in your browser (IndexedDB). Use it to try the flow; export the snapshot from Settings → Data when you want to move to a real Orbit install.",
+  "agent_instructions": "Preview edition has no agent or MCP integration. Install the full Orbit app with npm i -g @starlove/orbit, then run orbit run and create or import a board.",
+  "ai_enabled": 0,
+  "created_at": "2026-10-29T11:58:02.850Z",
+  "updated_at": "2026-10-29T11:58:02.850Z"
+ },
+ "states": [
+  {
+   "id": "44663a5f-ffe4-4fa8-b98c-41c71b3e5594",
+   "board_id": "preview-board",
+   "name": "Cancelled",
+   "position": 5,
+   "is_default": 0,
+   "role": null,
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "60b24602-94b1-4a7c-b593-1d2603e31340",
+   "board_id": "preview-board",
+   "name": "Backlog",
+   "position": 0,
+   "is_default": 0,
+   "role": null,
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "b7ab9cb9-0e9d-471d-9a00-03d8bc386a94",
+   "board_id": "preview-board",
+   "name": "Done",
+   "position": 4,
+   "is_default": 0,
+   "role": "done",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "d0f5b28f-fef0-4cb6-b5b8-4ad917946999",
+   "board_id": "preview-board",
+   "name": "Review",
+   "position": 3,
+   "is_default": 0,
+   "role": "review",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "d9a5ac57-e581-4c49-a4b5-dcb5e6683507",
+   "board_id": "preview-board",
+   "name": "Todo",
+   "position": 1,
+   "is_default": 1,
+   "role": null,
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "f6346e07-b5f6-4b29-b664-6e49b2f9dd25",
+   "board_id": "preview-board",
+   "name": "In Progress",
+   "position": 2,
+   "is_default": 0,
+   "role": "in_progress",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  }
+ ],
+ "labels": [
+  {
+   "id": "4ac9ccf0-763d-4d6b-bc98-2af70f7b28fe",
+   "board_id": "preview-board",
+   "name": "needs-decomposition",
+   "color": "#9333ea",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "52856d2b-d143-418a-8e24-d9ee25d4d878",
+   "board_id": "preview-board",
+   "name": "needs-followup",
+   "color": "#b45309",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "733ce2e5-16b4-4f0a-ab79-01a2ab88c2bc",
+   "board_id": "preview-board",
+   "name": "tech-debt",
+   "color": "#64748b",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "7a9c9d44-71ad-4583-86ca-c1a48d06703c",
+   "board_id": "preview-board",
+   "name": "human-only",
+   "color": "#7c2d12",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "d4ee76bf-d235-431c-a2c8-66970a08d698",
+   "board_id": "preview-board",
+   "name": "onboarding",
+   "color": "#0f766e",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "f71686cd-3daf-404a-8173-6d10e27b1f40",
+   "board_id": "preview-board",
+   "name": "security",
+   "color": "#991b1b",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "fdcae41d-a17f-4b6c-b711-74d50d01405d",
+   "board_id": "preview-board",
+   "name": "needs-human-input",
+   "color": "#dc2626",
+   "created_at": "2026-10-29T11:58:02.850Z"
+  }
+ ],
+ "tickets": [
+  {
+   "id": "34ce7a0a-0974-432b-b6a8-5802d3479625",
+   "board_id": "preview-board",
+   "number": 5,
+   "title": "Fix the gate latch",
+   "description": "It swings open in wind.",
+   "type": "task",
+   "parent_ticket_id": null,
+   "ai_plan": "",
+   "plan_artifact_path": "",
+   "implementation_summary": "",
+   "implementation_artifact_path": "",
+   "implementation_updates": "",
+   "nebula_url": "",
+   "state_id": "d9a5ac57-e581-4c49-a4b5-dcb5e6683507",
+   "priority": 3,
+   "created_by": "you",
+   "archived_at": null,
+   "created_at": "2026-10-29T11:58:02.881Z",
+   "updated_at": "2026-10-29T11:58:02.881Z"
+  },
+  {
+   "id": "3b03c557-f4cd-40df-b66e-eab362cbbc6b",
+   "board_id": "preview-board",
+   "number": 4,
+   "title": "Export your snapshot when ready",
+   "description": "Settings → Data → Export downloads a JSON snapshot you can import into a real Orbit install.",
+   "type": "task",
+   "parent_ticket_id": null,
+   "ai_plan": "",
+   "implementation_summary": "",
+   "implementation_updates": "",
+   "state_id": "60b24602-94b1-4a7c-b593-1d2603e31340",
+   "priority": 1,
+   "created_by": "system",
+   "archived_at": null,
+   "created_at": "2026-10-29T11:58:02.850Z",
+   "updated_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "648b3b5d-7089-4be8-8374-bd6f907e5113",
+   "board_id": "preview-board",
+   "number": 1,
+   "title": "Try the preview kanban",
+   "description": "This onboarding card is for the in-browser preview. Drag it across lanes, edit fields, add comments: it all stays in this browser only.",
+   "type": "epic",
+   "parent_ticket_id": null,
+   "ai_plan": "1. Drag this card to In Progress.\n2. Add a comment.\n3. Export the snapshot from Settings → Data.",
+   "implementation_summary": "",
+   "implementation_updates": "",
+   "state_id": "d9a5ac57-e581-4c49-a4b5-dcb5e6683507",
+   "priority": 4,
+   "created_by": "system",
+   "archived_at": null,
+   "created_at": "2026-10-29T11:58:02.850Z",
+   "updated_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "8194539e-026e-4640-be32-fce030884e57",
+   "board_id": "preview-board",
+   "number": 2,
+   "title": "Edit a card and watch it persist",
+   "description": "Click into a card, change its title, refresh: your edit survives because it lives in IndexedDB.",
+   "type": "feature",
+   "parent_ticket_id": "648b3b5d-7089-4be8-8374-bd6f907e5113",
+   "ai_plan": "",
+   "implementation_summary": "",
+   "implementation_updates": "",
+   "state_id": "d9a5ac57-e581-4c49-a4b5-dcb5e6683507",
+   "priority": 3,
+   "created_by": "system",
+   "archived_at": null,
+   "created_at": "2026-10-29T11:58:02.850Z",
+   "updated_at": "2026-10-29T11:58:02.850Z"
+  },
+  {
+   "id": "d5ff2361-5f1d-4c26-b132-3ebecd9b1713",
+   "board_id": "preview-board",
+   "number": 3,
+   "title": "Move me to In Progress",
+   "description": "Drag this card to the In Progress lane, then to Review.",
+   "type": "task",
+   "parent_ticket_id": "648b3b5d-7089-4be8-8374-bd6f907e5113",
+   "ai_plan": "",
+   "implementation_summary": "",
+   "implementation_updates": "",
+   "state_id": "60b24602-94b1-4a7c-b593-1d2603e31340",
+   "priority": 2,
+   "created_by": "system",
+   "archived_at": null,
+   "created_at": "2026-10-29T11:58:02.850Z",
+   "updated_at": "2026-10-29T11:58:02.850Z"
+  }
+ ],
+ "ticket_labels": [
+  {
+   "key": "3b03c557-f4cd-40df-b66e-eab362cbbc6b|d4ee76bf-d235-431c-a2c8-66970a08d698",
+   "ticket_id": "3b03c557-f4cd-40df-b66e-eab362cbbc6b",
+   "label_id": "d4ee76bf-d235-431c-a2c8-66970a08d698"
+  },
+  {
+   "key": "648b3b5d-7089-4be8-8374-bd6f907e5113|4ac9ccf0-763d-4d6b-bc98-2af70f7b28fe",
+   "ticket_id": "648b3b5d-7089-4be8-8374-bd6f907e5113",
+   "label_id": "4ac9ccf0-763d-4d6b-bc98-2af70f7b28fe"
+  },
+  {
+   "key": "648b3b5d-7089-4be8-8374-bd6f907e5113|d4ee76bf-d235-431c-a2c8-66970a08d698",
+   "ticket_id": "648b3b5d-7089-4be8-8374-bd6f907e5113",
+   "label_id": "d4ee76bf-d235-431c-a2c8-66970a08d698"
+  },
+  {
+   "key": "8194539e-026e-4640-be32-fce030884e57|d4ee76bf-d235-431c-a2c8-66970a08d698",
+   "ticket_id": "8194539e-026e-4640-be32-fce030884e57",
+   "label_id": "d4ee76bf-d235-431c-a2c8-66970a08d698"
+  },
+  {
+   "key": "d5ff2361-5f1d-4c26-b132-3ebecd9b1713|d4ee76bf-d235-431c-a2c8-66970a08d698",
+   "ticket_id": "d5ff2361-5f1d-4c26-b132-3ebecd9b1713",
+   "label_id": "d4ee76bf-d235-431c-a2c8-66970a08d698"
+  }
+ ],
+ "comments": [
+  {
+   "id": "56e07a12-6d86-4f24-8ba2-7b2bed24f4fd",
+   "ticket_id": "648b3b5d-7089-4be8-8374-bd6f907e5113",
+   "author": "system",
+   "kind": "note",
+   "body": "Welcome to the Orbit preview. Everything lives in your browser.",
+   "omitted_for_ai": 0,
+   "created_at": "2026-10-29T11:58:02.850Z"
+  }
+ ],
+ "relations": [],
+ "board_entries": []
+}

@@ -3,9 +3,10 @@ data/
 *.db-shm
 *.db-wal
 .env
-node_modules/
+node_modules
 .pnpm-store/
-dist/
+/dist/
+/lib/
 .worktrees/
 .tmp/
 .orbit/
@@ -13,4 +14,12 @@ dist/
 package-lock.json
 .claude/
 .hermes/
+# wrangler dev state and local secrets (Cloudflare)
+.wrangler/
+.dev.vars
+.dev.vars.*
 
+# Data the old builds made, for the migration tests
+!test/fixtures/old-data/*/data/
+!test/fixtures/old-data/**/*.db
+!test/fixtures/old-data/*/repo/.orbit/
