@@ -77,3 +77,8 @@ commercial or otherwise.
 
 This isn't legal advice, please consider consulting a lawyer and see the full
 license for all details.
+
+JetBrainsMono-subset.woff2 is the same face (OFL.txt beside it) cut to
+Starscape's subset, the file starscape.biz and Nebula serve: upright, weight
+400 to 500, Basic Latin, Latin-1 and common punctuation. Orbit's landing sets
+its commands and paths in it.

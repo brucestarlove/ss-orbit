@@ -87,8 +87,14 @@ function assembleSite() {
   if (existsSync(cursorsSrc)) {
     cpSync(cursorsSrc, join(siteDir, "public", "cursors"), { recursive: true });
   }
-  // The landing's one web font, the app's default.
+  // The landing's faces, Starscape's pairing: Mona Sans (the app's default) for text, Newsreader
+  // for headings, and JetBrains Mono's small subset for commands, each beside its licence.
   cpSync(join(ROOT, "public", "fonts", "Mona_Sans"), join(siteDir, "public", "fonts", "Mona_Sans"), { recursive: true });
+  cpSync(join(ROOT, "public", "fonts", "Newsreader"), join(siteDir, "public", "fonts", "Newsreader"), { recursive: true });
+  mkdirSync(join(siteDir, "public", "fonts", "JetBrains_Mono"), { recursive: true });
+  for (const file of ["JetBrainsMono-subset.woff2", "OFL.txt"]) {
+    cpSync(join(ROOT, "public", "fonts", "JetBrains_Mono", file), join(siteDir, "public", "fonts", "JetBrains_Mono", file));
+  }
 
   // Preview app at /app/.
   cpSync(previewDir, join(siteDir, "app"), { recursive: true });

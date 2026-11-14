@@ -51,30 +51,24 @@ function WelcomeDialog() {
       <div className="welcome-dialog-inner">
         <div className="welcome-dialog-head">
           <img className="welcome-dialog-logo" src="./orbits-logo.png" alt="" aria-hidden="true" />
-          <span className="welcome-dialog-edition-pill">Preview Edition</span>
+          <span className="welcome-dialog-edition-pill">Browser edition</span>
         </div>
         <div className="welcome-dialog-body">
           <h2 id="welcomeDialogTitle" className="welcome-dialog-title">
-            No-AI Browser Preview
+            Try Orbit in your browser
           </h2>
-          <p className="welcome-dialog-lede">
-            You're using the local, browser-only preview of <strong>Orbit</strong>, a developer-first kanban board built for teams working alongside AI agents.
-          </p>
+          <p className="welcome-dialog-lede">Your boards stay in this browser, on this device.</p>
           <ul className="welcome-dialog-notices">
             <li>
-              <span className="welcome-dialog-notice-label">No AI</span>
-              Boards are stored in your browser only. AI features, MCP server, and server-side sync require the full install.
-            </li>
-            <li>
-              <span className="welcome-dialog-notice-label">Download</span>
-              Get the full app at{" "}
+              <span className="welcome-dialog-notice-label">Agents</span>
+              Agents connect to Orbit on your computer or server.{" "}
               <a className="welcome-dialog-link" href="https://orbit.starscape.app/install">
-                orbit.starscape.app/install
+                Install it in one line
               </a>
             </li>
             <li>
               <span className="welcome-dialog-notice-label">Coming soon</span>
-              Paid cloud hosting for teams, with nothing to install.
+              Orbit and Nebula, hosted: one Starscape account, nothing to run, and dead simple for your agent.
             </li>
           </ul>
         </div>

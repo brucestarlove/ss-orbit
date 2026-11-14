@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import type { AttachmentView } from "../../../src/core/files.ts";
 import { useOrbit } from "../orbit/context.tsx";
 import { CloseIcon } from "../ui/icons.tsx";
-import { Panel } from "../ui/Panel.tsx";
+import { SectionPanel } from "../ui/Panel.tsx";
 import { toast } from "../ui/toast.ts";
 import type { CardActions } from "./detail.ts";
 
@@ -77,7 +77,7 @@ export function AttachmentsPanel({ ticketId, attachments, refresh }: { ticketId:
   };
 
   return (
-    <Panel title="Images" className="attachments-panel" attrs={{ "data-attachment-section": "", "data-ticket-id": ticketId }}>
+    <SectionPanel section="images" title="Images" className="attachments-panel" attrs={{ "data-attachment-section": "", "data-ticket-id": ticketId }}>
       <div className="settings-row">
         <div
           className={`attachment-dropzone${dragOver ? " is-dragover" : ""}`}
@@ -126,7 +126,7 @@ export function AttachmentsPanel({ ticketId, attachments, refresh }: { ticketId:
         </label>
       </div>
       {lightbox ? <AttachmentLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} /> : null}
-    </Panel>
+    </SectionPanel>
   );
 }
 

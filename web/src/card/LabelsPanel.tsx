@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import { useBoardLabels } from "../orbit/context.tsx";
 import { CloseIcon } from "../ui/icons.tsx";
-import { Panel } from "../ui/Panel.tsx";
+import { SectionPanel } from "../ui/Panel.tsx";
 import { Typeahead } from "../ui/Typeahead.tsx";
 import type { CardActions, CardTicket } from "./detail.ts";
 
@@ -26,7 +26,7 @@ export function LabelsPanel({ ticket, patch }: { ticket: CardTicket; patch: Card
   };
 
   return (
-    <Panel title="Labels">
+    <SectionPanel section="labels" title="Labels">
       <div className="settings-row">
         <div className="label-pills-row" data-other-labels="">
           {ticket.labels.map((label) => (
@@ -71,6 +71,6 @@ export function LabelsPanel({ ticket, patch }: { ticket: CardTicket; patch: Card
           </button>
         </div>
       </div>
-    </Panel>
+    </SectionPanel>
   );
 }

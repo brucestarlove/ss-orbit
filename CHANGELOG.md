@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (2026-11-13)
+## 2.0.0 (2026-11-14)
 
 Orbit 2.0 is a new Orbit, rebuilt from the ground up. It is faster for you and cheaper for your agents. It is calmer to look at, and safer to run. Your boards come with you in one command.
 
@@ -26,6 +26,8 @@ Orbit 2.0 is a new Orbit, rebuilt from the ground up. It is faster for you and c
   - Mona Sans everywhere by default; every other font is still in Appearance.
   - Settings is one flat page per tab.
   - The AI tab leads with a single switch: AI on this board.
+  - Every section of a card folds away, and stays folded on every card until you open it again.
+  - A card's description is its own editor: click it and write.
 - **The Journal can forget.** Your board's decisions and lessons, which agents read as its memory. Strike an entry to take it out of their context, as before. New: strike it, then Delete, to remove it for good.
 
 ### Coming from Orbit 1.x

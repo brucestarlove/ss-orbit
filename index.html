@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Starscape Orbit</title>
+    <title>Starscape Orbit: elegant project management</title>
     <meta
       name="description"
-      content="Tell your agent to use Orbit. It keeps your tasks, tickets, and decisions on a calm, beautiful board you can watch move. Free, open source, local-first."
+      content="Track every project's progress with ease. Orbit is an open-source kanban board for you, your AI agents and the people you work with, on your computer or your server."
     />
     <meta property="og:title" content="Starscape Orbit" />
     <meta
       property="og:description"
-      content="Tell your agent to use Orbit. It keeps your tasks, tickets, and decisions on a calm, beautiful board you can watch move. Free, open source, local-first."
+      content="Track every project's progress with ease. Orbit is an open-source kanban board for you, your AI agents and the people you work with, on your computer or your server."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="public/orbits-logo-bg-wide.png" />
@@ -22,19 +22,25 @@
     <meta name="twitter:title" content="Starscape Orbit" />
     <meta
       name="twitter:description"
-      content="Tell your agent to use Orbit. It keeps your tasks, tickets, and decisions on a calm, beautiful board you can watch move. Free, open source, local-first."
+      content="Track every project's progress with ease. Orbit is an open-source kanban board for you, your AI agents and the people you work with, on your computer or your server."
     />
     <meta name="twitter:image" content="public/orbits-logo-bg-wide.png" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Setup instructions for AI agents" />
     <link rel="icon" type="image/png" sizes="32x32" href="public/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="public/apple-touch-icon.png" />
+    <link rel="preload" href="public/fonts/Newsreader/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="public/fonts/Mona_Sans/MonaSans-subset.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       /* =====================================================================
-         PAGE CHROME — always Starscape (dark). The only "light mode" on the
-         landing page is the in-component toggle on each board preview, which
-         scopes the light/dark token swap to its [data-board-theme] subtree.
+         Orbit's landing: six slides over Starscape's sky, in Starscape's
+         pairing. Newsreader for headings, Mona Sans for everything else,
+         JetBrains Mono only for literal commands and paths. The page is
+         always night; the board previews carry their own Light/Dark switch.
+
+         Type: four sizes on a 1.3 ratio. 13 (meta and the one label),
+         16 to 17 (UI and body), 22 (lead), 64 (display, fluid down to 44).
+         The previews are pictures of the app and keep the app's own sizes.
          ===================================================================== */
-      /* Mona Sans, the app's own default (public/fonts/Mona_Sans). */
       @font-face {
         font-family: "Orbit Mona Sans";
         src: url("public/fonts/Mona_Sans/MonaSans-subset.woff2") format("woff2");
@@ -43,47 +49,70 @@
         font-display: swap;
       }
 
-      :root {
-        color-scheme: dark;
-        --ink: rgba(255, 255, 255, 0.92);
-        --paper: #1a1a2e;
-        --paper-2: #16213e;
-        --line: rgba(168, 192, 255, 0.16);
-        --muted: rgba(255, 255, 255, 0.55);
-        --teal: #a8c0ff;
-        --blue: #60a5fa;
-        --red: #f87171;
-        --green: #4ade80;
-        --gold: #fbbf24;
-        --purple: #c084fc;
-        --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-
-        --surface: rgba(22, 33, 62, 0.55);
-        --surface-strong: rgba(22, 33, 62, 0.78);
-        --terminal-bg: rgba(10, 14, 28, 0.95);
-        --terminal-color: #d6e6ff;
-        --terminal-em: #6ee7ce;
-        --lede-color: rgba(255, 255, 255, 0.78);
-
-        --cta-bg: linear-gradient(135deg, #1f3a6b, #0f3460 60%, #1a1a2e);
-        --cta-color: #e8efff;
-        --cta-border: rgba(168, 192, 255, 0.32);
-        --cta-shadow: inset 0 1px 0 rgba(210, 225, 255, 0.18), 0 2px 10px rgba(5, 12, 30, 0.45);
-
-        --command-bg: linear-gradient(135deg, rgba(30, 58, 100, 0.95), rgba(15, 52, 96, 0.98) 55%, rgba(26, 43, 84, 0.95));
-        --command-color: #e8efff;
-        --command-border: rgba(168, 192, 255, 0.28);
-        --command-shadow: 0 4px 18px rgba(168, 192, 255, 0.18);
-
-        --pulse-color: #6ee7ce;
-        --pulse-ring: rgba(110, 231, 206, 0.5);
-
-        --dot-active: #a8c0ff;
-        --dot-idle: rgba(168, 192, 255, 0.25);
+      @font-face {
+        font-family: "Orbit Newsreader";
+        src: url("public/fonts/Newsreader/newsreader.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
       }
 
-      * {
+      @font-face {
+        font-family: "Orbit JetBrains Mono";
+        src: url("public/fonts/JetBrains_Mono/JetBrainsMono-subset.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 400 500;
+        font-display: swap;
+      }
+
+      :root {
+        color-scheme: dark;
+        --sans: "Orbit Mona Sans", "Mona Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        --serif: "Orbit Newsreader", "Newsreader", "Iowan Old Style", Georgia, serif;
+        --mono: "Orbit JetBrains Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+        /* The scale. */
+        --fs-meta: 0.8125rem; /* 13 */
+        --fs-ui: 1rem; /* 16: buttons, links, tabs' neighbours */
+        --fs-body: 1.0625rem; /* 17 */
+        --fs-lead: 1.375rem; /* 22 */
+        --fs-display: clamp(2.75rem, 3.2vw + 1.2rem, 4rem); /* 44 to 64 */
+
+        /* Night: Orbit's own navy, Starscape's starlight. */
+        --ink: #eef2ff;
+        --text: rgba(234, 239, 255, 0.84);
+        --muted: rgba(234, 239, 255, 0.7);
+        --line: rgba(168, 192, 255, 0.16);
+        --line-strong: rgba(168, 192, 255, 0.3);
+        --panel: rgba(12, 17, 38, 0.9);
+        --starlight: #e8eeff;
+        --starlight-ink: #0a1024;
+        --cyan: #7fd3f2;
+        --focus: #7fd3f2;
+        --mint: #6ee7ce;
+        --violet: #c084fc;
+
+        --gutter: clamp(20px, 4vw, 64px);
+        --top: 76px;
+        --bottom: 84px;
+
+        /* Kept for the board previews' own rules. */
+        --teal: #a8c0ff;
+        --pulse-color: #6ee7ce;
+        --pulse-ring: rgba(110, 231, 206, 0.5);
+        --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+        --link-cursor: url("public/cursors/live_link.cur"), pointer;
+      }
+
+      *,
+      *::before,
+      *::after {
         box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
       }
 
       html,
@@ -94,26 +123,86 @@
       body {
         margin: 0;
         overflow: hidden;
-        color: var(--ink);
-        font-family: "Orbit Mona Sans", "Mona Sans", system-ui, "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
-        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-        user-select: none;
-        -webkit-user-select: none;
-        cursor: url('public/cursors/live_arrow.cur'), default;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: var(--fs-body);
+        line-height: 1.6;
+        background: linear-gradient(135deg, #171a30 0%, #141d39 50%, #0e2e55 100%);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        cursor: url("public/cursors/live_arrow.cur"), default;
       }
 
       a {
         color: inherit;
+        cursor: var(--link-cursor);
       }
 
       button {
         font: inherit;
+        color: inherit;
+        cursor: var(--link-cursor);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 3px;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      p {
+        margin: 0;
+      }
+
+      code,
+      kbd,
+      .mono {
+        font-family: var(--mono);
+        font-variant-ligatures: none;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .skip {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 30;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--starlight);
+        color: var(--starlight-ink);
+        font-weight: 600;
+        text-decoration: none;
+        transform: translateY(-160%);
+      }
+
+      .skip:focus {
+        transform: none;
+        transition: transform 0.2s ease;
       }
 
       /* =====================================================================
-         STARSCAPE — fixed-position container behind everything.
-         Holds the canvas (built by JS), the milky-way band, nebula blobs
-         (.grain pseudo-elements), signature stars, and meteors.
+         THE SKY: a fixed layer behind everything. The canvas, the milky way,
+         two drifting nebulae, a few signature stars kept off the words, the
+         odd meteor on the right, and a veil that darkens the text column.
          ===================================================================== */
       .grain {
         position: fixed;
@@ -129,20 +218,8 @@
         display: block;
         pointer-events: none;
         background:
-          linear-gradient(
-            115deg,
-            transparent 24%,
-            rgba(168, 192, 255, 0.09) 41%,
-            rgba(224, 200, 255, 0.13) 50%,
-            rgba(168, 192, 255, 0.09) 59%,
-            transparent 76%
-          ),
-          linear-gradient(
-            98deg,
-            transparent 38%,
-            rgba(255, 222, 186, 0.055) 50%,
-            transparent 62%
-          );
+          linear-gradient(115deg, transparent 24%, rgba(168, 192, 255, 0.08) 41%, rgba(224, 200, 255, 0.11) 50%, rgba(168, 192, 255, 0.08) 59%, transparent 76%),
+          linear-gradient(98deg, transparent 38%, rgba(255, 222, 186, 0.05) 50%, transparent 62%);
         filter: blur(18px);
         opacity: 0.85;
         animation: milky-breathe 42s ease-in-out infinite;
@@ -158,6 +235,14 @@
         inset: 0;
         display: block;
         pointer-events: none;
+      }
+
+      /* The text column's quiet: the left of the window darkens, the right keeps its stars. */
+      .veil {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(8, 11, 27, 0.62) 0%, rgba(8, 11, 27, 0.5) 34%, rgba(8, 11, 27, 0.18) 52%, rgba(8, 11, 27, 0) 64%);
       }
 
       .grain::before,
@@ -183,7 +268,7 @@
         left: -8vmax;
         width: 50vmax;
         height: 50vmax;
-        background: radial-gradient(circle, rgba(6, 182, 212, 0.11), transparent 70%);
+        background: radial-gradient(circle, rgba(6, 182, 212, 0.09), transparent 70%);
         animation: nebula-drift-2 400s ease-in-out infinite alternate;
       }
 
@@ -204,15 +289,8 @@
         margin: -1.5px 0 0 -1.5px;
         border-radius: 50%;
         pointer-events: none;
-        background: radial-gradient(
-          circle,
-          rgba(255, 255, 255, 1) 0%,
-          rgba(210, 225, 255, 0.85) 40%,
-          transparent 75%
-        );
-        box-shadow:
-          0 0 6px rgba(255, 255, 255, 0.85),
-          0 0 14px rgba(168, 192, 255, 0.45);
+        background: radial-gradient(circle, rgba(255, 255, 255, 1) 0%, rgba(210, 225, 255, 0.85) 40%, transparent 75%);
+        box-shadow: 0 0 6px rgba(255, 255, 255, 0.85), 0 0 14px rgba(168, 192, 255, 0.45);
         animation: sig-twinkle 4.8s ease-in-out infinite;
       }
 
@@ -230,24 +308,14 @@
         width: 32px;
         height: 1px;
         margin: -0.5px 0 0 -16px;
-        background: linear-gradient(
-          to right,
-          transparent,
-          rgba(255, 255, 255, 0.9) 50%,
-          transparent
-        );
+        background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.9) 50%, transparent);
       }
 
       .signature-star::after {
         width: 1px;
         height: 32px;
         margin: -16px 0 0 -0.5px;
-        background: linear-gradient(
-          to bottom,
-          transparent,
-          rgba(255, 255, 255, 0.9) 50%,
-          transparent
-        );
+        background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.9) 50%, transparent);
       }
 
       @keyframes sig-twinkle {
@@ -273,54 +341,20 @@
         width: 160px;
         height: 1.5px;
         border-radius: 999px;
-        background: linear-gradient(
-          to right,
-          transparent 10%,
-          rgba(210, 225, 255, 0.55) 60%,
-          rgba(255, 255, 255, 0.95)
-        );
-        filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.6))
-          drop-shadow(0 0 10px rgba(168, 192, 255, 0.4));
+        background: linear-gradient(to right, transparent 10%, rgba(210, 225, 255, 0.55) 60%, rgba(255, 255, 255, 0.95));
+        filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.6)) drop-shadow(0 0 10px rgba(168, 192, 255, 0.4));
         transform: rotate(var(--angle, 30deg));
         transform-origin: right center;
       }
 
       @keyframes meteor {
-        0% {
-          opacity: 0;
-          transform: translate(var(--from-x, 0), var(--from-y, 0));
-        }
+        0% { opacity: 0; transform: translate(var(--from-x, 0), var(--from-y, 0)); }
         8% { opacity: 1; }
-        100% {
-          opacity: 0;
-          transform: translate(var(--to-x, 0), var(--to-y, 0));
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .milky-way,
-        .grain::before,
-        .grain::after,
-        .signature-star {
-          animation: none;
-        }
-        .meteor {
-          display: none;
-        }
-        .agent-dot {
-          animation: none;
-        }
-        .agent-flow-board .flow-ticket,
-        .agent-flow-board .flow-ticket .flow-ticket-badge {
-          animation: none;
-        }
-        .agent-flow-board .flow-ticket .flow-ticket-badge {
-          opacity: 0;
-        }
+        100% { opacity: 0; transform: translate(var(--to-x, 0), var(--to-y, 0)); }
       }
 
       /* =====================================================================
-         LAYOUT
+         THE FRAME: header, the deck, the dots and the footer line.
          ===================================================================== */
       .shell {
         position: relative;
@@ -336,112 +370,182 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        padding: 1rem clamp(1rem, 3vw, 2rem);
-        transition:
-          background 260ms ease,
-          box-shadow 260ms ease,
-          backdrop-filter 260ms ease;
-      }
-
-      body.is-scrolled .topbar {
-        background: linear-gradient(
-          to bottom,
-          rgba(26, 26, 46, 0.82) 0%,
-          rgba(15, 52, 96, 0.55) 100%
-        );
-        backdrop-filter: blur(14px) saturate(120%);
-        -webkit-backdrop-filter: blur(14px) saturate(120%);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+        gap: 16px;
+        height: var(--top);
+        padding: 0 var(--gutter);
       }
 
       .brand {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: 12px;
         min-width: 0;
+        border-radius: 12px;
+        color: var(--ink);
+        font-size: var(--fs-ui);
+        font-weight: 650;
+        letter-spacing: -0.005em;
+        text-decoration: none;
       }
 
-      .mark {
+      .brand img {
         display: block;
-        width: 2.75rem;
-        height: 2.75rem;
-        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        flex: none;
         object-fit: contain;
-      }
-
-      .brand strong {
-        display: block;
-        font-size: 0.95rem;
-      }
-
-      .brand span:last-child {
-        display: block;
-        overflow: hidden;
-        max-width: 42vw;
-        color: var(--muted);
-        font-size: 0.8rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        filter: drop-shadow(0 6px 22px rgba(168, 128, 255, 0.4));
       }
 
       .nav {
         display: flex;
+        flex: none;
         align-items: center;
-        gap: 0.45rem;
+        gap: 6px;
       }
 
-      .nav a,
-      .nav button,
-      .cta {
+      .nav-link {
         display: inline-flex;
-        min-height: 2.45rem;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 10px;
+        color: var(--text);
+        font-size: var(--fs-ui);
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .nav-link:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 5px;
+        text-decoration-color: rgba(168, 192, 255, 0.5);
+      }
+
+      .nav .btn {
+        min-height: 40px;
+        margin-left: 8px;
+        padding: 0 18px;
+      }
+
+      /* ---- Buttons: one filled starlight primary, an outline secondary, a quiet word. */
+      .btn {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid var(--line);
+        gap: 8px;
+        min-height: 46px;
+        padding: 0 22px;
+        border: 1px solid transparent;
         border-radius: 999px;
-        padding: 0 0.86rem;
-        color: var(--ink);
-        background: var(--surface);
+        font: 600 var(--fs-ui) / 1 var(--sans);
+        letter-spacing: -0.005em;
         text-decoration: none;
-        cursor: url('public/cursors/live_link.cur'), pointer;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        white-space: nowrap;
+        cursor: var(--link-cursor);
+        transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
       }
 
-      .nav button {
-        width: 2.45rem;
-        padding: 0;
+      .btn-primary {
+        background: var(--starlight);
+        color: var(--starlight-ink);
+        box-shadow: 0 8px 28px rgba(150, 175, 255, 0.22);
       }
 
-      .cta {
-        border-color: var(--cta-border);
-        color: var(--cta-color);
-        background: var(--cta-bg);
-        box-shadow: var(--cta-shadow);
+      .btn-primary:hover {
+        background: #ffffff;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5), 0 10px 32px rgba(150, 175, 255, 0.34);
       }
 
+      .btn-secondary {
+        border-color: var(--line-strong);
+        background: rgba(12, 17, 38, 0.55);
+        color: var(--ink);
+      }
+
+      .btn-secondary:hover {
+        border-color: rgba(168, 192, 255, 0.6);
+        background: rgba(24, 32, 64, 0.8);
+      }
+
+      .btn-quiet {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        color: var(--text);
+        font: 500 var(--fs-ui) / 1.2 var(--sans);
+        text-decoration: underline;
+        text-decoration-color: rgba(168, 192, 255, 0.4);
+        text-underline-offset: 5px;
+      }
+
+      .btn-quiet:hover {
+        color: var(--ink);
+        text-decoration-color: rgba(168, 192, 255, 0.8);
+      }
+
+      .btn-quiet[aria-expanded] {
+        text-decoration: none;
+      }
+
+      .btn-quiet[aria-expanded] .chev {
+        width: 10px;
+        height: 10px;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: translateY(-2px) rotate(45deg);
+        transition: transform 0.18s ease;
+      }
+
+      .btn-quiet[aria-expanded="true"] .chev {
+        transform: translateY(2px) rotate(-135deg);
+      }
+
+      .btn .arrow {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---- The deck. */
       .stage {
         position: relative;
         height: 100svh;
         overflow: hidden;
       }
 
+      /* As wide as its slides, however many there are. */
       .track {
         display: flex;
-        width: 500%;
+        width: max-content;
         height: 100%;
         transition: transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
 
       .panel {
+        position: relative;
+        flex: none;
         display: grid;
         width: 100vw;
         height: 100svh;
-        grid-template-columns: minmax(0, 0.92fr) minmax(23rem, 1.08fr);
-        gap: clamp(1.25rem, 4vw, 4rem);
-        align-items: center;
-        padding: 6.2rem clamp(1rem, 4vw, 4rem) 3.8rem;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: clamp(32px, 4.5vw, 80px);
+        align-items: safe center;
+        align-content: safe center;
+        padding: calc(var(--top) + 8px) var(--gutter) var(--bottom);
+        overflow-x: clip;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(168, 192, 255, 0.3) transparent;
       }
 
       .panel-left,
@@ -450,92 +554,382 @@
       }
 
       .copy {
-        max-width: 42rem;
+        position: relative;
+        min-width: 0;
+        max-width: 34rem;
       }
 
-      .eyebrow {
-        display: inline-flex;
+      /* A soft dark pool behind the words, so stars never sit under them. */
+      .copy::before {
+        content: "";
+        position: absolute;
+        inset: -48px -40px;
+        z-index: -1;
+        border-radius: 56px;
+        background: radial-gradient(closest-side, rgba(9, 12, 30, 0.6), rgba(9, 12, 30, 0));
+        filter: blur(8px);
+        pointer-events: none;
+      }
+
+      /* The one label a slide may carry, with Starscape's signature star. */
+      .label {
+        display: flex;
         align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
+        gap: 10px;
+        margin: 0 0 20px;
         color: var(--muted);
-        font-size: 0.78rem;
-        font-weight: 900;
-        letter-spacing: 0.08em;
+        font-size: var(--fs-meta);
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        line-height: 1.3;
         text-transform: uppercase;
       }
 
-      .eyebrow::before {
-        width: 0.55rem;
-        height: 0.55rem;
-        border-radius: 50%;
-        background: var(--teal);
+      .label::before {
         content: "";
-      }
-
-      h1,
-      h2,
-      p {
-        margin: 0;
+        width: 11px;
+        height: 11px;
+        flex: none;
+        background:
+          radial-gradient(circle, #ffffff 0 1.2px, transparent 1.8px),
+          linear-gradient(90deg, transparent 0 45%, var(--teal) 45% 55%, transparent 55%) center / 1px 100% no-repeat,
+          linear-gradient(0deg, transparent 0 45%, var(--teal) 45% 55%, transparent 55%) center / 100% 1px no-repeat;
       }
 
       h1,
       h2 {
-        max-width: 18ch;
-        font-size: clamp(2rem, 4.5vw, 3.6rem);
-        line-height: 1.08;
-        letter-spacing: -0.01em;
-        font-weight: 700;
+        color: var(--ink);
+        font-family: var(--serif);
+        font-size: var(--fs-display);
+        font-weight: 400;
+        font-optical-sizing: auto;
+        line-height: 1.04;
+        letter-spacing: -0.016em;
+        text-wrap: balance;
       }
 
-      h2 {
-        font-size: clamp(1.7rem, 3.6vw, 2.9rem);
+      .lead {
+        max-width: 30em;
+        margin-top: 22px;
+        color: var(--text);
+        font-size: var(--fs-lead);
+        line-height: 1.45;
+        text-wrap: pretty;
       }
 
-      .lede {
-        max-width: 36rem;
-        margin-top: 1rem;
-        color: var(--lede-color);
-        font-size: 1.05rem;
-        line-height: 1.55;
+      .body {
+        margin-top: 16px;
+        max-width: 34em;
+        color: var(--text);
+        font-size: var(--fs-body);
+        line-height: 1.6;
+        text-wrap: pretty;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: var(--fs-meta);
+        line-height: 1.5;
       }
 
       .actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.65rem;
-        margin-top: 1.55rem;
-      }
-
-      .command {
-        display: inline-flex;
-        min-height: 2.7rem;
         align-items: center;
-        border: 1px solid var(--command-border);
-        border-radius: 8px;
-        padding: 0 0.85rem;
-        color: var(--command-color);
-        background: var(--command-bg);
-        box-shadow: var(--command-shadow);
-        font-family: "Cascadia Mono", "Consolas", monospace;
-        font-size: 0.9rem;
-        text-decoration: none;
+        gap: 12px 16px;
+        margin-top: 32px;
       }
 
-      .visual {
-        position: relative;
-        min-height: 32rem;
-        /* Break min/max-content propagation up to .panel's grid so the
-           inner kanban-style scroller (its tracks at minmax floor) doesn't
-           force this grid item — and the panel column — to grow. */
-        min-width: 0;
+      .copy code,
+      .lead code,
+      .body code {
+        color: var(--ink);
+        font-size: 0.86em;
+      }
+
+      .text-link {
+        color: var(--cyan);
+        text-decoration: underline;
+        text-decoration-color: rgba(127, 211, 242, 0.45);
+        text-underline-offset: 4px;
+      }
+
+      .text-link:hover {
+        color: #c4ecfb;
       }
 
       /* =====================================================================
-         BOARD FRAME — wraps each board preview. Holds the light/dark toggle
-         and scopes [data-board-theme] tokens to its subtree, so toggling one
-         board does not affect the other or the page chrome.
+         THE ASK: the sentence for your agent, one block with one Copy, and
+         "This computer / Your server" as tabs on its top edge.
          ===================================================================== */
+      .ask {
+        position: relative;
+        margin-top: 44px;
+        border: 1px solid var(--line-strong);
+        border-radius: 18px;
+        background: var(--panel);
+        box-shadow: 0 24px 60px rgba(3, 6, 20, 0.5);
+      }
+
+      .ask-tabs {
+        position: absolute;
+        top: 0;
+        left: 18px;
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: #0e1430;
+        transform: translateY(-50%);
+      }
+
+      .ask-tabs button {
+        min-height: 30px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--muted);
+        font-size: var(--fs-meta);
+        font-weight: 600;
+      }
+
+      .ask-tabs button:hover {
+        color: var(--ink);
+      }
+
+      .ask-tabs button[aria-pressed="true"] {
+        background: rgba(168, 192, 255, 0.18);
+        color: var(--ink);
+      }
+
+      .ask-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 20px;
+        align-items: center;
+        padding: 30px 20px 20px 22px;
+      }
+
+      .ask-title {
+        grid-column: 1 / -1;
+        color: var(--ink);
+        font-size: var(--fs-ui);
+        font-weight: 600;
+      }
+
+      .ask-text {
+        color: var(--text);
+        font-size: var(--fs-body);
+        line-height: 1.55;
+        user-select: text;
+        -webkit-user-select: text;
+        cursor: text;
+      }
+
+      .ask-text b {
+        color: var(--cyan);
+        font-weight: 500;
+      }
+
+      .ask-note {
+        grid-column: 1 / -1;
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: var(--fs-meta);
+        line-height: 1.5;
+      }
+
+      .ask-copy {
+        align-self: center;
+        min-width: 7.5rem;
+      }
+
+      .ask-copy.is-copied {
+        background: var(--mint);
+        color: #052019;
+      }
+
+      /* What sits under the ask: the secondary, and the quiet way to install by hand. */
+      .more {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 22px;
+        margin-top: 22px;
+      }
+
+      .install {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 14px;
+        margin-top: 14px;
+      }
+
+      .install code {
+        padding: 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(8, 12, 28, 0.85);
+        color: #d6e6ff;
+        font-size: 0.875rem;
+        line-height: 1.4;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .copy-word {
+        min-height: 44px;
+        padding: 0 6px;
+        border: 0;
+        background: none;
+        color: var(--cyan);
+        font-size: var(--fs-meta);
+        font-weight: 600;
+      }
+
+      .copy-word:hover {
+        color: #c4ecfb;
+      }
+
+      .copy-word.is-copied {
+        color: var(--mint);
+      }
+
+      /* With hosting on: the account first, and running it yourself folded under a quiet word. */
+      .hosted-note {
+        flex-basis: 100%;
+      }
+
+      .self[hidden] {
+        display: none;
+      }
+
+      [data-hosting="on"] .self {
+        margin-top: 8px;
+      }
+
+      [data-hosting="on"] .self .ask {
+        margin-top: 30px;
+      }
+
+      [data-hosting="on"] .self .ask-copy {
+        border-color: var(--line-strong);
+        background: rgba(12, 17, 38, 0.55);
+        color: var(--ink);
+        box-shadow: none;
+      }
+
+      /* =====================================================================
+         SLIDE 1: the hero. One left column, the sky open on the right.
+         ===================================================================== */
+      .panel--hero {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .hero {
+        position: relative;
+        max-width: 47rem;
+      }
+
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: -60px -80px -40px -60px;
+        z-index: -1;
+        border-radius: 80px;
+        background: radial-gradient(closest-side, rgba(9, 12, 30, 0.55), rgba(9, 12, 30, 0));
+        filter: blur(10px);
+        pointer-events: none;
+      }
+
+      .hero h1 .line {
+        display: block;
+      }
+
+      .hero .lead {
+        max-width: 31em;
+      }
+
+      .panel--hero.is-overlay {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      }
+
+      /* =====================================================================
+         SLIDES 2 AND 5: the app previews, framed as pictures of the app.
+         ===================================================================== */
+      .visual {
+        position: relative;
+        min-width: 0;
+      }
+
+      .shot-switch {
+        display: flex;
+        gap: 2px;
+        width: max-content;
+        margin: 0 0 12px auto;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(10, 16, 34, 0.75);
+      }
+
+      .shot-switch button {
+        min-height: 30px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--muted);
+        font-size: var(--fs-meta);
+        font-weight: 600;
+      }
+
+      .shot-switch button[aria-pressed="true"] {
+        background: #dfe6ff;
+        color: #10172f;
+      }
+
+      .shot-switch button:hover:not([aria-pressed="true"]) {
+        color: var(--ink);
+      }
+
+      .terminal {
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 14px;
+        background: rgba(8, 11, 26, 0.94);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .terminal-title {
+        padding: 12px 16px 0;
+        color: var(--muted);
+        font-size: var(--fs-meta);
+        font-weight: 600;
+      }
+
+      .terminal pre {
+        margin: 0;
+        padding: 8px 16px 14px;
+        overflow-x: auto;
+        color: #d6e6ff;
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        line-height: 1.7;
+        font-variant-ligatures: none;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .terminal pre em {
+        color: var(--mint);
+        font-style: normal;
+      }
+
+      /* ---- The app, as the previews draw it (lanes, cards, pills), from today's page. ---- */
       .board-frame {
         position: relative;
       }
@@ -546,46 +940,6 @@
       }
 
 
-      .board-toggle {
-        position: absolute;
-        top: -1.85rem;
-        right: 0;
-        z-index: 3;
-        display: inline-flex;
-        gap: 2px;
-        padding: 2px;
-        border: 1px solid rgba(168, 192, 255, 0.28);
-        border-radius: 999px;
-        background: rgba(10, 14, 28, 0.6);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-      }
-
-      .board-toggle button {
-        appearance: none;
-        border: 0;
-        border-radius: 999px;
-        padding: 0.25rem 0.65rem;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 0.7rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        cursor: url('public/cursors/live_link.cur'), pointer;
-        transition: color 160ms ease, background 160ms ease;
-      }
-
-      .board-toggle button:hover {
-        color: rgba(255, 255, 255, 0.85);
-      }
-
-      .board-toggle button[aria-pressed="true"] {
-        color: #0a1024;
-        background: linear-gradient(135deg, #d6e6ff, #a8c0ff);
-        box-shadow: 0 1px 6px rgba(168, 192, 255, 0.35);
-      }
-
       /* ---- Board theme tokens ---- scoped to .board-frame[data-board-theme] */
       [data-board-theme="dark"] {
         --b-ink: rgba(255, 255, 255, 0.92);
@@ -594,7 +948,7 @@
         --b-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
         --ticket-number: #60a5fa;
 
-        /* Dark preview lets the starfield show through — no grid, no fill. */
+        /* Dark preview lets the starfield show through , no grid, no fill. */
         --board-bg: transparent;
         --board-overlay: none;
         --column-bg: rgba(15, 20, 35, 0.32);
@@ -698,7 +1052,7 @@
         --priority-high-bg: rgba(214, 86, 46, 0.2);
       }
 
-      /* Mirrors public/styles.css .kanban — board is its own horizontal scroll
+      /* Mirrors public/styles.css .kanban , board is its own horizontal scroll
          container, lanes have a hard floor of --board-col-min so they never
          shrink below it, and a grab/grabbing cursor signals drag-to-pan. */
       .board {
@@ -807,7 +1161,7 @@
         line-height: 1.2;
       }
 
-      /* AI Ready lane — matches public/styles.css .column--ai-ready + .agent-dot */
+      /* AI Ready lane , matches public/styles.css .column--ai-ready + .agent-dot */
 
       [data-board-theme="light"] .column--ai-ready {
         border-color: rgba(168, 85, 247, 0.28);
@@ -878,11 +1232,11 @@
       .agent-flow-board {
         /* Single source of truth for the JS that syncs the MCP rail (see syncAgentFlowMcpRail). */
         --agent-flow-duration-s: 12;
-        /* Grid: 4×1fr, board padding, gaps — keep animated ticket aligned to real column insets. */
+        /* Grid: 4×1fr, board padding, gaps , keep animated ticket aligned to real column insets. */
         --ab-pad: 0.75rem;
         --ab-gap: 0.7rem;
         --ab-col-pad: 0.75rem;
-        /* One column track width — mirrors grid-auto-columns minmax floor so
+        /* One column track width , mirrors grid-auto-columns minmax floor so
            the animated ticket aligns with actual columns even when the board
            is in horizontal-scroll mode (visible width < grid content width). */
         --ab-col-frac: max(var(--board-col-min), calc((100% - 2 * var(--ab-pad) - 3 * var(--ab-gap)) / 4));
@@ -910,7 +1264,7 @@
         min-height: 0;
       }
 
-      /* Light drop-zone hint — keep short so the lane doesn’t look like a second huge card. */
+      /* Light drop-zone hint , keep short so the lane doesn't look like a second huge card. */
       .agent-flow-board .flow-slot {
         min-height: 2.9rem;
         border: 1px dashed rgba(168, 192, 255, 0.12);
@@ -938,7 +1292,7 @@
         /* Pin to row 1 / col 1 so the absolute ticket can't grow the grid
            or contribute to the board's intrinsic max-content size. */
         grid-area: 1 / 1;
-        /* Board pad + column-head + column gap — aligns with the cards row. */
+        /* Board pad + column-head + column gap , aligns with the cards row. */
         top: 3.55rem;
         left: var(--ab-line0);
         z-index: 4;
@@ -963,7 +1317,7 @@
         padding: 0.22rem 0.36rem;
         border-radius: 999px;
         font-size: 0.58rem;
-        font-weight: 900;
+        font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         white-space: nowrap;
@@ -1027,7 +1381,7 @@
           var(--bug-shadow);
       }
 
-      /* Title-first layout — matches public/app.js renderCard():
+      /* Title-first layout , matches public/app.js renderCard():
          h3 title, then a meta row holding the ticket# and type pill. */
       .ticket-title {
         margin: 0;
@@ -1051,7 +1405,7 @@
       .ticket-num {
         color: var(--ticket-number);
         font-size: 0.75rem;
-        font-weight: 800;
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
         letter-spacing: 0.02em;
       }
@@ -1066,7 +1420,7 @@
         border: 1px solid rgba(168, 192, 255, 0.12);
         color: var(--b-muted);
         font-size: 0.66rem;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
       }
@@ -1112,7 +1466,7 @@
         border: 1px solid transparent;
         border-radius: 4px;
         font-size: 0.68rem;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.04em;
         line-height: 1;
         text-transform: uppercase;
@@ -1175,13 +1529,13 @@
 
       .agent-rail code {
         overflow: hidden;
-        font-family: "Cascadia Mono", "Consolas", monospace;
+        font-family: var(--mono);
         font-size: 0.78rem;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
-      /* Prose in the “human / review” segment — not a code literal. */
+      /* Prose in the "human / review" segment , not a code literal. */
       .agent-rail code.agent-rail-line--plain {
         font-family: inherit;
         font-size: 0.82rem;
@@ -1192,392 +1546,6 @@
         color: var(--rail-accent);
         font-size: 0.76rem;
       }
-
-      .split-visual {
-        display: grid;
-        /* Explicit 1fr column with min 0 — without this, the implicit auto
-           column sizes to its content's max-content, which lets the inner
-           board's grid tracks push the column wider than the panel slot. */
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.8rem;
-      }
-
-      .split-visual > .board-frame {
-        margin-top: 1.3rem;
-      }
-
-      .terminal,
-      .manual,
-      .setup-card {
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--surface-strong);
-        box-shadow: var(--shadow);
-        overflow: hidden;
-      }
-
-      .terminal {
-        color: var(--terminal-color);
-        background: var(--terminal-bg);
-        border-color: rgba(255, 255, 255, 0.06);
-      }
-
-      .chrome {
-        display: flex;
-        align-items: center;
-        gap: 0.38rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 0.72rem;
-      }
-
-      .chrome-title {
-        margin-left: 0.5rem;
-        color: rgba(255, 255, 255, 0.82);
-        font-size: 0.78rem;
-        font-weight: 700;
-        letter-spacing: 0.01em;
-      }
-
-      .dot {
-        width: 0.65rem;
-        height: 0.65rem;
-        border-radius: 50%;
-        background: #a63d2f;
-      }
-
-      .dot:nth-child(2) { background: #bf8f21; }
-      .dot:nth-child(3) { background: #3d7c46; }
-
-      .terminal pre {
-        margin: 0;
-        padding: 1rem;
-        overflow: auto;
-        font-family: "Cascadia Mono", "Consolas", monospace;
-        font-size: 0.86rem;
-        line-height: 1.6;
-        user-select: text;
-        -webkit-user-select: text;
-      }
-
-      .terminal em {
-        color: var(--terminal-em);
-        font-style: normal;
-      }
-
-      .manual {
-        display: grid;
-        gap: 0.8rem;
-        padding: 1rem;
-      }
-
-      .manual-row {
-        display: grid;
-        grid-template-columns: 7.5rem 1fr;
-        gap: 0.85rem;
-        align-items: start;
-        border-bottom: 1px solid var(--line);
-        padding-bottom: 0.75rem;
-      }
-
-      .manual-row:last-child {
-        border-bottom: 0;
-        padding-bottom: 0;
-      }
-
-      .manual-row span {
-        color: var(--muted);
-        font-size: 0.72rem;
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      .manual-row strong {
-        font-size: 0.94rem;
-        line-height: 1.25;
-      }
-
-      /* $upport overlay — link affordance inside the muted manual grid */
-      .manual.support-overlay-manual a {
-        color: var(--teal);
-        text-decoration: underline;
-        text-underline-offset: 0.12em;
-      }
-
-      .manual.support-overlay-manual a:hover {
-        color: #d6e6ff;
-      }
-
-      .setup-card {
-        display: grid;
-        gap: 0.75rem;
-        padding: 1rem;
-      }
-
-      .step {
-        display: grid;
-        grid-template-columns: 2.1rem 1fr;
-        gap: 0.7rem;
-        align-items: center;
-      }
-
-      .star {
-        display: grid;
-        width: 2.1rem;
-        height: 2.1rem;
-        place-items: center;
-        border-radius: 8px;
-        color: #e8efff;
-        background: linear-gradient(135deg, #0f3460, #1a1a2e);
-      }
-
-      .star::before {
-        content: "";
-        width: 1rem;
-        height: 1rem;
-        background: currentColor;
-        clip-path: polygon(50% 0%, 61% 34%, 98% 35%, 68% 56%, 79% 91%, 50% 70%, 21% 91%, 32% 56%, 2% 35%, 39% 34%);
-      }
-
-      .step strong {
-        display: block;
-        margin-bottom: 0.1rem;
-      }
-
-      .step span {
-        color: var(--muted);
-        font-size: 0.88rem;
-      }
-
-      /* ---- Slide 4: Get started / common example journey (numbered sequence) */
-      .panel--journey .panel-right {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        min-width: 0;
-        align-self: center;
-        justify-self: stretch;
-      }
-
-      .orbit-journey {
-        display: grid;
-        gap: 0.5rem;
-        max-width: 32rem;
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 1rem 1.1rem 1.15rem;
-        background: var(--surface-strong);
-        box-shadow: var(--shadow);
-      }
-
-      .panel--journey .orbit-journey {
-        max-width: none;
-        width: 100%;
-      }
-
-      .agents-card {
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 0.95rem 1.1rem 1.05rem;
-        background: var(--surface-strong);
-        box-shadow: var(--shadow);
-      }
-
-      .agents-card-kicker {
-        margin: 0 0 0.6rem;
-        color: var(--muted);
-        font-size: 0.72rem;
-        font-weight: 900;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-      }
-
-      .agents-grid {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 0.5rem;
-      }
-
-      .agent-chip {
-        display: flex;
-        flex-direction: column;
-        gap: 0.15rem;
-        min-width: 0;
-        padding: 0.55rem 0.7rem;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: rgba(15, 25, 50, 0.45);
-      }
-
-      .agent-chip--more {
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        border-style: dashed;
-        background: transparent;
-      }
-
-      @media (max-width: 720px) {
-        .agents-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-      }
-
-      .agent-chip strong {
-        color: var(--ink);
-        font-size: 0.86rem;
-        line-height: 1.2;
-        letter-spacing: -0.01em;
-      }
-
-      .agent-chip span {
-        color: var(--muted);
-        font-size: 0.74rem;
-        line-height: 1.3;
-      }
-
-      .agents-foot {
-        margin: 0.7rem 0 0;
-        color: var(--muted);
-        font-size: 0.78rem;
-        line-height: 1.4;
-      }
-
-      .orbit-journey-kicker {
-        margin: 0 0 0.15rem;
-        color: var(--muted);
-        font-size: 0.72rem;
-        font-weight: 900;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-      }
-
-      .orbit-journey ol {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-        counter-reset: oj;
-      }
-
-      .orbit-journey li {
-        display: grid;
-        grid-template-columns: 1.9rem 1fr;
-        gap: 0.8rem;
-        padding: 0.72rem 0;
-        border-bottom: 1px solid var(--line);
-        align-items: start;
-        counter-increment: oj;
-      }
-
-      .orbit-journey li:last-child {
-        border-bottom: 0;
-        padding-bottom: 0;
-      }
-
-      .orbit-journey li::before {
-        content: counter(oj);
-        display: grid;
-        width: 1.7rem;
-        height: 1.7rem;
-        place-items: center;
-        flex-shrink: 0;
-        border-radius: 50%;
-        border: 1px solid rgba(168, 192, 255, 0.32);
-        color: var(--teal);
-        background: rgba(15, 25, 50, 0.55);
-        font-size: 0.7rem;
-        font-weight: 800;
-        line-height: 1;
-        margin-top: 0.1rem;
-      }
-
-      .orbit-journey li strong {
-        display: block;
-        margin: 0 0 0.2rem;
-        color: var(--ink);
-        font-size: 0.96rem;
-        line-height: 1.2;
-        letter-spacing: -0.01em;
-      }
-
-      .orbit-journey li span {
-        display: block;
-        color: var(--muted);
-        font-size: 0.9rem;
-        line-height: 1.5;
-      }
-
-      .orbit-journey li code {
-        font-family: "Cascadia Mono", "Consolas", monospace;
-        font-size: 0.86em;
-        color: var(--teal);
-      }
-
-      @media (max-width: 640px) {
-        .orbit-journey li {
-          grid-template-columns: 1.7rem 1fr;
-        }
-      }
-
-      .dots {
-        position: fixed;
-        bottom: 1.35rem;
-        left: 50%;
-        z-index: 12;
-        display: flex;
-        gap: 0.45rem;
-        transform: translateX(-50%);
-      }
-
-      .dots button {
-        width: 2.25rem;
-        height: 0.45rem;
-        border: 0;
-        border-radius: 999px;
-        padding: 0;
-        background: var(--dot-idle);
-        cursor: url('public/cursors/live_link.cur'), pointer;
-      }
-
-      .dots button.active {
-        background: var(--dot-active);
-      }
-
-      /* What we collect lives on Starscape's one privacy page. */
-      .legal {
-        position: fixed;
-        right: 1.25rem;
-        bottom: 0.85rem;
-        z-index: 12;
-        display: inline-block;
-        padding: 0.35rem 0.2rem;
-        color: var(--muted);
-        font-size: 0.8rem;
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
-        cursor: url('public/cursors/live_link.cur'), pointer;
-      }
-
-      .legal:hover,
-      .legal:focus-visible {
-        color: var(--ink);
-      }
-
-      .scroll-hint {
-        position: fixed;
-        right: 1.25rem;
-        bottom: 1.1rem;
-        z-index: 12;
-        color: var(--muted);
-        font-size: 0.76rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
       @keyframes cardFloat {
         0%, 100% { transform: translateY(0); }
         50% { transform: translateY(-5px); }
@@ -1643,819 +1611,1635 @@
       }
 
       /* =====================================================================
-         HERO — the first slide. One sentence for the human, one for their
-         agent. Centered, quiet, and copyable. Overlays (Install / $upport)
-         flip it back to the two-column panel layout via .is-overlay.
+         The previews, set in the page's type. The rules above are the app's
+         own look (lanes, cards, pills); these adjust them for the page.
          ===================================================================== */
-      .panel--hero {
-        grid-template-columns: minmax(0, 1fr);
-        justify-items: center;
-        align-content: center;
+      .board {
+        --board-col-min: 9.25rem;
+        min-height: 29rem;
       }
 
-      .panel--hero.is-overlay {
-        grid-template-columns: minmax(0, 0.92fr) minmax(23rem, 1.08fr);
-        justify-items: stretch;
-        align-content: normal;
+      .board-frame:has(> .agent-rail) {
+        padding-bottom: 0;
       }
 
-      .hero {
-        display: grid;
-        justify-items: center;
-        width: min(100%, 50rem);
-        text-align: center;
+      .board.agent-flow-board {
+        --board-col-min: 0px;
+        min-height: 15.25rem;
+        overflow: hidden;
       }
 
-      .hero h1 {
-        max-width: none;
-        font-size: clamp(2.5rem, 6.2vw, 5rem);
-        line-height: 1.02;
-        letter-spacing: -0.025em;
+      /* Where the window is narrower than the board wants, the picture of the app shrinks as a
+         picture would, rather than squeezing its cards. */
+      @media (min-width: 981px) and (max-width: 1380px) {
+        .board-frame {
+          zoom: 0.88;
+        }
       }
 
-      .hero-orbit {
-        background: linear-gradient(100deg, #a8c0ff 10%, #c084fc 55%, #6ee7ce 95%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .hero .lede {
-        max-width: 40rem;
-        text-wrap: balance;
-        margin-top: 1.15rem;
-        font-size: clamp(1.02rem, 1.5vw, 1.2rem);
-      }
-
-      @property --hero-spin {
-        syntax: "<angle>";
-        initial-value: 0deg;
-        inherits: false;
-      }
-
-      .hero-prompt {
+      /* The agent's line sits under the board, never on it. */
+      .agent-rail {
         position: relative;
-        width: 100%;
-        max-width: 40rem;
-        margin-top: 2.1rem;
-        border-radius: 16px;
-        padding: 1px;
-        background: conic-gradient(
-          from var(--hero-spin),
-          rgba(168, 192, 255, 0.18),
-          rgba(192, 132, 252, 0.7),
-          rgba(110, 231, 206, 0.55),
-          rgba(168, 192, 255, 0.18) 40%,
-          rgba(168, 192, 255, 0.18)
-        );
-        box-shadow: 0 18px 60px rgba(8, 12, 30, 0.55), 0 0 40px rgba(192, 132, 252, 0.12);
-        animation: heroSpin 9s linear infinite;
-        text-align: left;
+        inset: auto;
+        margin-top: 14px;
+        border-color: var(--line);
+        background: rgba(10, 15, 34, 0.92);
+        color: #e8efff;
+        backdrop-filter: none;
       }
 
-      @keyframes heroSpin {
-        to { --hero-spin: 360deg; }
+      .agent-rail code {
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        font-variant-ligatures: none;
       }
 
-      .hero-prompt-inner {
-        border-radius: 15px;
-        padding: 1rem 1.1rem 1.15rem;
-        background: rgba(13, 19, 40, 0.92);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+      .agent-rail code.agent-rail-line--plain {
+        font-family: var(--sans);
+        font-size: 0.875rem;
+        letter-spacing: 0;
       }
 
-      .hero-prompt-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: 0.55rem;
-      }
-
-      .hero-kicker {
-        color: var(--muted);
-        font-size: 0.72rem;
-        font-weight: 900;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-      }
-
-      /* Which prompt: Orbit on this computer, or on a server the agent reaches. */
-      .hero-where {
-        display: inline-flex;
-        gap: 0.2rem;
-        margin-inline-start: auto;
-        padding: 0.15rem;
-        border: 1px solid rgba(168, 192, 255, 0.22);
-        border-radius: 999px;
-      }
-
-      .hero-where button {
-        padding: 0.2rem 0.65rem;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
-        color: var(--muted);
-        font: inherit;
-        font-size: 0.74rem;
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-      .hero-where button[aria-pressed="true"] {
-        background: rgba(168, 192, 255, 0.16);
-        color: #eef3ff;
-      }
-
-      .hero-where button:focus-visible {
-        outline: 2px solid var(--teal);
-        outline-offset: 1px;
-      }
-
-      .hero-prompt-note {
-        margin: 0.55rem 0 0;
-        color: var(--muted);
-        font-size: 0.82rem;
-        line-height: 1.45;
-      }
-
-      .hero-prompt-text {
-        margin: 0;
-        color: #eef3ff;
-        font-size: clamp(1.02rem, 1.6vw, 1.22rem);
-        line-height: 1.5;
-        user-select: text;
-        -webkit-user-select: text;
-        cursor: text;
-      }
-
-      .hero-prompt-text b {
-        color: var(--teal);
+      .agent-rail b {
+        color: #fbbf24;
+        font-size: var(--fs-meta);
         font-weight: 600;
       }
 
-      .hero-prompt-text::after {
-        display: inline-block;
-        width: 0.5ch;
-        height: 1.05em;
-        margin-left: 0.2ch;
-        vertical-align: -0.15em;
-        background: var(--pulse-color);
-        content: "";
-        animation: heroCaret 1.1s steps(1) infinite;
+      .split-visual {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+        min-width: 0;
       }
 
-      @keyframes heroCaret {
-        50% { opacity: 0; }
+      /* =====================================================================
+         SLIDE 3: one card, and everything that lives on it.
+         ===================================================================== */
+      .story {
+        justify-self: end;
+        width: min(100%, 36rem);
+        margin: 0;
       }
 
-      .copy-btn {
-        display: inline-flex;
-        min-height: 2rem;
-        align-items: center;
-        gap: 0.35rem;
-        border: 1px solid var(--command-border);
-        border-radius: 999px;
-        padding: 0 0.8rem;
-        color: var(--command-color);
-        background: var(--command-bg);
-        font-size: 0.8rem;
-        font-weight: 700;
-        cursor: url('public/cursors/live_link.cur'), pointer;
-        transition: border-color 160ms ease, transform 160ms ease;
+      .story-card {
+        padding: 20px 24px 22px;
+        border: 1.5px solid var(--task-border);
+        border-radius: 16px;
+        background: var(--task-wash), rgba(20, 30, 58, 0.94);
+        box-shadow: inset 0 0 0 1px var(--bevel), 0 30px 80px rgba(2, 5, 18, 0.55), 0 8px 24px rgba(2, 5, 18, 0.35);
+        color: var(--b-ink);
       }
 
-      .copy-btn:hover { border-color: rgba(168, 192, 255, 0.6); }
-      .copy-btn:active { transform: scale(0.97); }
-      .copy-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-      .copy-btn.is-copied { border-color: rgba(110, 231, 206, 0.7); color: var(--pulse-color); }
-
-      .hero-or {
+      .story-head {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: center;
-        gap: 0.6rem 0.75rem;
-        margin-top: 1.25rem;
-        color: var(--muted);
-        font-size: 0.9rem;
+        gap: 8px 10px;
       }
 
-      .hero-or code {
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 0.42rem 0.7rem;
-        color: var(--terminal-color);
-        background: rgba(10, 14, 28, 0.7);
-        font-family: "Cascadia Mono", "Consolas", monospace;
-        font-size: 0.86rem;
+      /* The card's row wears the app's card-drawer badges (public/styles.css, .detail-meta-badge,
+         dark theme): type, priority and lane share one height and one type style, each in its colour. */
+      .story-head :is(.type-pill, .priority-pill),
+      .story-lane > span {
+        display: inline-flex;
+        align-items: center;
+        min-height: 1.85rem;
+        padding: 0 0.62rem;
+        border: 1px solid;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.055em;
+        line-height: 1;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      .story-head .type-pill-task {
+        color: #60a5fa;
+        background: rgba(96, 165, 250, 0.12);
+        border-color: rgba(96, 165, 250, 0.26);
+      }
+
+      .story-head .priority-pill[data-variant="high"] {
+        color: #f87171;
+        background: rgba(248, 113, 113, 0.2);
+        border-color: currentColor;
+      }
+
+      /* The lane labels share one cell and fade in turn, each a pill sized to its own word. */
+      .story-lane {
+        position: relative;
+        display: inline-grid;
+      }
+
+      .story-lane > span {
+        grid-area: 1 / 1;
+        justify-self: start;
+      }
+
+      .story-lane > [data-lane="ai-ready"] {
+        color: #c084fc;
+        background: rgba(192, 132, 252, 0.16);
+        border-color: rgba(192, 132, 252, 0.35);
+      }
+
+      .story-lane > [data-lane="in-progress"] {
+        color: #67e8f9;
+        background: rgba(14, 165, 233, 0.16);
+        border-color: rgba(103, 232, 249, 0.32);
+      }
+
+      .story-lane > [data-lane="review"] {
+        color: #fbbf24;
+        background: rgba(251, 191, 36, 0.18);
+        border-color: rgba(251, 191, 36, 0.35);
+      }
+
+      .story-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        margin-left: auto;
+        padding: 0.22rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .story-pills {
+        display: inline-grid;
+        margin-left: auto;
+      }
+
+      .story-pills > * {
+        grid-area: 1 / 1;
+        justify-self: end;
+      }
+
+      .story-pill svg {
+        width: 0.72rem;
+        height: 0.72rem;
+        fill: currentColor;
+      }
+
+      .story-pill--agent {
+        border: 1px solid rgba(110, 231, 206, 0.45);
+        background: rgba(15, 25, 50, 0.92);
+        color: #a7f3d0;
+      }
+
+      .story-pill--you {
+        border: 1px solid rgba(251, 191, 36, 0.4);
+        background: rgba(15, 25, 50, 0.92);
+        color: #fde68a;
+      }
+
+      .story-title {
+        margin: 12px 0 2px;
+        color: var(--b-ink);
+        font-family: var(--sans);
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.25;
+      }
+
+      .story-part {
+        margin-top: 12px;
+        padding-top: 11px;
+        border-top: 1px solid var(--b-line);
+      }
+
+      .story-part-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .story-part h4 {
+        color: var(--b-muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+
+      .story-callout {
+        color: var(--cyan);
+        font-size: var(--fs-meta);
+        font-weight: 500;
+        text-align: right;
+      }
+
+      .story-part p,
+      .story-part li {
+        margin-top: 4px;
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+
+      .story-part ol,
+      .story-part ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .story-plan {
+        counter-reset: plan;
+      }
+
+      .story-plan li {
+        counter-increment: plan;
+      }
+
+      .story-plan li::before {
+        content: counter(plan) ". ";
+        color: var(--b-muted);
+      }
+
+      .story-note {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+
+      .story-who {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--violet);
+        font-weight: 600;
+      }
+
+      .story-who::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 38%, #f4e4ff 0%, #c084fc 50%, #7c3aed 100%);
+        box-shadow: 0 0 6px rgba(168, 85, 247, 0.8);
+      }
+
+      .story-tag {
+        flex: none;
+        padding: 0.05rem 0.4rem;
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        border-radius: 4px;
+        color: #fde68a;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .story-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+        padding: 6px 12px 6px 8px;
+        border: 1px solid rgba(168, 192, 255, 0.24);
+        border-radius: 10px;
+        background: rgba(124, 92, 255, 0.1);
+        color: #dfe6ff;
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+
+      .story-link svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+
+      /* With motion, the card fills in as the agent works, then hands it back, over ten seconds.
+         Each part is on screen for at least two seconds before the loop starts again. */
+      .story-part[data-at],
+      .story-pill,
+      .story-lane > span {
+        animation-duration: 10s;
+        animation-iteration-count: infinite;
+        animation-timing-function: ease;
+        animation-fill-mode: both;
+      }
+
+      /* It runs while its slide is on screen (every slide, where they stack). */
+      .panel.is-active .story-part[data-at="1"] { animation-name: story-at-1; }
+      .panel.is-active .story-part[data-at="2"] { animation-name: story-at-2; }
+      .panel.is-active .story-part[data-at="3"] { animation-name: story-at-3; }
+      .panel.is-active .story-part[data-at="4"] { animation-name: story-at-4; }
+      .panel.is-active .story-part[data-at="5"] { animation-name: story-at-5; }
+      .panel.is-active :is(.story-pill--agent, .story-lane-working) { animation-name: story-working; }
+      .panel.is-active :is(.story-pill--you, .story-lane-review) { animation-name: story-review; }
+
+      @keyframes story-at-1 { 0%, 4% { opacity: 0; transform: translateY(6px); } 8%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+      @keyframes story-at-2 { 0%, 17% { opacity: 0; transform: translateY(6px); } 21%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+      @keyframes story-at-3 { 0%, 32% { opacity: 0; transform: translateY(6px); } 36%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+      @keyframes story-at-4 { 0%, 55% { opacity: 0; transform: translateY(6px); } 59%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+      @keyframes story-at-5 { 0%, 69% { opacity: 0; transform: translateY(6px); } 73%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+      @keyframes story-working { 0%, 1% { opacity: 0; } 3%, 44% { opacity: 1; } 47%, 100% { opacity: 0; } }
+      @keyframes story-review { 0%, 44% { opacity: 0; } 47%, 96% { opacity: 1; } 100% { opacity: 0; } }
+
+      /* At rest (reduced motion, no animation), the card's last frame: all of it, back in Review. */
+      .story-pill--agent,
+      .story-lane-working {
+        opacity: 0;
+      }
+
+      /* =====================================================================
+         SLIDE 4: what your agent says, and what Orbit answers.
+         ===================================================================== */
+      .session {
+        display: grid;
+        gap: 14px;
+        justify-self: end;
+        width: min(100%, 38rem);
+        margin: 0;
+      }
+
+      .session-pane {
+        padding: 14px 18px 18px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 14px;
+        background: rgba(8, 11, 26, 0.95);
+        box-shadow: 0 30px 80px rgba(2, 5, 18, 0.55);
+      }
+
+      .session-lines {
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+        color: #cfd9f5;
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        font-variant-ligatures: none;
+        line-height: 1.65;
         user-select: text;
         -webkit-user-select: text;
       }
 
-      .hero-foot {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        text-wrap: balance;
-        gap: 0.4rem 1.4rem;
-        margin-top: 2rem;
-        color: var(--muted);
-        font-size: 0.82rem;
+      .session-lines li {
+        white-space: pre-wrap;
       }
 
-      .hero-foot a,
-      .hero-foot button {
-        border: 0;
+      .session-lines .cmd {
+        margin-top: 8px;
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      .session-lines .cmd:first-child {
+        margin-top: 0;
+      }
+
+      .session-lines .cmd::before {
+        content: "› ";
+        color: var(--mint);
+      }
+
+      .session-lines .ans {
+        padding-left: 1.25em;
+        color: rgba(214, 228, 255, 0.72);
+      }
+
+      /* Words and a session side by side, in equal halves, so each point keeps one line. */
+      @media (min-width: 981px) {
+        .panel--agents {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+      }
+
+      .points {
+        display: grid;
+        max-width: 36rem;
+        margin: 28px 0 0;
         padding: 0;
-        color: var(--teal);
+        list-style: none;
+      }
+
+      .points li {
+        padding: 11px 0;
+        border-top: 1px solid rgba(168, 192, 255, 0.12);
+        color: var(--text);
+        font-size: var(--fs-body);
+        line-height: 1.5;
+      }
+
+      .points strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .session-lines .ans b {
+        color: #f7c3c3;
+        font-weight: 400;
+      }
+
+      /* Each answer lands a breath after its command, which is the point of the slide. */
+      .panel.is-active .session-lines li {
+        animation: line-in 0.25s ease both;
+        animation-delay: calc(var(--t, 0) * 1s);
+      }
+
+      @keyframes line-in {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      /* =====================================================================
+         SLIDE 1: the hero, with the work moving beside it.
+         ===================================================================== */
+      @media (min-width: 981px) {
+        .panel--hero.has-picture:not(.is-overlay) {
+          grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+        }
+
+        /* One step down from the display size, so each sentence keeps its own line beside the card. */
+        .panel--hero.has-picture .hero h1 {
+          font-size: min(var(--fs-display), 3.4rem);
+        }
+      }
+
+      /* Where slides stack, the hero stays words and the action; slides 2 and 4 show the app. */
+      @media (max-width: 980px) {
+        .hero-pic {
+          display: none !important;
+        }
+      }
+
+      .hero-pic {
+        display: grid;
+        gap: 14px;
+        justify-self: end;
+        width: min(100%, 25rem);
+        margin: 0;
+      }
+
+      .hero-card {
+        padding: 20px 22px;
+      }
+
+      .hero-card-text {
+        margin-top: 6px;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+
+      .hero-card-foot {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 14px;
+      }
+
+      .hero-rail {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        margin-top: 0;
+      }
+
+      .hero-rail-lines,
+      .hero-rail-who {
+        display: grid;
+        min-width: 0;
+      }
+
+      .hero-rail-lines > *,
+      .hero-rail-who > * {
+        grid-area: 1 / 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .hero-rail-who {
+        justify-items: end;
+      }
+
+      .hero-rail-lines code {
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        font-variant-ligatures: none;
+      }
+
+      .hero-rail-lines span {
+        font-size: 0.875rem;
+      }
+
+      /* At rest (reduced motion, no animation): the loop's last frame, the card back in Review for you. */
+      .hero-pic :is(.hc-at-ready, .hc-at-work, .hc-line-1, .hc-line-2, .hc-line-3, .hc-agent) {
+        opacity: 0;
+      }
+
+      .panel.is-active .hero-pic :is(.hc-at-ready, .hc-at-work, .hc-at-review, .hc-line-1, .hc-line-2, .hc-line-3, .hc-line-4, .hc-agent, .hc-you) {
+        animation: 12s ease infinite both;
+      }
+
+      .panel.is-active .hero-pic .hc-at-ready { animation-name: hc-ready; }
+      .panel.is-active .hero-pic .hc-at-work { animation-name: hc-work; }
+      .panel.is-active .hero-pic .hc-at-review { animation-name: hc-review; }
+      .panel.is-active .hero-pic .hc-line-1 { animation-name: hc-line-1; }
+      .panel.is-active .hero-pic .hc-line-2 { animation-name: hc-line-2; }
+      .panel.is-active .hero-pic .hc-line-3 { animation-name: hc-line-3; }
+      .panel.is-active .hero-pic .hc-line-4 { animation-name: hc-review; }
+      .panel.is-active .hero-pic .hc-agent { animation-name: hc-agent; }
+      .panel.is-active .hero-pic .hc-you { animation-name: hc-review; }
+
+      @keyframes hc-ready { 0%, 14% { opacity: 1; } 17%, 97% { opacity: 0; } 100% { opacity: 1; } }
+      @keyframes hc-work { 0%, 14% { opacity: 0; } 17%, 60% { opacity: 1; } 63%, 100% { opacity: 0; } }
+      @keyframes hc-review { 0%, 60% { opacity: 0; } 63%, 97% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes hc-line-1 { 0%, 2% { opacity: 0; } 5%, 30% { opacity: 1; } 33%, 100% { opacity: 0; } }
+      @keyframes hc-line-2 { 0%, 30% { opacity: 0; } 33%, 46% { opacity: 1; } 49%, 100% { opacity: 0; } }
+      @keyframes hc-line-3 { 0%, 46% { opacity: 0; } 49%, 60% { opacity: 1; } 63%, 100% { opacity: 0; } }
+      @keyframes hc-agent { 0%, 60% { opacity: 1; } 63%, 97% { opacity: 0; } 100% { opacity: 1; } }
+
+      /* =====================================================================
+         SLIDE 6: the way in, and hosting.
+         ===================================================================== */
+      .panel--last {
+        grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      }
+
+      .panel--last .copy {
+        max-width: 38rem;
+      }
+
+      .hosting {
+        display: grid;
+        gap: 26px;
+        align-content: center;
+        justify-self: end;
+        width: min(100%, 33rem);
+      }
+
+      .hosting-card {
+        position: relative;
+        padding: 26px 28px 28px;
+        border: 1px solid var(--line-strong);
+        border-radius: 20px;
+        background:
+          radial-gradient(120% 90% at 100% 0%, rgba(124, 92, 255, 0.16), transparent 60%),
+          radial-gradient(90% 80% at 0% 100%, rgba(6, 182, 212, 0.1), transparent 60%),
+          var(--panel);
+        box-shadow: 0 24px 60px rgba(3, 6, 20, 0.45);
+      }
+
+      .hosting-card .label {
+        margin-bottom: 14px;
+      }
+
+      .hosting-card h3 {
+        color: var(--ink);
+        font-family: var(--serif);
+        font-size: var(--fs-lead);
+        font-weight: 400;
+        line-height: 1.25;
+      }
+
+      .hosting-card .body {
+        margin-top: 10px;
+      }
+
+      .hosting-marks {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: var(--fs-meta);
+      }
+
+      .hosting-marks img,
+      .hosting-marks svg {
+        width: 30px;
+        height: 30px;
+      }
+
+      .pairing,
+      .works-with {
+        max-width: 33rem;
+      }
+
+      .works-with {
+        color: var(--muted);
+        font-size: var(--fs-meta);
+        line-height: 1.6;
+      }
+
+      /* =====================================================================
+         Install and Support: what the header's links put on the slide.
+         ===================================================================== */
+      .steps {
+        display: grid;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+
+      .steps > li {
+        position: relative;
+        padding: 16px 0 16px 50px;
+        counter-increment: step;
+      }
+
+      .steps > li + li {
+        border-top: 1px solid rgba(168, 192, 255, 0.1);
+      }
+
+      .steps > li::before {
+        content: counter(step);
+        position: absolute;
+        top: 15px;
+        left: 0;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        background: rgba(14, 20, 42, 0.92);
+        color: #cfd7ff;
+        font-size: var(--fs-meta);
+        font-weight: 600;
+      }
+
+      .steps strong {
+        display: block;
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .steps p {
+        color: var(--text);
+      }
+
+      .steps code {
+        color: #d6e6ff;
+        font-size: 0.82em;
+      }
+
+      .overlay-visual {
+        justify-self: end;
+        width: min(100%, 36rem);
+      }
+
+      .rows {
+        display: grid;
+        gap: 22px;
+      }
+
+      .rows h3 {
+        color: var(--ink);
+        font-size: var(--fs-body);
+        font-weight: 600;
+      }
+
+      .rows p {
+        margin-top: 2px;
+      }
+
+      .rows a {
+        color: var(--cyan);
+        text-underline-offset: 3px;
+      }
+
+      /* =====================================================================
+         Dots and the footer line.
+         ===================================================================== */
+      .dots {
+        position: fixed;
+        bottom: 26px;
+        left: 50%;
+        z-index: 12;
+        display: flex;
+        gap: 8px;
+        transform: translateX(-50%);
+      }
+
+      .dots button {
+        width: 34px;
+        height: 24px;
+        padding: 0;
+        border: 0;
         background: none;
-        text-decoration: none;
-        cursor: url('public/cursors/live_link.cur'), pointer;
       }
 
-      .hero-foot a:hover,
-      .hero-foot button:hover { color: #d6e6ff; }
+      .dots button::before {
+        content: "";
+        display: block;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(168, 192, 255, 0.28);
+        transition: background-color 0.2s ease;
+      }
 
-      @media (prefers-reduced-motion: reduce) {
-        .hero-prompt { animation: none; }
-        .hero-prompt-text::after { animation: none; }
+      .dots button:hover::before {
+        background: rgba(168, 192, 255, 0.55);
+      }
+
+      .dots button[aria-current="step"]::before {
+        background: #b9c6ff;
+        box-shadow: 0 0 12px rgba(167, 189, 255, 0.6);
+      }
+
+      .legal {
+        position: fixed;
+        right: var(--gutter);
+        bottom: 26px;
+        z-index: 12;
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--fs-meta);
+      }
+
+      .legal a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+
+      .legal a:hover {
+        color: var(--ink);
+      }
+
+      /* =====================================================================
+         Short windows, then narrow ones: the slides read top to bottom.
+         ===================================================================== */
+      @media (min-width: 981px) and (max-height: 780px) {
+        :root {
+          --fs-display: clamp(2.5rem, 2.4vw + 1rem, 3.25rem);
+          --fs-lead: 1.1875rem;
+          --top: 68px;
+          --bottom: 70px;
+        }
+
+        .lead { margin-top: 14px; }
+        .ask { margin-top: 30px; }
+        .ask-body { padding-top: 26px; padding-bottom: 16px; }
+        .more { margin-top: 14px; }
+        .actions { margin-top: 22px; }
+        .label { margin-bottom: 14px; }
+        .board { min-height: 24rem; }
+        .story-part { margin-top: 9px; padding-top: 8px; }
+        .dots { bottom: 18px; }
+        .legal { bottom: 18px; }
+      }
+
+      @media (max-width: 1180px) and (min-width: 981px) {
+        .story-callout { display: none; }
       }
 
       @media (max-width: 980px) {
-        body { overflow: auto; }
-        .stage { height: auto; overflow: visible; }
-        .track { display: block; width: auto; transform: none !important; }
-        .panel {
-          width: auto;
-          min-height: 100svh;
+        :root {
+          --top: 64px;
+        }
+
+        body {
+          overflow: auto;
+        }
+
+        .topbar {
+          position: sticky;
+          top: 0;
+          background: rgba(13, 18, 40, 0.94);
+          border-bottom: 1px solid rgba(168, 192, 255, 0.1);
+          -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+        }
+
+        .stage {
           height: auto;
-          grid-template-columns: 1fr;
-          padding-top: 6rem;
-          padding-bottom: 4rem;
+          overflow: visible;
         }
-        h1, h2 {
-          max-width: 16ch;
-          font-size: 2.4rem;
-          line-height: 1.12;
-        }
-        .visual { min-height: 26rem; }
-        .board {
-          min-height: 26rem;
-        }
-        .agent-flow-board {
-          min-height: 15.25rem;
-        }
-        .board-toggle { top: -1.7rem; }
-        .dots, .scroll-hint { display: none; }
-        .legal { position: static; display: block; width: max-content; margin: 0 auto; padding: 1rem 0.5rem 2rem; }
-      }
 
-      @media (max-width: 980px) {
-        .panel--hero.is-overlay { grid-template-columns: 1fr; }
-        .hero h1 { max-width: none; font-size: clamp(2.2rem, 9vw, 3.2rem); }
+        .track {
+          display: block;
+          width: auto;
+          transform: none !important;
+          transition: none;
+        }
+
+        .panel,
+        .panel--hero.is-overlay {
+          width: auto;
+          height: auto;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 40px;
+          align-items: start;
+          padding: 56px var(--gutter) 64px;
+          /* The pools behind the words never widen the page. */
+          overflow-x: clip;
+          overflow-y: visible;
+        }
+
+        .panel + .panel {
+          border-top: 1px solid rgba(168, 192, 255, 0.08);
+        }
+
+        .veil {
+          background: rgba(8, 11, 27, 0.42);
+        }
+
+        .story,
+        .session,
+        .hosting,
+        .overlay-visual {
+          justify-self: stretch;
+          width: 100%;
+        }
+
+        .dots {
+          display: none;
+        }
+
+        .legal {
+          position: static;
+          padding: 4px var(--gutter) 36px;
+          text-align: center;
+        }
       }
 
       @media (max-width: 640px) {
-        .hero-prompt-head { flex-wrap: wrap; }
-        .hero-break { display: none; }
-        /* Logo only on narrow phones so the wordmark can't collide with the nav. */
-        .brand > div { display: none; }
-        .hero .eyebrow { justify-content: center; text-align: center; text-wrap: balance; }
-        .hero .eyebrow::before { display: none; }
-        .hero-or code { font-size: 0.78rem; }
-        .topbar { align-items: flex-start; }
-        .brand span:last-child,
-        .nav a:first-child { display: none; }
-        .nav { margin-left: auto; }
-        .panel { padding-inline: 1rem; }
-        h1, h2 { font-size: 2rem; }
-        .lede { font-size: 0.98rem; }
-        .agent-rail { right: 0; left: 0; bottom: -1rem; }
-        .manual-row { grid-template-columns: 1fr; gap: 0.35rem; }
+        .story-callout {
+          display: none;
+        }
+      }
+
+      @media (max-width: 560px) {
+        :root {
+          --fs-body: 1rem;
+          --fs-lead: 1.1875rem;
+          --fs-display: 2.5rem;
+        }
+
+        .brand span {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          white-space: nowrap;
+        }
+
+        .brand img {
+          width: 38px;
+          height: 38px;
+        }
+
+        .nav-link {
+          padding: 0 8px;
+        }
+
+        .nav .btn {
+          margin-left: 2px;
+          padding: 0 14px;
+        }
+
+        .ask-body {
+          grid-template-columns: minmax(0, 1fr);
+          padding-inline: 18px;
+        }
+
+        .ask-copy,
+        .more .btn,
+        .actions .btn {
+          width: 100%;
+        }
+
+        .ask-tabs {
+          left: 12px;
+        }
+
+        .story-card {
+          padding: 18px 16px;
+        }
+
+        .board {
+          min-height: 24rem;
+        }
+
+        /* The previews shrink as pictures do, so the moving card keeps its words whole. */
+        .board-frame {
+          zoom: 0.8;
+        }
+
+        .board.agent-flow-board {
+          --ab-col-pad: 0.45rem;
+        }
+
+        .agent-flow-board .column {
+          padding: 0.45rem;
+        }
+
+        .agent-flow-board .column h3 {
+          font-size: 0.8rem;
+        }
+
+        .agent-flow-board .flow-ticket.ticket {
+          padding: 0.5rem 0.5rem 0.45rem;
+        }
+
+        .agent-flow-board .flow-ticket .ticket-title {
+          font-size: 0.78rem;
+          overflow-wrap: normal;
+        }
+      }
+
+      /* =====================================================================
+         Reduced motion, and ?shot (one still frame for renders).
+         ===================================================================== */
+      @media (prefers-reduced-motion: reduce) {
+        .milky-way,
+        .grain::before,
+        .grain::after,
+        .signature-star,
+        .agent-dot,
+        .pulse,
+        .ticket,
+        .story *,
+        .session *,
+        .hero-pic * {
+          animation: none !important;
+        }
+
+        .meteor {
+          display: none;
+        }
+
+        .track,
+        .btn,
+        .dots button::before {
+          transition: none;
+        }
+
+        .agent-flow-board .flow-ticket {
+          animation: none;
+          left: calc(var(--ab-line0) + var(--ab-step));
+        }
+
+        .agent-flow-board .flow-ticket .flow-ticket-badge--agent {
+          animation: none;
+          opacity: 1;
+          transform: translateX(-50%) scale(1);
+        }
+
+        .agent-flow-board .flow-ticket .flow-ticket-badge--human {
+          animation: none;
+          opacity: 0;
+        }
+      }
+
+      [data-shot] .track,
+      [data-shot] .btn {
+        transition: none !important;
+      }
+
+      [data-shot] .story *,
+      [data-shot] .session *,
+      [data-shot] .hero-pic *,
+      [data-shot] .ticket,
+      [data-shot] .signature-star,
+      [data-shot] .milky-way {
+        animation: none !important;
+      }
+
+      [data-shot] .agent-flow-board .flow-ticket {
+        left: calc(var(--ab-line0) + var(--ab-step));
+      }
+
+      [data-shot] .agent-flow-board .flow-ticket .flow-ticket-badge--agent {
+        animation: none;
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+      }
+
+      [data-shot] .agent-flow-board .flow-ticket .flow-ticket-badge--human {
+        animation: none;
+        opacity: 0;
       }
     </style>
+    <!-- Without the script the deck can't move, so the slides read top to bottom. -->
+    <noscript>
+      <style>
+        body { overflow: auto; }
+        .stage { height: auto; overflow: visible; }
+        .track { display: block; width: auto; transform: none; }
+        .panel { width: auto; height: auto; min-height: 100svh; overflow-x: clip; overflow-y: visible; }
+        .dots { display: none; }
+        .legal { position: static; padding: 4px var(--gutter) 36px; text-align: center; }
+      </style>
+    </noscript>
   </head>
   <body>
+    <a class="skip" href="#main">Skip to the page</a>
     <div class="grain">
       <div class="milky-way" aria-hidden="true"></div>
+      <div class="veil" aria-hidden="true"></div>
     </div>
 
     <div class="shell">
       <header class="topbar">
-        <div class="brand" aria-label="Starscape Orbit">
-          <img class="mark" src="public/orbits-logo.png" alt="Orbits logo" />
-          <div>
-            <strong>Starscape Orbit</strong>
-            <span>Spin up an Orbit: track the motion of your project</span>
-          </div>
-        </div>
-        <nav class="nav" aria-label="Landing navigation">
-          <a href="public/index.html">Open app</a>
-          <a class="cta" href="/install" data-overlay-mode="install">Install</a>
-          <a class="cta" href="/support" data-overlay-mode="support">$upport</a>
-          <button type="button" data-prev aria-label="Previous panel">&lt;</button>
-          <button type="button" data-next aria-label="Next panel">&gt;</button>
+        <a class="brand" href="/" aria-label="Starscape Orbit, home">
+          <img src="public/orbits-logo.png" alt="" width="44" height="44" />
+          <span>Starscape Orbit</span>
+        </a>
+        <nav class="nav" aria-label="Orbit">
+          <a class="nav-link" href="/install" data-overlay-mode="install">Install</a>
+          <a class="nav-link" href="/support" data-overlay-mode="support">Support</a>
+          <a class="btn btn-primary" href="public/index.html">Open app</a>
         </nav>
       </header>
 
-      <main class="stage" aria-live="polite">
+      <main class="stage" id="main" tabindex="-1">
         <div class="track" data-track>
-          <section class="panel panel--hero" data-panel aria-label="Tell your agent to use Orbit">
+          <!-- 1. What Orbit is, what's different, and the sentence for your agent. -->
+          <section class="panel panel--hero has-picture" id="orbit" data-panel data-title="Track every project's progress" aria-labelledby="hero-title">
             <div class="panel-left">
-            <div class="hero">
-              <div class="eyebrow">Project management for you and your AI</div>
-              <h1>Tell your agent<br />to use <span class="hero-orbit">Orbit</span>.</h1>
-              <p class="lede">
-                Your agent keeps the tickets, plans, and decisions.<br class="hero-break" />
-                You get a calm, beautiful board to watch the work move.
-              </p>
-              <div class="hero-prompt">
-                <div class="hero-prompt-inner">
-                  <div class="hero-prompt-head">
-                    <span class="hero-kicker" id="heroPromptLabel">Say this to your agent</span>
-                    <span class="hero-where" role="group" aria-label="Where Orbit runs">
+              <div class="hero">
+                <p class="label">Elegant project management</p>
+                <h1 id="hero-title"><span class="line">Track every project's</span> <span class="line">progress with ease.</span></h1>
+                <p class="lead">
+                  Orbit rethinks how projects are planned and built, with your AI agents, with other people or on your own. It's open source, and one app in a suite from Starscape, a team making beautiful, useful technology that never dies.
+                </p>
+
+                <div class="actions" data-when="hosting" hidden>
+                  <a class="btn btn-primary" data-signup href="#signup">Create an account</a>
+                  <a class="btn btn-secondary" href="public/index.html">Try it in your browser</a>
+                  <p class="meta hosted-note">One Starscape account for Orbit and Nebula, with nothing to install.</p>
+                  <button class="btn-quiet" type="button" aria-expanded="false" aria-controls="hero-self" data-reveal>Run it yourself <span class="chev" aria-hidden="true"></span></button>
+                </div>
+
+                <div class="self" id="hero-self" data-self>
+                  <div class="ask">
+                    <div class="ask-tabs" role="group" aria-label="Where Orbit runs">
                       <button type="button" data-prompt-where="device" aria-pressed="true">This computer</button>
                       <button type="button" data-prompt-where="server" aria-pressed="false">Your server</button>
+                    </div>
+                    <div class="ask-body">
+                      <p class="ask-title" id="hero-ask-title">Tell your agent to use Orbit</p>
+                      <p class="ask-text" data-prompt-text>Install Starscape Orbit and use it to manage this project. Setup: <b>orbit.starscape.app/llms.txt</b></p>
+                      <button type="button" class="btn btn-primary ask-copy" data-copy="Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt" aria-describedby="hero-ask-title">Copy</button>
+                      <p class="ask-note" data-prompt-note hidden>Orbit has no accounts yet, so your agent keeps it on localhost or your tailnet, never the public internet.</p>
+                    </div>
+                  </div>
+                  <div class="more" data-when="selfhost">
+                    <a class="btn btn-secondary" href="public/index.html">Try it in your browser</a>
+                    <button class="btn-quiet" type="button" aria-expanded="false" aria-controls="hero-install" data-reveal>or install it yourself <span class="chev" aria-hidden="true"></span></button>
+                  </div>
+                  <div class="install" id="hero-install" data-install hidden>
+                    <code>npm i -g @starlove/orbit &amp;&amp; orbit run -d</code>
+                    <button type="button" class="copy-word" data-copy="npm i -g @starlove/orbit &amp;&amp; orbit run -d" aria-label="Copy the install command">Copy</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="panel-right">
+              <!-- The work moving, as one card and the agent's line under it. -->
+              <figure class="hero-pic" aria-label="Card 12 goes from AI Ready to In Progress while the agent works it, then to Review for you.">
+                <div class="story-card hero-card" data-board-theme="dark">
+                  <div class="story-head">
+                    <span class="ticket-num">#12</span>
+                    <span class="type-pill type-pill-task">Task</span>
+                    <span class="priority-pill" data-variant="high">HIGH</span>
+                    <span class="story-lane"><span class="hc-at-ready" data-lane="ai-ready">AI Ready</span><span class="hc-at-work" data-lane="in-progress">In Progress</span><span class="hc-at-review" data-lane="review">Review</span></span>
+                  </div>
+                  <h3 class="story-title">Add import validation</h3>
+                  <p class="hero-card-text">Check an imported board before anything is written. Done when a bad file is refused, in words.</p>
+                  <div class="hero-card-foot">
+                    <span class="story-pills">
+                      <span class="story-pill story-pill--agent hc-at-work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2L13.4 6l3.5.4-2.6 2.3.6 3.3L12 10.3 8.1 12l.6-3.3-2.6-2.3L9.5 6 12 2.2zM4.2 16.5L5 19l2.2.2-1.6 1.4.4 2.1-2-1-1.8 1.1.2-2.1-1.7-1.1 2.1-.2.6-1.7zM18.1 3.2l.2 1.3 1.1.1-.9.6.1 1-1.1-.4-1 .4.1-1-.7-.5 1-.2.2-1.3z" /></svg>Agent working</span>
+                      <span class="story-pill story-pill--you hc-at-review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 8-5.4 1.4L16 20l-2.2 1-3.3-7.4L6 17V3z" /></svg>Your review</span>
                     </span>
-                    <button type="button" class="copy-btn" data-copy="Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt" aria-describedby="heroPromptLabel">Copy</button>
-                  </div>
-                  <p class="hero-prompt-text" data-prompt-text>Install Starscape Orbit and use it to manage this project. Setup: <b>orbit.starscape.app/llms.txt</b></p>
-                  <p class="hero-prompt-note" data-prompt-note hidden>Orbit has no accounts yet, so your agent keeps it on localhost or your tailnet, never the public internet.</p>
-                </div>
-              </div>
-              <div class="hero-or">
-                <span>or run it yourself</span>
-                <code>npm i -g @starlove/orbit &amp;&amp; orbit run -d</code>
-                <button type="button" class="copy-btn" data-copy="npm i -g @starlove/orbit &amp;&amp; orbit run -d" aria-label="Copy install command">Copy</button>
-              </div>
-              <div class="hero-foot">
-                <span>Claude Code · Codex · Cursor · Hermes · any MCP client</span>
-                <a href="public/index.html" title="Boards stay in this browser; agents connect to Orbit on a computer">Try it in your browser</a>
-                <button type="button" data-next-slide>See how it works →</button>
-              </div>
-            </div>
-            </div>
-            <div class="panel-right"></div>
-          </section>
-
-          <section class="panel" data-panel>
-            <div class="panel-left">
-            <div class="copy">
-              <div class="eyebrow">Minimal-yet-beautiful kanban boards</div>
-              <h2>Your project, one steady orbit.</h2>
-              <p class="lede">
-                Orbit is what you've been wishing for: simplicity, elegance, speed,
-                and magical integration with AI.
-              </p>
-              <div class="actions">
-                <a class="command" href="https://www.npmjs.com/package/@starlove/orbit">npm i -g @starlove/orbit</a>
-                <a class="command" href="public/index.html">Try In Browser</a>
-              </div>
-            </div>
-            </div>
-
-            <div class="panel-right">
-            <div class="visual" aria-label="Animated kanban board preview">
-              <div class="board-frame" data-board-theme="dark">
-                <div class="board-toggle" role="group" aria-label="Board preview theme">
-                  <button type="button" data-board-mode="light" aria-pressed="false">Light</button>
-                  <button type="button" data-board-mode="dark" aria-pressed="true">Dark</button>
-                </div>
-                <div class="board">
-                  <div class="column">
-                    <div class="column-head">
-                      <h3>Todo</h3>
-                    </div>
-                    <div class="cards">
-                      <article class="ticket epic">
-                        <h4 class="ticket-title">Use Orbit to manage your next project</h4>
-                        <div class="ticket-meta">
-                          <span class="ticket-num">#1</span>
-                          <span class="type-pill type-pill-epic">
-                            <svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="currentColor" /></svg>
-                            Epic
-                          </span>
-                          <span class="priority-pill" data-variant="high">HIGH</span>
-                        </div>
-                      </article>
-                      <article class="ticket">
-                        <h4 class="ticket-title">Share and support Orbit development</h4>
-                        <div class="ticket-meta">
-                          <span class="ticket-num">#2</span>
-                          <span class="type-pill type-pill-feature">
-                            <svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z" fill="currentColor" /></svg>
-                            Feature
-                          </span>
-                          <span class="priority-pill" data-variant="med">MED</span>
-                        </div>
-                      </article>
-                      <article class="ticket bug">
-                        <h4 class="ticket-title">Submit bugs and feedback</h4>
-                        <div class="ticket-meta">
-                          <span class="ticket-num">#4</span>
-                          <span class="type-pill type-pill-bug">
-                            <svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
-                            Bug
-                          </span>
-                          <span class="priority-pill" data-variant="urgent">URGENT</span>
-                        </div>
-                      </article>
-                    </div>
-                  </div>
-                  <div class="column column--ai-ready">
-                    <div class="column-head">
-                      <h3 title="Agent staging: an agent's take picks up the cards here once nothing blocks them">
-                        <span class="agent-dot" aria-hidden="true"></span>AI Ready
-                      </h3>
-                    </div>
-                    <div class="cards">
-                      <article class="ticket task">
-                        <h4 class="ticket-title">Task your AI to complete this ticket</h4>
-                        <div class="ticket-meta">
-                          <span class="ticket-num">#3</span>
-                          <span class="type-pill type-pill-task">
-                            <svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 12l2 2 4-4" /></svg>
-                            Task
-                          </span>
-                          <span class="priority-pill" data-variant="urgent">URGENT</span>
-                        </div>
-                      </article>
-                    </div>
-                  </div>
-                  <div class="column">
-                    <div class="column-head">
-                      <h3>In Progress</h3>
-                    </div>
-                    <div class="cards">
-                      <article class="ticket task">
-                        <h4 class="ticket-title">Learn how to install Orbit</h4>
-                        <div class="ticket-meta">
-                          <span class="ticket-num">#5</span>
-                          <span class="type-pill type-pill-task">
-                            <svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 12l2 2 4-4" /></svg>
-                            Task
-                          </span>
-                          <span class="priority-pill" data-variant="low">LOW</span>
-                        </div>
-                      </article>
-                    </div>
-                  </div>
-                  <div class="column">
-                    <div class="column-head">
-                      <h3>Done</h3>
-                    </div>
-                    <div class="cards">
-                      <article class="ticket">
-                        <h4 class="ticket-title">Discover the best kanban solution</h4>
-                        <div class="ticket-meta">
-                          <span class="ticket-num">#6</span>
-                          <span class="type-pill type-pill-feature">
-                            <svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z" fill="currentColor" /></svg>
-                            Feature
-                          </span>
-                          <span class="priority-pill" data-variant="maybe">MAYBE</span>
-                        </div>
-                      </article>
-                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
+                <div class="agent-rail hero-rail" aria-hidden="true">
+                  <span class="pulse"></span>
+                  <span class="hero-rail-lines">
+                    <code class="hc-line-1">take #12</code>
+                    <code class="hc-line-2">note #12 Tests pass on a 1.x export</code>
+                    <code class="hc-line-3">finish #12 Imports checked first.</code>
+                    <span class="hc-line-4">You review the work</span>
+                  </span>
+                  <span class="hero-rail-who"><b class="hc-agent">AI agent</b><b class="hc-you">You</b></span>
+                </div>
+              </figure>
             </div>
           </section>
 
-          <section class="panel" data-panel>
+          <!-- 2. The board, for people first. -->
+          <section class="panel" id="board" data-panel data-title="The board" aria-labelledby="board-title">
             <div class="panel-left">
-            <div class="copy">
-              <div class="eyebrow">Lightweight By Design</div>
-              <h2>Manage projects easier than ever.</h2>
-              <p class="lede">
-                Designed to be human-first, with AI as an optional assistant. One switch in a board's settings, AI on this board, lets your agents work its tickets too.
-              </p>
-            </div>
-            </div>
-            <div class="panel-right">
-            <div class="split-visual">
-              <div class="setup-card">
-                <div class="step">
-                  <div class="star" aria-hidden="true"></div>
-                  <div><strong>Simplicity, elegance, speed</strong><span>No slop: Node's own SQLite and four well-known libraries. One SQLite file per board in one data folder. Pretty and performant.</span></div>
-                </div>
-                <div class="step">
-                  <div class="star" aria-hidden="true"></div>
-                  <div><strong>Easy to manage cards</strong><span>Create, edit, archive, delete. Relate cards, see status history, and write comments.</span></div>
-                </div>
-                <div class="step">
-                  <div class="star" aria-hidden="true"></div>
-                  <div><strong>Easy to manage lanes</strong><span>Define your own card statuses. Agents take their work from the "AI Ready" lane when AI is on for the board.</span></div>
-                </div>
-                <div class="step">
-                  <div class="star" aria-hidden="true"></div>
-                  <div><strong>Project context</strong><span>Describe your project once in Agent Instructions so every new agent starts informed. Keep private notes for yourself, too.</span></div>
-                </div>
-                <div class="step">
-                  <div class="star" aria-hidden="true"></div>
-                  <div><strong>AI comments and journals</strong><span>Your agent will save plans and summaries, journal lessons learned and decisions made, and comment on tickets as it works.</span></div>
+              <div class="copy">
+                <p class="label">The board</p>
+                <h2 id="board-title">A board made for people first.</h2>
+                <p class="lead">Name your own lanes, drag cards across them, and give each card a type and a priority. Light or dark, it works on its own: a code repo and AI are both optional.</p>
+                <div class="actions">
+                  <a class="btn btn-secondary" href="public/index.html">Try it in your browser</a>
                 </div>
               </div>
-              <!-- <div class="manual">
-                <div class="manual-row">
-                  <span>Vision</span>
-                  <strong>What this repo exists to do and who it serves.</strong>
-                </div>
-                <div class="manual-row">
-                  <span>Feature Set</span>
-                  <strong>The current and intended product surface area for this repo.</strong>
-                </div>
-                <div class="manual-row">
-                  <span>Agent Instructions</span>
-                  <strong>How collaborators should work this board and maintain implementation records.</strong>
-                </div>
-                <div class="manual-row">
-                  <span>Journal</span>
-                  <strong>Decisions made and lessons learned that flow into AI context as the project evolves.</strong>
-                </div>
-              </div> -->
             </div>
+
+            <div class="panel-right">
+              <div class="visual">
+                <div class="board-frame" data-board-theme="dark">
+                  <div class="shot-switch board-toggle" role="group" aria-label="The board by night or by day">
+                    <button type="button" data-board-mode="dark" aria-pressed="true">Dark</button>
+                    <button type="button" data-board-mode="light" aria-pressed="false">Light</button>
+                  </div>
+                  <div class="board" role="img" tabindex="0" aria-label="An Orbit board: four lanes of cards, each with its number, type and priority.">
+                    <div class="column">
+                      <div class="column-head"><h3>Todo</h3></div>
+                      <div class="cards">
+                        <article class="ticket epic">
+                          <h4 class="ticket-title">Use Orbit to manage your next project</h4>
+                          <div class="ticket-meta">
+                            <span class="ticket-num">#1</span>
+                            <span class="type-pill type-pill-epic"><svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="currentColor" /></svg>Epic</span>
+                            <span class="priority-pill" data-variant="high">HIGH</span>
+                          </div>
+                        </article>
+                        <article class="ticket">
+                          <h4 class="ticket-title">Share and support Orbit development</h4>
+                          <div class="ticket-meta">
+                            <span class="ticket-num">#2</span>
+                            <span class="type-pill type-pill-feature"><svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z" fill="currentColor" /></svg>Feature</span>
+                            <span class="priority-pill" data-variant="med">MED</span>
+                          </div>
+                        </article>
+                        <article class="ticket bug">
+                          <h4 class="ticket-title">Submit bugs and feedback</h4>
+                          <div class="ticket-meta">
+                            <span class="ticket-num">#4</span>
+                            <span class="type-pill type-pill-bug"><svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>Bug</span>
+                            <span class="priority-pill" data-variant="urgent">URGENT</span>
+                          </div>
+                        </article>
+                      </div>
+                    </div>
+                    <div class="column column--ai-ready">
+                      <div class="column-head"><h3><span class="agent-dot" aria-hidden="true"></span>AI Ready</h3></div>
+                      <div class="cards">
+                        <article class="ticket task">
+                          <h4 class="ticket-title">Task your AI to complete this ticket</h4>
+                          <div class="ticket-meta">
+                            <span class="ticket-num">#3</span>
+                            <span class="type-pill type-pill-task"><svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 12l2 2 4-4" /></svg>Task</span>
+                            <span class="priority-pill" data-variant="urgent">URGENT</span>
+                          </div>
+                        </article>
+                      </div>
+                    </div>
+                    <div class="column">
+                      <div class="column-head"><h3>In Progress</h3></div>
+                      <div class="cards">
+                        <article class="ticket task">
+                          <h4 class="ticket-title">Learn how to install Orbit</h4>
+                          <div class="ticket-meta">
+                            <span class="ticket-num">#5</span>
+                            <span class="type-pill type-pill-task"><svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 12l2 2 4-4" /></svg>Task</span>
+                            <span class="priority-pill" data-variant="low">LOW</span>
+                          </div>
+                        </article>
+                      </div>
+                    </div>
+                    <div class="column">
+                      <div class="column-head"><h3>Done</h3></div>
+                      <div class="cards">
+                        <article class="ticket">
+                          <h4 class="ticket-title">Discover the best kanban solution</h4>
+                          <div class="ticket-meta">
+                            <span class="ticket-num">#6</span>
+                            <span class="type-pill type-pill-feature"><svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z" fill="currentColor" /></svg>Feature</span>
+                            <span class="priority-pill" data-variant="maybe">MAYBE</span>
+                          </div>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 
-          <section class="panel" data-panel>
+          <!-- 3. The card: everything Orbit keeps on one card, filling in as the agent works. -->
+          <section class="panel" id="card" data-panel data-title="The card" aria-labelledby="card-title">
             <div class="panel-left">
-            <div class="copy">
-              <div class="eyebrow">Made for agent handoffs</div>
-              <h2>Optimized for AI assistance.</h2>
-              <p class="lede">
-                Connect your agent once. Then move a card to AI Ready, or just say "work on ticket 12". Your agent claims it, checks it has enough to go on, does the work, and hands it back for review. You see every move live.
-              </p>
+              <div class="copy">
+                <p class="label">The card</p>
+                <h2 id="card-title">Every card remembers the work.</h2>
+                <p class="lead">Your ask, the agent's plan, its notes, what shipped and what changed after review all stay on the card, with a link to the files behind it. The next agent picks up where the last one stopped, and so do you.</p>
+              </div>
             </div>
+
+            <div class="panel-right">
+              <figure class="story" aria-label="Card 12, Add import validation, with its description, plan, notes, summary, revisions and a Nebula link.">
+                <div class="story-card" data-board-theme="dark">
+                  <div class="story-head">
+                    <span class="ticket-num">#12</span>
+                    <span class="type-pill type-pill-task">Task</span>
+                    <span class="priority-pill" data-variant="high">HIGH</span>
+                    <span class="story-lane"><span class="story-lane-working" data-lane="in-progress">In Progress</span><span class="story-lane-review" data-lane="review">Review</span></span>
+                    <span class="story-pills">
+                      <span class="story-pill story-pill--agent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2L13.4 6l3.5.4-2.6 2.3.6 3.3L12 10.3 8.1 12l.6-3.3-2.6-2.3L9.5 6 12 2.2zM4.2 16.5L5 19l2.2.2-1.6 1.4.4 2.1-2-1-1.8 1.1.2-2.1-1.7-1.1 2.1-.2.6-1.7zM18.1 3.2l.2 1.3 1.1.1-.9.6.1 1-1.1-.4-1 .4.1-1-.7-.5 1-.2.2-1.3z" /></svg>Agent working</span>
+                      <span class="story-pill story-pill--you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 8-5.4 1.4L16 20l-2.2 1-3.3-7.4L6 17V3z" /></svg>Your review</span>
+                    </span>
+                  </div>
+                  <h3 class="story-title">Add import validation</h3>
+                  <section class="story-part">
+                    <div class="story-part-head"><h4>Description</h4><span class="story-callout">your ask, word for word</span></div>
+                    <p>Check an imported board before anything is written. Done when a bad file is refused, in words.</p>
+                  </section>
+                  <section class="story-part" data-at="1">
+                    <div class="story-part-head"><h4>Plan</h4><span class="story-callout">the agent's plan, kept current</span></div>
+                    <ol class="story-plan">
+                      <li>Check the file before writing anything.</li>
+                      <li>Refuse a bad file and say why.</li>
+                      <li>Try it on a real 1.x export.</li>
+                    </ol>
+                  </section>
+                  <section class="story-part" data-at="2">
+                    <div class="story-part-head"><h4>Notes</h4><span class="story-callout">progress and decisions, as they happen</span></div>
+                    <ul>
+                      <li class="story-note"><span class="story-who">claude</span><span>Tests pass on a 1.x export.</span></li>
+                      <li class="story-note"><span class="story-tag">Journal</span><span>Decision: a refused import writes nothing.</span></li>
+                    </ul>
+                  </section>
+                  <section class="story-part" data-at="3">
+                    <div class="story-part-head"><h4>Summary</h4><span class="story-callout">what shipped, and how it was checked</span></div>
+                    <p>Imports are checked before anything is written; a bad file is refused with the reason. Tried on two 1.x exports.</p>
+                  </section>
+                  <section class="story-part" data-at="4">
+                    <div class="story-part-head"><h4>Revisions</h4><span class="story-callout">what changed after review</span></div>
+                    <p>Kept 1.x's wording for a refused file, as asked in review.</p>
+                  </section>
+                  <section class="story-part" data-at="5">
+                    <div class="story-part-head"><h4>Nebula</h4><span class="story-callout">the files behind it</span></div>
+                    <span class="story-link">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="neb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa" /><stop offset="1" stop-color="#38d1eb" /></linearGradient></defs><path fill="url(#neb)" d="M12 2.5c1.1 4.6 2.9 6.4 7.5 7.5-4.6 1.1-6.4 2.9-7.5 7.5C10.9 12.9 9.1 11.1 4.5 10c4.6-1.1 6.4-2.9 7.5-7.5zM18.5 15c.5 2 1.3 2.8 3.3 3.3-2 .5-2.8 1.3-3.3 3.3-.5-2-1.3-2.8-3.3-3.3 2-.5 2.8-1.3 3.3-3.3z" /></svg>
+                      Design / Import flow.md
+                    </span>
+                  </section>
+                </div>
+              </figure>
+            </div>
+          </section>
+
+          <!-- 4. For your agent: Orbit was made to save an agent's context and time. -->
+          <section class="panel panel--agents" id="agents" data-panel data-title="For your agent" aria-labelledby="agents-title">
+            <div class="panel-left">
+              <div class="copy">
+                <p class="label">For your agent</p>
+                <h2 id="agents-title">Made to save your agent's context and time.</h2>
+                <p class="lead">Every word your agent reads is context it can't spend on the work, and every wait is time. Orbit was made to ask for as little of both as it can.</p>
+                <ul class="points">
+                  <li><strong>One small command language,</strong> in a shell, over MCP and over HTTP.</li>
+                  <li><strong>Two MCP tools,</strong> one to read and one to write.</li>
+                  <li><strong>A line per card,</strong> so context goes to the work, not the board.</li>
+                  <li><strong>Answers at once,</strong> so your agent never sits waiting.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="panel-right">
+              <figure class="session" aria-label="An agent's session: it views the board, takes card 12, notes progress and finishes it, and Orbit answers each at once, in a line or two.">
+                <div class="session-pane">
+                  <p class="meta">An agent's session, over MCP</p>
+                  <ol class="session-lines">
+                    <li class="cmd" style="--t: 0.3">view</li>
+                    <li class="ans" style="--t: 0.42">Orbit board "garden": 4 open. Cards are #n, med unless marked; lanes by name.
+Todo (1)
+  #9 bug "Fix the lane menu on phones"
+AI Ready (1)
+  #12 high "Add import validation"
+In Progress (1)
+  #10 "Search across boards" @codex 2h 1c
+Review (1)
+  #7 "Light theme for the card drawer"
+Hidden: Done 6, Cancelled 0 (view --all)</li>
+                    <li class="cmd" style="--t: 1.5">take #12</li>
+                    <li class="ans" style="--t: 1.62">Took #12: now In Progress, held by you (claude).</li>
+                    <li class="cmd" style="--t: 2.7">note #12 Tests pass on a 1.x export</li>
+                    <li class="ans" style="--t: 2.82">Noted on #12.</li>
+                    <li class="cmd" style="--t: 3.9">finish #12 Imports are checked before anything is written.</li>
+                    <li class="ans" style="--t: 4.02">#12 In Progress -&gt; Review. Summary saved.</li>
+                  </ol>
+                </div>
+              </figure>
+            </div>
+          </section>
+
+          <!-- 5. The handoff: the card goes to the agent and comes back. -->
+          <section class="panel" id="handoff" data-panel data-title="The handoff" aria-labelledby="handoff-title">
+            <div class="panel-left">
+              <div class="copy">
+                <p class="label">The handoff</p>
+                <h2 id="handoff-title">Hand your agent a card. Get it back for review.</h2>
+                <p class="lead">Connect your agent once. Then move a card to AI Ready, or just say “work on ticket 12”. Your agent takes it, checks it has enough to go on, does the work and hands it back. You see every move as it happens.</p>
+              </div>
             </div>
             <div class="panel-right">
-            <div class="split-visual">
-              <div class="terminal">
-                <div class="chrome">
-                  <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                  <span class="chrome-title">Example: Claude Code with Orbit</span>
-                </div>
-                <pre><em>$</em> claude mcp add --scope user orbit -- orbit mcp
+              <div class="split-visual">
+                <div class="terminal">
+                  <p class="terminal-title">Claude Code, connected once</p>
+                  <pre tabindex="0" aria-label="Two commands: add Orbit to Claude Code, then ask it to work on ticket 12"><em>$</em> claude mcp add --scope user orbit --env ORBIT_AGENT_NAME=claude -- orbit mcp
 <em>$</em> claude "work on Orbit ticket 12"</pre>
-              </div>
-              <div class="board-frame" data-board-theme="dark">
-                <div class="board-toggle" role="group" aria-label="Board preview theme">
-                  <button type="button" data-board-mode="light" aria-pressed="false">Light</button>
-                  <button type="button" data-board-mode="dark" aria-pressed="true">Dark</button>
                 </div>
-                <div class="board agent-flow-board">
-                  <div class="column column--ai-ready">
-                    <div class="column-head">
-                      <h3 title="Agent staging: an agent's take picks up the cards here once nothing blocks them">
-                        <span class="agent-dot" aria-hidden="true"></span>AI Ready
-                      </h3>
-                    </div>
-                    <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
+                <div class="board-frame" data-board-theme="dark">
+                  <div class="shot-switch board-toggle" role="group" aria-label="The board by night or by day">
+                    <button type="button" data-board-mode="dark" aria-pressed="true">Dark</button>
+                    <button type="button" data-board-mode="light" aria-pressed="false">Light</button>
                   </div>
-                  <div class="column">
-                    <div class="column-head">
-                      <h3>In Progress</h3>
+                  <div class="board agent-flow-board" role="img" tabindex="-1" aria-label="Card 12 moves from AI Ready to In Progress with the agent, then to Review for you, then to Done.">
+                    <div class="column column--ai-ready">
+                      <div class="column-head"><h3><span class="agent-dot" aria-hidden="true"></span>AI Ready</h3></div>
+                      <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
                     </div>
-                    <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
+                    <div class="column">
+                      <div class="column-head"><h3>In Progress</h3></div>
+                      <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
+                    </div>
+                    <div class="column">
+                      <div class="column-head"><h3>Review</h3></div>
+                      <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
+                    </div>
+                    <div class="column">
+                      <div class="column-head"><h3>Done</h3></div>
+                      <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
+                    </div>
+                    <article class="ticket task flow-ticket" aria-hidden="true">
+                      <h4 class="ticket-title">Add import validation</h4>
+                      <div class="ticket-meta">
+                        <span class="ticket-num">#12</span>
+                        <span class="type-pill type-pill-task"><svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 12l2 2 4-4" /></svg>Task</span>
+                        <span class="priority-pill" data-variant="high">HIGH</span>
+                      </div>
+                      <div class="flow-ticket-badge flow-ticket-badge--agent" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2L13.4 6l3.5.4-2.6 2.3.6 3.3L12 10.3 8.1 12l.6-3.3-2.6-2.3L9.5 6 12 2.2zM4.2 16.5L5 19l2.2.2-1.6 1.4.4 2.1-2-1-1.8 1.1.2-2.1-1.7-1.1 2.1-.2.6-1.7zM18.1 3.2l.2 1.3 1.1.1-.9.6.1 1-1.1-.4-1 .4.1-1-.7-.5 1-.2.2-1.3z" /></svg>
+                        <span>Agent Working</span>
+                      </div>
+                      <div class="flow-ticket-badge flow-ticket-badge--human" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 8-5.4 1.4L16 20l-2.2 1-3.3-7.4L6 17V3z" /></svg>
+                        <span>Your review</span>
+                      </div>
+                    </article>
                   </div>
-                  <div class="column">
-                    <div class="column-head">
-                      <h3>Review</h3>
-                    </div>
-                    <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
+                  <div class="agent-rail" data-agent-flow-mcp aria-hidden="true">
+                    <span class="pulse" aria-hidden="true"></span>
+                    <code data-mcp-rail-line>take #12</code>
+                    <b data-mcp-rail-label>AI agent</b>
                   </div>
-                  <div class="column">
-                    <div class="column-head">
-                      <h3>Done</h3>
-                    </div>
-                    <div class="cards"><div class="flow-slot" aria-hidden="true"></div></div>
-                  </div>
-                  <article class="ticket task flow-ticket" aria-label="Animated AI workflow card">
-                    <h4 class="ticket-title">Add import validation</h4>
-                    <div class="ticket-meta">
-                      <span class="ticket-num">#12</span>
-                      <span class="type-pill type-pill-task">
-                        <svg class="type-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 12l2 2 4-4" /></svg>
-                        Task
-                      </span>
-                      <span class="priority-pill" data-variant="high">HIGH</span>
-                    </div>
-                    <div class="flow-ticket-badge flow-ticket-badge--agent" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 2.2L13.4 6l3.5.4-2.6 2.3.6 3.3L12 10.3 8.1 12l.6-3.3-2.6-2.3L9.5 6 12 2.2zM4.2 16.5L5 19l2.2.2-1.6 1.4.4 2.1-2-1-1.8 1.1.2-2.1-1.7-1.1 2.1-.2.6-1.7zM18.1 3.2l.2 1.3 1.1.1-.9.6.1 1-1.1-.4-1 .4.1-1-.7-.5 1-.2.2-1.3z" />
-                      </svg>
-                      <span>Agent Working</span>
-                    </div>
-                    <div class="flow-ticket-badge flow-ticket-badge--human" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 8-5.4 1.4L16 20l-2.2 1-3.3-7.4L6 17V3z" /></svg>
-                      <span>Human review</span>
-                    </div>
-                  </article>
-                </div>
-                <div
-                  class="agent-rail"
-                  data-agent-flow-mcp
-                  aria-label="Example agent commands and handoff, synced to the demo card above"
-                >
-                  <span class="pulse" aria-hidden="true"></span>
-                  <code data-mcp-rail-line aria-hidden="true">take #12</code>
-                  <b data-mcp-rail-label aria-hidden="true">AI agent</b>
                 </div>
               </div>
-            </div>
             </div>
           </section>
 
-          <section class="panel panel--journey" data-panel>
+          <!-- 6. The way in now, and hosting next. -->
+          <section class="panel panel--last" id="start" data-panel data-title="Get started" aria-labelledby="start-title">
             <div class="panel-left">
-            <div class="copy">
-              <div class="eyebrow">Get started</div>
-              <h2>From first board to first shipped ticket.</h2>
-              <p class="lede">
-                One sentence to your agent, or one line in a terminal. Orbit works on its own, too: a code repo and an AI are optional.
-              </p>
-              <div class="actions">
-                <a class="command" href="README.md">Read the setup</a>
-                <a class="command" href="llms.txt">Agent instructions</a>
+              <div class="copy">
+                <h2 id="start-title">Spin up an Orbit to track the motion of your project.</h2>
+                <p class="lead" data-when="selfhost">Tell your agent the sentence, or install it yourself. Orbit is free and open source, on your computer or your own server.</p>
+                <p class="lead" data-when="hosting" hidden>Create a Starscape account and your boards are ready, with nothing to run. Or run Orbit yourself: it's free and open source.</p>
+
+                <div class="actions" data-when="hosting" hidden>
+                  <a class="btn btn-primary" data-signup href="#signup">Create an account</a>
+                  <a class="btn btn-secondary" href="public/index.html">Try it in your browser</a>
+                  <button class="btn-quiet" type="button" aria-expanded="false" aria-controls="start-self" data-reveal>Run it yourself <span class="chev" aria-hidden="true"></span></button>
+                </div>
+
+                <div class="self" id="start-self" data-self>
+                  <div class="ask">
+                    <div class="ask-tabs" role="group" aria-label="Where Orbit runs">
+                      <button type="button" data-prompt-where="device" aria-pressed="true">This computer</button>
+                      <button type="button" data-prompt-where="server" aria-pressed="false">Your server</button>
+                    </div>
+                    <div class="ask-body">
+                      <p class="ask-title" id="start-ask-title">Tell your agent to use Orbit</p>
+                      <p class="ask-text" data-prompt-text>Install Starscape Orbit and use it to manage this project. Setup: <b>orbit.starscape.app/llms.txt</b></p>
+                      <button type="button" class="btn btn-primary ask-copy" data-copy="Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt" aria-describedby="start-ask-title">Copy</button>
+                      <p class="ask-note" data-prompt-note hidden>Orbit has no accounts yet, so your agent keeps it on localhost or your tailnet, never the public internet.</p>
+                    </div>
+                  </div>
+                  <div class="more" data-when="selfhost">
+                    <a class="btn btn-secondary" href="public/index.html">Try it in your browser</a>
+                    <button class="btn-quiet" type="button" aria-expanded="false" aria-controls="start-install" data-reveal>or install it yourself <span class="chev" aria-hidden="true"></span></button>
+                  </div>
+                  <div class="install" id="start-install" data-install hidden>
+                    <code>npm i -g @starlove/orbit &amp;&amp; orbit run -d</code>
+                    <button type="button" class="copy-word" data-copy="npm i -g @starlove/orbit &amp;&amp; orbit run -d" aria-label="Copy the install command">Copy</button>
+                  </div>
+                </div>
               </div>
-            </div>
             </div>
             <div class="panel-right">
-            <div class="orbit-journey" aria-label="Get started, common example sequence">
-              <p class="orbit-journey-kicker">Common example</p>
-              <ol>
-                <li>
-                  <div>
-                    <strong>Ask your agent to set it up</strong>
-                    <span>"Install Starscape Orbit and use it to manage this project." Or run <code>npm i -g @starlove/orbit &amp;&amp; orbit run -d</code> yourself.</span>
-                  </div>
-                </li>
-                <li>
-                  <div>
-                    <strong>Open your board</strong>
-                    <span>Usually at <code>localhost:13701</code>. Create or import a board.</span>
-                  </div>
-                </li>
-                <li>
-                  <div>
-                    <strong>Hand off a card</strong>
-                    <span>Move it to AI Ready, or say "work on ticket 12". The agent asks before guessing.</span>
-                  </div>
-                </li>
-                <li>
-                  <div>
-                    <strong>Review the result</strong>
-                    <span>Finished cards land in Review with a short summary. You decide what's Done.</span>
-                  </div>
-                </li>
-              </ol>
-            </div>
-            <aside class="agents-card" aria-label="Supported agents">
-              <p class="agents-card-kicker">Works with your agent</p>
-              <div class="agents-grid">
-                <div class="agent-chip"><strong>Claude Code</strong><span>Anthropic CLI</span></div>
-                <div class="agent-chip"><strong>Hermes Agent</strong><span>Nous Research</span></div>
-                <div class="agent-chip"><strong>OpenClaw</strong><span>Open agent runtime</span></div>
-                <div class="agent-chip"><strong>OpenCode</strong><span>Open agent CLI</span></div>
-                <div class="agent-chip"><strong>VS Code</strong><span>Microsoft editor</span></div>
-                <div class="agent-chip"><strong>Cursor</strong><span>AI-native editor</span></div>
-                <div class="agent-chip"><strong>Antigravity</strong><span>Google IDE</span></div>
-                <div class="agent-chip"><strong>Codex CLI</strong><span>OpenAI CLI</span></div>
-                <div class="agent-chip"><strong>Gemini CLI</strong><span>Google CLI</span></div>
-                <div class="agent-chip"><strong>Zed AI</strong><span>Zed editor</span></div>
-                <div class="agent-chip"><strong>LangChain</strong><span>Agent framework</span></div>
-                <div class="agent-chip agent-chip--more"><strong>And more!</strong><span>If it speaks MCP, it works</span></div>
+              <div class="hosting">
+                <div class="hosting-card">
+                  <p class="label" data-when="selfhost">Coming soon</p>
+                  <p class="label" data-when="hosting" hidden>Hosted</p>
+                  <h3>Orbit and Nebula, hosted for you.</h3>
+                  <p class="body">One Starscape account for both apps, nothing to install or keep running, and dead simple for your agent.</p>
+                </div>
+                <p class="body pairing">Orbit works with <a class="text-link" href="https://nebula.starscape.app/">Nebula</a>, Starscape's home for your project's files: a card can link to a Nebula file or folder. Each app also works on its own.</p>
+                <p class="works-with">Works with Claude Code, Codex, Cursor, Hermes Agent, OpenClaw, VS Code and any app that speaks MCP. Agents with a shell need no setup at all, and Settings has the setup for 36 agent apps.</p>
               </div>
-              <p class="agents-foot">If your agent has a shell, speaks MCP, or can call an HTTP API, it works with Orbit: Settings has the setup for 36 agent apps. Orbit's MCP server teaches agents the workflow as they connect, so there's nothing extra to install.</p>
-            </aside>
             </div>
           </section>
         </div>
 
         <template id="install-template">
           <div data-slot="left" class="copy">
-            <div class="eyebrow">Install</div>
-            <h2>Ask your agent, or run one line.</h2>
-            <p class="lede">
-              Either way you get a board at <code>localhost:13701</code> and an agent that knows how to use it.
-              Orbit needs Node.js 22.16 or newer.
-            </p>
-            <p class="lede">Coming from Orbit 1.x? Install 2.0, then run <code>orbit migrate</code>: it brings your boards over and only reads the old ones.</p>
+            <p class="label">Install</p>
+            <h2>Install Orbit on your computer or server.</h2>
+            <p class="lead">Tell your agent the sentence, or run one line yourself. Either way you get a board at <code>localhost:13701</code> and an agent that knows how to use it.</p>
+            <p class="body">Orbit needs Node.js 22.16 or newer. Coming from Orbit 1.x? Install 2.0, then run <code>orbit migrate</code>: it brings your boards over and only reads the old ones.</p>
             <div class="actions">
-              <a class="cta" href="https://www.npmjs.com/package/@starlove/orbit" rel="noopener noreferrer">View on npm</a>
-              <a class="command" href="https://github.com/brucestarlove/ss-orbit" rel="noopener noreferrer">View on GitHub</a>
-              <a class="command" href="/llms.txt">Agent instructions</a>
+              <a class="btn btn-secondary" href="https://www.npmjs.com/package/@starlove/orbit" rel="noopener noreferrer">View on npm</a>
+              <a class="btn-quiet" href="/llms.txt">Agent instructions</a>
+              <a class="btn-quiet" href="https://github.com/brucestarlove/ss-orbit" rel="noopener noreferrer">Source on GitHub</a>
             </div>
           </div>
-          <div data-slot="right" class="split-visual">
-            <div class="setup-card">
-              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>Ask your agent</strong><span>"Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt"</span></div></div>
-              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>Or do it yourself</strong><span>Install and start Orbit, then connect your agent. The snippet for each client is in Settings → AI.</span></div></div>
-              <div class="step"><div class="star" aria-hidden="true"></div><div><strong>On a server</strong><span>Run the same commands on your VPS and reach it over Tailscale or an SSH tunnel. Keep it off the public internet.</span></div></div>
-            </div>
-            <div class="terminal">
-              <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-              <pre><em>$</em> npm i -g @starlove/orbit &amp;&amp; orbit run -d
-<em>$</em> claude mcp add --scope user -e ORBIT_AGENT_NAME=claude orbit -- orbit mcp</pre>
-            </div>
+          <div data-slot="right" class="overlay-visual">
+            <ol class="steps">
+              <li><strong>Ask your agent</strong><p>“Install Starscape Orbit and use it to manage this project. Setup: orbit.starscape.app/llms.txt”</p></li>
+              <li><strong>Or install it yourself</strong><p><code>npm i -g @starlove/orbit &amp;&amp; orbit run -d</code></p></li>
+              <li><strong>Connect your agent</strong><p>An agent with a shell needs nothing more. For an MCP app, Settings has the setup for 36 of them.</p></li>
+              <li><strong>On a server</strong><p>Run the same on your server and reach it over Tailscale or an SSH tunnel. Keep it off the public internet.</p></li>
+            </ol>
           </div>
         </template>
 
         <template id="support-template">
           <div data-slot="left" class="copy">
-            <div class="eyebrow">Community · Support</div>
+            <p class="label">Support</p>
             <h2>Thanks for helping Starscape orbit.</h2>
-            <p class="lede">
-              Ideas, bug reports, and word of mouth matter as much as code. Feedback sharpens what we ship, issues protect
-              everyone’s workflow, and stars and follows widen who finds Orbit. Ko-fi, Beacons, and GitHub links on the right
-              list concrete ways to chip in or stay close.
-            </p>
+            <p class="lead">Ideas, bug reports and word of mouth matter as much as code. Here are the ways to chip in, or to stay close.</p>
           </div>
-          <div data-slot="right" class="manual support-overlay-manual" aria-label="Ways to support Orbit">
-            <div class="manual-row">
-              <span>Feedback</span>
-              <strong
-                >Thank you for candid notes: feature ideas, UX pain, docs gaps. Mention Orbit version and OS when it helps us reproduce context.</strong
-              >
+          <div data-slot="right" class="overlay-visual rows" aria-label="Ways to support Orbit">
+            <div>
+              <h3>Feedback</h3>
+              <p class="body">Feature ideas, rough edges, gaps in the docs: all welcome. Your Orbit version and system help us see what you see.</p>
             </div>
-            <div class="manual-row">
-              <span>Bugs</span>
-              <strong
-                ><a href="https://github.com/brucestarlove/ss-orbit/issues" rel="noopener noreferrer">Open an issue on GitHub</a>
-                with steps, expected vs actual, and logs or screenshots when you can.</strong
-              >
+            <div>
+              <h3>Bugs</h3>
+              <p class="body"><a href="https://github.com/brucestarlove/ss-orbit/issues" rel="noopener noreferrer">Open an issue on GitHub</a> with the steps, what you expected and what happened.</p>
             </div>
-            <div class="manual-row">
-              <span>Reach</span>
-              <strong
-                >Star and watch
-                <a href="https://github.com/brucestarlove/ss-orbit" rel="noopener noreferrer">the repo on GitHub</a>.
-                Follow on
-                <a href="https://x.com/StarloveDev" rel="noopener noreferrer">X: @StarloveDev</a>.
-                More Starscape links and outlets live on
-                <a href="https://beacons.ai/Starlove" rel="noopener noreferrer">Beacons</a>.</strong
-              >
+            <div>
+              <h3>Reach</h3>
+              <p class="body">Star <a href="https://github.com/brucestarlove/ss-orbit" rel="noopener noreferrer">the repo on GitHub</a>, follow <a href="https://x.com/StarloveDev" rel="noopener noreferrer">@StarloveDev on X</a>, and find more of Starscape on <a href="https://beacons.ai/Starlove" rel="noopener noreferrer">Beacons</a>.</p>
             </div>
-            <div class="manual-row">
-              <span>Funding</span>
-              <strong
-                >Tips help cover focus time and hosting:
-                <a href="https://ko-fi.com/brucestarlove" rel="noopener noreferrer">Ko-fi → brucestarlove</a>.
-                Other ways to support are rounded up on
-                <a href="https://beacons.ai/Starlove" rel="noopener noreferrer">Beacons</a>.</strong
-              >
+            <div>
+              <h3>Funding</h3>
+              <p class="body">Tips cover focus time and hosting: <a href="https://ko-fi.com/brucestarlove" rel="noopener noreferrer">Ko-fi</a>.</p>
             </div>
           </div>
         </template>
       </main>
 
-      <div class="dots" aria-label="Slide navigation">
-        <button class="active" type="button" data-dot="0" aria-label="Go to slide 1: Tell your agent"></button>
-        <button type="button" data-dot="1" aria-label="Go to slide 2"></button>
-        <button type="button" data-dot="2" aria-label="Go to slide 3"></button>
-        <button type="button" data-dot="3" aria-label="Go to slide 4"></button>
-        <button type="button" data-dot="4" aria-label="Go to slide 5: Get started"></button>
-      </div>
-      <!-- <div class="scroll-hint">Wheel / arrows</div> -->
-      <a class="legal" href="https://starscape.biz/privacy/#apps">Privacy</a>
+      <p class="sr-only" role="status" data-deck-status></p>
+      <nav class="dots" aria-label="Slides">
+        <button type="button" data-dot="0" aria-current="step" aria-label="1 of 6: Track every project's progress"></button>
+        <button type="button" data-dot="1" aria-label="2 of 6: The board"></button>
+        <button type="button" data-dot="2" aria-label="3 of 6: The card"></button>
+        <button type="button" data-dot="3" aria-label="4 of 6: For your agent"></button>
+        <button type="button" data-dot="4" aria-label="5 of 6: The handoff"></button>
+        <button type="button" data-dot="5" aria-label="6 of 6: Get started"></button>
+      </nav>
+      <p class="legal">© 2026 Starscape LLC · <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a> · <a href="https://github.com/brucestarlove/ss-orbit">Source</a> · <a href="https://starscape.biz/privacy/#apps">Privacy</a></p>
     </div>
 
     <script>
-      // ---- Panel switcher ----
+      // What the page offers. When hosted Orbit opens, set hosting to true and signupUrl to the
+      // sign-up address: every call to action below reads this one object.
+      const LAUNCH = { hosting: false, signupUrl: null };
+
+      const params = new URLSearchParams(location.search);
+      // ?hosting=1 shows the hosted page before it exists, with a placeholder address.
+      const launch = params.get("hosting") === "1" ? { hosting: true, signupUrl: LAUNCH.signupUrl || "#signup" } : LAUNCH;
+      // ?shot holds every animation still, for renders.
+      if (params.has("shot")) document.documentElement.dataset.shot = "";
+
+      // ---- Hosting: the account first when it exists, running Orbit yourself first until then. ----
+      function applyLaunch() {
+        // No sign-up address means no sign-up: the page stays as it is today.
+        const hosted = Boolean(launch.hosting && launch.signupUrl);
+        document.documentElement.dataset.hosting = hosted ? "on" : "off";
+        for (const el of document.querySelectorAll("[data-when]")) el.hidden = el.dataset.when !== (hosted ? "hosting" : "selfhost");
+        for (const link of document.querySelectorAll("[data-signup]")) link.href = launch.signupUrl || "#";
+        for (const self of document.querySelectorAll("[data-self]")) {
+          // Hosted: "Run it yourself" opens the sentence and the npm line together.
+          self.hidden = hosted;
+          const install = self.querySelector("[data-install]");
+          if (install) install.hidden = !hosted;
+        }
+      }
+      applyLaunch();
+
+      // ---- The deck: wheel, keys, dots and the address all go through go(). ----
+      const stage = document.querySelector(".stage");
       const track = document.querySelector("[data-track]");
       const dots = Array.from(document.querySelectorAll("[data-dot]"));
       const panels = Array.from(document.querySelectorAll("[data-panel]"));
+      const status = document.querySelector("[data-deck-status]");
+      const deck = window.matchMedia("(min-width: 981px)");
       let index = 0;
       let locked = false;
 
-      // Mirror app behavior: add topbar glass once users scroll down.
-      function updateScrolledTopbar() {
-        document.body.classList.toggle("is-scrolled", window.scrollY > 4);
+      function markActive() {
+        document.documentElement.classList.toggle("deck-on", deck.matches);
+        // Where the slides stack, every slide is on screen in turn, so each one plays.
+        panels.forEach((panel, i) => panel.classList.toggle("is-active", !deck.matches || i === index));
       }
-      window.addEventListener("scroll", updateScrolledTopbar, { passive: true });
-      updateScrolledTopbar();
 
-      function go(next) {
+      function go(next, { announce = true } = {}) {
         const target = Math.max(0, Math.min(panels.length - 1, next));
         const navigating = target !== index && overlayPanelIndex !== null;
         index = target;
         track.style.transform = `translateX(${-index * 100}vw)`;
-        dots.forEach((dot, dotIndex) => dot.classList.toggle("active", dotIndex === index));
-        if (navigating) setTimeout(restoreOverlay, 700);
+        stage.scrollLeft = 0;
+        dots.forEach((dot, i) => {
+          if (i === index) dot.setAttribute("aria-current", "step");
+          else dot.removeAttribute("aria-current");
+        });
+        markActive();
+        if (announce) status.textContent = `Slide ${index + 1} of ${panels.length}: ${panels[index].dataset.title}`;
+        if (overlayPanelIndex === null && deck.matches) {
+          const hash = index ? `#${panels[index].id}` : "";
+          try {
+            history.replaceState(null, "", location.pathname + location.search + hash);
+          } catch {
+            // A page opened from a file can refuse it; the deck still moves.
+          }
+        }
+        if (navigating) {
+          // Leaving Install or Support puts the slide back, and the address with it.
+          setTimeout(() => {
+            restoreOverlay();
+            try {
+              history.replaceState(null, "", "/" + location.search + (index ? `#${panels[index].id}` : ""));
+            } catch {
+              // As above.
+            }
+          }, 700);
+        }
       }
 
       function step(direction) {
-        if (locked || window.matchMedia("(max-width: 980px)").matches) return;
+        if (locked || !deck.matches) return;
         locked = true;
         go(index + direction);
         window.setTimeout(() => { locked = false; }, 700);
       }
 
-      // ---- Copy-to-clipboard for prompts and commands ----
+      dots.forEach((dot) => dot.addEventListener("click", () => go(Number(dot.dataset.dot))));
+
+      window.addEventListener(
+        "wheel",
+        (event) => {
+          if (!deck.matches) return;
+          // The previews scroll sideways on their own.
+          if (event.target instanceof Element && event.target.closest(".board, .terminal pre")) return;
+          // A slide taller than the window scrolls first.
+          const panel = panels[index];
+          if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) {
+            if (event.deltaY > 0 && panel.scrollTop + panel.clientHeight < panel.scrollHeight - 1) return;
+            if (event.deltaY < 0 && panel.scrollTop > 0) return;
+          }
+          if (Math.abs(event.deltaY) < 12 && Math.abs(event.deltaX) < 12) return;
+          step(event.deltaY + event.deltaX > 0 ? 1 : -1);
+        },
+        { passive: true }
+      );
+
+      window.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") step(1);
+        else if (event.key === "ArrowLeft" || event.key === "PageUp") step(-1);
+        else if (event.key === "Home" && deck.matches) go(0);
+        else if (event.key === "End" && deck.matches) go(panels.length - 1);
+      });
+
+      // Tabbing into another slide brings that slide on screen.
+      stage.addEventListener("focusin", (event) => {
+        stage.scrollLeft = 0;
+        const panel = event.target instanceof Element ? event.target.closest("[data-panel]") : null;
+        const at = panels.indexOf(panel);
+        if (deck.matches && at !== -1 && at !== index) go(at);
+      });
+
+      deck.addEventListener("change", () => go(index, { announce: false }));
+
+      // ---- Copy the sentence or the command. ----
       async function copyText(text) {
         try {
           await navigator.clipboard.writeText(text);
@@ -2474,30 +3258,32 @@
         }
       }
 
-      // The hero's prompt in two versions: Orbit on this computer, or on the person's server.
+      // The sentence in two versions: Orbit on this computer, or on the person's server.
       const PROMPTS = {
         device: ["Install Starscape Orbit and use it to manage this project. Setup: ", "orbit.starscape.app/llms.txt"],
         server: ["Install Starscape Orbit on my server, keep it off the public internet, and connect yourself to it. Setup: ", "orbit.starscape.app/llms.txt"]
       };
-      function choosePrompt(where) {
-        const hero = document.querySelector(".hero-prompt");
+      function choosePrompt(ask, where) {
         const [lead, link] = PROMPTS[where];
-        const text = hero.querySelector("[data-prompt-text]");
-        text.replaceChildren(lead, Object.assign(document.createElement("b"), { textContent: link }));
-        hero.querySelector(".copy-btn").dataset.copy = lead + link;
-        hero.querySelector("[data-prompt-note]").hidden = where !== "server";
-        for (const button of hero.querySelectorAll("[data-prompt-where]")) button.setAttribute("aria-pressed", String(button.dataset.promptWhere === where));
+        ask.querySelector("[data-prompt-text]").replaceChildren(lead, Object.assign(document.createElement("b"), { textContent: link }));
+        ask.querySelector("[data-copy]").dataset.copy = lead + link;
+        ask.querySelector("[data-prompt-note]").hidden = where !== "server";
+        for (const button of ask.querySelectorAll("[data-prompt-where]")) button.setAttribute("aria-pressed", String(button.dataset.promptWhere === where));
       }
 
       document.addEventListener("click", async (event) => {
+        if (!(event.target instanceof Element)) return;
         const where = event.target.closest("[data-prompt-where]");
         if (where) {
-          choosePrompt(where.dataset.promptWhere);
+          choosePrompt(where.closest(".ask"), where.dataset.promptWhere);
           return;
         }
-        const nextSlide = event.target.closest("[data-next-slide]");
-        if (nextSlide) {
-          go(index + 1);
+        const reveal = event.target.closest("[data-reveal]");
+        if (reveal) {
+          const target = document.getElementById(reveal.getAttribute("aria-controls"));
+          const open = reveal.getAttribute("aria-expanded") !== "true";
+          reveal.setAttribute("aria-expanded", String(open));
+          if (target) target.hidden = !open;
           return;
         }
         const btn = event.target.closest("[data-copy]");
@@ -2505,7 +3291,7 @@
         const ok = await copyText(btn.dataset.copy);
         if (!ok) {
           // Clipboard blocked: select the visible text so a manual copy works.
-          const source = btn.closest(".hero-prompt, .hero-or")?.querySelector(".hero-prompt-text, code");
+          const source = btn.closest(".ask, .install")?.querySelector("[data-prompt-text], code");
           if (source) {
             const range = document.createRange();
             range.selectNodeContents(source);
@@ -2523,31 +3309,8 @@
         }, 1600);
       });
 
-      document.querySelector("[data-prev]").addEventListener("click", () => go(index - 1));
-      document.querySelector("[data-next]").addEventListener("click", () => go(index + 1));
-      dots.forEach((dot) => dot.addEventListener("click", () => go(Number(dot.dataset.dot))));
-
-      window.addEventListener(
-        "wheel",
-        (event) => {
-          // Don't hijack wheel events that the board itself should consume.
-          if (event.target instanceof Element && event.target.closest(".board")) return;
-          if (Math.abs(event.deltaY) < 12 && Math.abs(event.deltaX) < 12) return;
-          step(event.deltaY + event.deltaX > 0 ? 1 : -1);
-        },
-        { passive: true }
-      );
-
-      window.addEventListener("keydown", (event) => {
-        if (event.key === "ArrowRight" || event.key === "PageDown") step(1);
-        if (event.key === "ArrowLeft" || event.key === "PageUp") step(-1);
-      });
-
-      // ---- Install / $upport overlay swap ----
-      // Click Install or $upport: clone a shared template into the current
-      // panel's left/right containers, stashing the originals. Navigation
-      // (wheel/arrows/dots/chevrons all funnel through go()) schedules a
-      // restore so the offscreen panel reverts after the slide transition.
+      // ---- Install and Support: the header's links put their page on the current slide. ----
+      // Wheel, keys and dots all go through go(), which puts the slide back after the move.
       const overlayBtns = document.querySelectorAll("[data-overlay-mode]");
       const panelOriginals = new Map();
       let overlayMode = null;
@@ -2564,9 +3327,8 @@
         if (!history.pushState) return;
         const nextPath = mode ? `/${mode}` : "/";
         if (location.pathname === nextPath) return;
-        const method = replace ? "replaceState" : "pushState";
         try {
-          history[method](null, "", nextPath);
+          history[replace ? "replaceState" : "pushState"](null, "", nextPath + location.search);
         } catch {
           // File previews and unusual hosts can reject absolute history paths.
         }
@@ -2583,26 +3345,21 @@
 
       function applyOverlay(mode) {
         if (overlayMode === mode && overlayPanelIndex === index) return;
+        if (overlayPanelIndex !== null) restoreOverlay();
         const tpl = document.getElementById(`${mode}-template`);
         if (!tpl) return;
         const panel = panels[index];
         const left = panel.querySelector(".panel-left");
         const right = panel.querySelector(".panel-right");
         if (!left || !right) return;
-
         if (!panelOriginals.has(index)) {
-          panelOriginals.set(index, {
-            left: Array.from(left.childNodes),
-            right: Array.from(right.childNodes),
-          });
+          panelOriginals.set(index, { left: Array.from(left.childNodes), right: Array.from(right.childNodes) });
         }
         const frag = tpl.content.cloneNode(true);
-        const newLeft = frag.querySelector('[data-slot="left"]');
-        const newRight = frag.querySelector('[data-slot="right"]');
-        left.replaceChildren(newLeft);
-        right.replaceChildren(newRight);
+        left.replaceChildren(frag.querySelector('[data-slot="left"]'));
+        right.replaceChildren(frag.querySelector('[data-slot="right"]'));
         panel.classList.add("is-overlay");
-
+        panel.scrollTop = 0;
         overlayMode = mode;
         overlayPanelIndex = index;
       }
@@ -2628,10 +3385,37 @@
           const mode = btn.dataset.overlayMode;
           applyOverlay(mode);
           setOverlayPath(mode);
+          if (!deck.matches) panels[index].scrollIntoView({ block: "start" });
         });
       });
 
       window.addEventListener("popstate", applyOverlayPath);
+
+      // A slide's own address (#board, #agents) opens on it, on load and when the address changes.
+      function slideAtAddress() {
+        try {
+          return panels.findIndex((panel) => `#${panel.id}` === decodeURIComponent(location.hash));
+        } catch {
+          return -1;
+        }
+      }
+
+      {
+        const start = Math.max(0, slideAtAddress());
+        if (deck.matches && start) {
+          track.style.transition = "none";
+          go(start, { announce: false });
+          track.getBoundingClientRect();
+          track.style.transition = "";
+        } else {
+          go(start, { announce: false });
+        }
+      }
+
+      window.addEventListener("hashchange", () => {
+        const at = slideAtAddress();
+        if (deck.matches && at !== -1 && at !== index) go(at);
+      });
       applyOverlayPath();
 
       // ---- Per-board light/dark toggle ----
@@ -2720,9 +3504,9 @@
       document.querySelectorAll(".board").forEach(enableBoardDragScroll);
 
       // ---- Agent-flow board: MCP rail in sync with .flow-ticket (aiCardFlow) + badges ----
-      // Duration: --agent-flow-duration-s on .agent-flow-board; phase uses the ticket’s
+      // Duration: --agent-flow-duration-s on .agent-flow-board; phase uses the ticket's
       // animation-duration, animation-delay, and a fallback to that var when reduced-motion turns off the animation.
-      // Segment 3 (t≥66%): narrative “you review” for the return leg, not a literal one-column mask.
+      // Segment 3 (t≥66%): narrative "you review" for the return leg, not a literal one-column mask.
       (function syncAgentFlowMcpRail() {
         const board = document.querySelector(".agent-flow-board");
         const root = document.querySelector("[data-agent-flow-mcp]");
@@ -2737,7 +3521,7 @@
           { line: `take ${TID}`, label: AI_LABEL, humanLine: false },
           { line: `note ${TID} "Tests passing"`, label: AI_LABEL, humanLine: false },
           { line: `finish ${TID} "…"`, label: AI_LABEL, humanLine: false },
-          { line: "You review the work", label: "Human-in-the-loop", humanLine: true },
+          { line: "You review the work", label: "You", humanLine: true },
         ];
         const REST = { line: `take ${TID}`, label: AI_LABEL, humanLine: false };
         const STYLE_TTL_MS = 2000;
@@ -2870,10 +3654,10 @@
       })();
 
       // =====================================================================
-      // STARSCAPE — ported from public/app.js. Three layers of stars on a 2D
+      // STARSCAPE , ported from public/app.js. Three layers of stars on a 2D
       // canvas with seeded RNG, sine-wave twinkle, cursor parallax. Signature
       // stars and meteors are real DOM elements so they can wear CSS spikes
-      // and animations. No theme gating — landing page is unconditionally dark.
+      // and animations. No theme gating , landing page is unconditionally dark.
       // =====================================================================
       function mulberry32(seed) {
         let a = seed >>> 0;
@@ -2901,18 +3685,22 @@
         return [195, 218, 255];
       }
 
+      // A few signature stars, placed where no words sit: the right of the window and its corners.
+      // Where the slides stack, words scroll under every spot, so there are none.
+      const SIGNATURE_STARS = [[91, 13], [97, 47], [72, 93], [58, 7], [86, 79], [66, 42], [97, 92]];
       function buildSignatureStars(grain) {
         grain.querySelectorAll(".signature-star").forEach((el) => el.remove());
-        const rng = mulberry32(0x5ca1e5);
-        for (let i = 0; i < 7; i++) {
+        const narrow = !window.matchMedia("(min-width: 981px)").matches;
+        const spots = narrow ? [] : SIGNATURE_STARS;
+        spots.forEach(([x, y], i) => {
           const star = document.createElement("div");
           star.className = "signature-star";
           star.setAttribute("aria-hidden", "true");
-          star.style.left = (6 + rng() * 88).toFixed(2) + "%";
-          star.style.top = (8 + rng() * 78).toFixed(2) + "%";
-          star.style.animationDelay = (-rng() * 4.8).toFixed(2) + "s";
+          star.style.left = x + "%";
+          star.style.top = y + "%";
+          star.style.animationDelay = (-i * 0.7).toFixed(2) + "s";
           grain.appendChild(star);
-        }
+        });
       }
 
       function startStarscape() {
@@ -2925,7 +3713,10 @@
         canvas.className = "starfield-canvas";
         canvas.setAttribute("aria-hidden", "true");
         const milkyWay = grain.querySelector(".milky-way");
-        if (milkyWay && milkyWay.nextSibling) {
+        const veil = grain.querySelector(".veil");
+        if (veil) {
+          grain.insertBefore(canvas, veil);
+        } else if (milkyWay && milkyWay.nextSibling) {
           grain.insertBefore(canvas, milkyWay.nextSibling);
         } else if (milkyWay) {
           grain.appendChild(canvas);
@@ -3055,7 +3846,7 @@
           }
         }
 
-        window.addEventListener("resize", () => { resize(); sync(); }, { passive: true });
+        window.addEventListener("resize", () => { resize(); sync(); buildSignatureStars(grain); }, { passive: true });
         window.addEventListener("pointermove", onPointerMove, { passive: true });
         document.addEventListener("visibilitychange", sync);
         window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", sync);
@@ -3078,8 +3869,8 @@
           return;
         }
         const vw = window.innerWidth, vh = window.innerHeight;
-        const startX = Math.random() * vw * 0.6;
-        const startY = Math.random() * vh * 0.55;
+        const startX = vw * (0.5 + Math.random() * 0.3);
+        const startY = Math.random() * vh * 0.4;
         const distance = 380 + Math.random() * 520;
         const angleDeg = 18 + Math.random() * 26;
         const rad = (angleDeg * Math.PI) / 180;

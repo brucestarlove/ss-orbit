@@ -233,14 +233,13 @@ function CardBody({ ticket, detail, actions }: { ticket: CardTicket; detail: Det
 
 /**
  * When the card last changed, then its description: plain text a screen
- * reader reads as it is, edited in place from the "Edit description" button
- * beside it or a click on the text (Cmd or Ctrl+Enter saves, Escape cancels).
- * Leaving the editor from the keyboard puts focus back on the button.
+ * reader reads as it is, edited in place from a click or Enter on the box
+ * (Cmd or Ctrl+Enter saves, Escape cancels). Leaving the editor from the
+ * keyboard puts focus back on the box.
  */
 function Description({ ticket, patch }: { ticket: CardTicket; patch: CardActions["patch"] }) {
   const description = ticket.description;
   const body = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
   const edit = useInlineEdit({
     value: description,
@@ -258,7 +257,7 @@ function Description({ ticket, patch }: { ticket: CardTicket; patch: CardActions
   useEffect(() => {
     if (edit.editing || !refocus.current) return;
     refocus.current = false;
-    button.current?.focus({ preventScroll: true });
+    body.current?.focus({ preventScroll: true });
   }, [edit.editing]);
   return (
     <>
@@ -266,22 +265,27 @@ function Description({ ticket, patch }: { ticket: CardTicket; patch: CardActions
         <p className="detail-updated" title="Last saved change">
           Updated {formatDateDetail(ticket.updated_at)}
         </p>
-        <button ref={button} type="button" className="detail-action-btn detail-description-edit" data-variant="ghost" onClick={(event) => edit.start(event, body.current)}>
-          {description ? "Edit description" : "Add description"}
-        </button>
       </div>
       {edit.editor ?? (
         <div
           ref={body}
           className={description ? "description preserved-text-body editable-field detail-description-body" : "description editable-field detail-description-body is-placeholder"}
           data-edit-field="description"
+          tabIndex={0}
+          role="button"
+          aria-label="Edit ticket description"
           title="Click to edit"
           onClick={(event: MouseEvent<HTMLElement>) => {
             event.preventDefault();
             edit.start(event);
           }}
+          onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            edit.start(event);
+          }}
         >
-          {description ? cleanText(description) : "No description yet."}
+          {description ? cleanText(description) : "Add a description"}
         </div>
       )}
     </>

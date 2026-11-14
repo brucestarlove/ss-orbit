@@ -51,7 +51,7 @@ test("a person's drafts and focus survive an agent's writes, and catch up after"
   await expect(panel, "and the agent's").toContainText("Second note from wren.");
 
   // An open description editor survives a note; Escape cancels and the card catches up.
-  await activate(panel.getByRole("button", { name: "Add description" }));
+  await activate(panel.getByRole("button", { name: "Edit ticket description" }));
   const editor = panel.getByRole("textbox", { name: "Edit ticket description" });
   await expect(editor).toBeVisible();
   await editor.fill("Half a description");

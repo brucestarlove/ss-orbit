@@ -4087,27 +4087,16 @@ button.label-pill-remove::after {
     opacity: 0.7;
 }
 
-/* When the card last changed, and the button that edits its description. The
-   button keeps its place while the editor is open, so nothing below moves. */
+/* When the card last changed, above the description box that edits it. */
 .detail-description-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 0.4rem 0.75rem;
 }
 
 .detail-description-bar .detail-updated {
     margin: 0;
-}
-
-/* On its own line (a phone), the button still sits at the end. */
-.detail-description-bar .detail-description-edit {
-    margin-inline-start: auto;
-}
-
-.detail-description-bar.is-editing .detail-description-edit {
-    visibility: hidden;
 }
 
 /* Notes and Agent Instructions: the same pattern, the field's label or

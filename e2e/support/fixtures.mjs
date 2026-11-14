@@ -216,7 +216,7 @@ export async function ready(page) {
   await expect(page.getByRole("status").filter({ hasText: "Loading Orbit" })).toHaveCount(0, { timeout: 15_000 });
   // The browser edition greets every load with a dialog.
   if (inBrowserEdition(page)) {
-    const welcome = page.getByRole("dialog", { name: "No-AI Browser Preview" });
+    const welcome = page.getByRole("dialog", { name: "Try Orbit in your browser" });
     // It opens with focus on Get started; Enter, since WebKit can wait forever for it to hold still.
     await activate(welcome.getByRole("button", { name: "Get started" }));
     await expect(welcome).toBeHidden();

@@ -26,6 +26,30 @@ export function Panel({ title, children, className, headExtra, attrs }: PanelPro
   );
 }
 
+const CLOSED_KEY = (section: string): string => `mab_section_closed:${section}`;
+
+function sectionClosed(section: string): boolean {
+  try {
+    return localStorage.getItem(CLOSED_KEY(section)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function saveSectionOpen(section: string, open: boolean): void {
+  try {
+    if (open) localStorage.removeItem(CLOSED_KEY(section));
+    else localStorage.setItem(CLOSED_KEY(section), "1");
+  } catch {
+    // Blocked storage: the section opens again next time.
+  }
+}
+
+/** A panel that starts open and stays closed, on every card, once someone closes it. `section` names it. */
+export function SectionPanel({ section, ...rest }: PanelProps & { section: string }) {
+  return <TogglePanel {...rest} open={!sectionClosed(section)} onToggle={(open) => saveSectionOpen(section, open)} />;
+}
+
 /** `open` is how it starts; `onToggle` is told each time someone opens or closes it. */
 export function TogglePanel({ title, children, className, headExtra, attrs, open: startOpen, onToggle }: PanelProps & { open?: boolean; onToggle?: (open: boolean) => void }) {
   const open = startOpen ?? false;

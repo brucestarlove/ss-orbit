@@ -10,14 +10,14 @@ import { formatActorLabel, formatCommentAuthor } from "../lib/actor-labels.ts";
 import { cleanText, formatDate } from "../lib/format.ts";
 import { indentOnTab } from "../lib/text-editing.ts";
 import { useOrbit } from "../orbit/context.tsx";
-import { Panel } from "../ui/Panel.tsx";
+import { SectionPanel } from "../ui/Panel.tsx";
 import { toast } from "../ui/toast.ts";
 import { isRecord, text } from "./detail.ts";
 import type { CardActions } from "./detail.ts";
 
 export function StatusHistoryPanel({ history }: { history: HistoryEntry[] }) {
   return (
-    <Panel title="Status History">
+    <SectionPanel section="status-history" title="Status History">
       <div className="settings-row">
         {history.length ? (
           history.map((event) => {
@@ -40,7 +40,7 @@ export function StatusHistoryPanel({ history }: { history: HistoryEntry[] }) {
           <p className="description">No status changes yet.</p>
         )}
       </div>
-    </Panel>
+    </SectionPanel>
   );
 }
 
@@ -76,7 +76,7 @@ export function CommentsPanel({ ticketId, comments, aiEnabled, refresh }: { tick
   };
 
   return (
-    <Panel title="Comments">
+    <SectionPanel section="comments" title="Comments">
       <div className="settings-row">
         {comments.length ? comments.map((comment) => <CommentRow key={comment.id} comment={comment} aiEnabled={aiEnabled} onToggleAi={() => void toggleAi(comment)} />) : <p className="description">No comments yet.</p>}
         <form className="comment-form" id="detailCommentForm" onSubmit={(event) => void submit(event)}>
@@ -95,7 +95,7 @@ export function CommentsPanel({ ticketId, comments, aiEnabled, refresh }: { tick
           </button>
         </form>
       </div>
-    </Panel>
+    </SectionPanel>
   );
 }
 

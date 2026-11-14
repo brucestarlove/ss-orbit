@@ -12,7 +12,7 @@ import type { Ticket } from "../orbit/stores.ts";
 import { DetailCard } from "../ui/DetailCard.tsx";
 import type { DetailCardTicket } from "../ui/DetailCard.tsx";
 import { CloseIcon } from "../ui/icons.tsx";
-import { Panel } from "../ui/Panel.tsx";
+import { SectionPanel } from "../ui/Panel.tsx";
 import { toast } from "../ui/toast.ts";
 import { TicketTypeahead, resolveTicketFromLabel } from "../ui/Typeahead.tsx";
 import type { CardActions, CardTicket, CrossRow, RelationRow } from "./detail.ts";
@@ -91,7 +91,7 @@ export function EpicChildrenPanel({ ticket, cards, refresh }: { ticket: CardTick
   };
 
   return (
-    <Panel title="Features inside this Epic">
+    <SectionPanel section="epic-children" title="Features inside this Epic">
       <div className="settings-row">
         <CardGrid
           items={cards.map((card) => ({
@@ -122,7 +122,7 @@ export function EpicChildrenPanel({ ticket, cards, refresh }: { ticket: CardTick
           </button>
         </form>
       </div>
-    </Panel>
+    </SectionPanel>
   );
 }
 
@@ -159,7 +159,7 @@ export function ParentEpicPanel({ ticket, parent, refresh }: { ticket: CardTicke
   };
 
   return (
-    <Panel title="Epic">
+    <SectionPanel section="epic" title="Epic">
       <div className="settings-row">
         {parent ? (
           <CardGrid
@@ -196,7 +196,7 @@ export function ParentEpicPanel({ ticket, parent, refresh }: { ticket: CardTicke
           </form>
         )}
       </div>
-    </Panel>
+    </SectionPanel>
   );
 }
 
@@ -265,7 +265,7 @@ export function RelatedPanel({ ticket, relations, crossBoard, refresh }: { ticke
   };
 
   return (
-    <Panel title="Related">
+    <SectionPanel section="related" title="Related">
       <div className="settings-row">
         <CardGrid
           items={relations.map((relation) => ({
@@ -315,6 +315,6 @@ export function RelatedPanel({ ticket, relations, crossBoard, refresh }: { ticke
           </button>
         </form>
       </div>
-    </Panel>
+    </SectionPanel>
   );
 }
