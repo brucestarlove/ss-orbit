@@ -74,3 +74,22 @@ Running Orbit behind your own domain? List it in `ORBIT_ALLOWED_HOSTS`.
 - Every board is its own SQLite file.
 - Orbit copies each board, with its images and files, once a day when it changes, and before it is replaced or deleted, keeping the newest 30 copies.
 - Your boards stay on your computer unless you put Orbit on a server yourself. The one thing Orbit asks the internet is whether a newer version is out.
+
+## 1.0.0 (2026-05-19)
+
+Orbit 1.0 is the first Orbit: a kanban board that you and your agents share, kept in one SQLite file beside the code it tracks.
+
+### Highlights
+
+- **A board in your repo.** `orbit init` makes the board in the project's `.orbit` folder, writes `SKILL-ORBIT.md` and adds a pointer to it in `AGENTS.md`, so agents know how to use the board. `orbit init --example` adds cards to learn on.
+- **One small service.** `orbit serve` opens your boards at `http://localhost:3337`, and `orbit docker` runs the same app in a container. A board made in another repo joins the board picker without a restart.
+- **Built for agents.** Turn on **Enable AI** in Settings, AI, and Orbit adds the AI Ready, In Progress and Review lanes.
+  - Agents connect over MCP. Settings gives the setup for Claude Code, Cursor, Codex, OpenCode, OpenClaw and other MCP apps.
+  - An agent claims the next ready card and reads its context, skipping blocked cards.
+  - When it's done, it completes the card with a summary, which moves it to Review. When it needs you, it stops at a checkpoint with a question.
+- **Your project's memory.** Agent instructions that every agent reads first, and a Journal of the board's decisions and lessons.
+- **Cards with shape.** Epics, features, tasks and bugs. An epic holds its cards, and a card can block another.
+- **No outside runtime libraries.** The server, CLI and MCP use only Node's built-ins, `node:sqlite` among them. Node 22 or newer.
+- **Take a board with you.** Settings, Repository exports a board as a `.orbit.json` snapshot, which another Orbit imports. The browser preview at orbit.starscape.app opens one too.
+
+Orbit 1.0 was published under the MIT License. Orbit has been AGPL-3.0 since 1.0.5. On npm, the first version is 1.0.1, published the same night.
