@@ -1,14 +1,11 @@
 # AGENTS.md
 
-Start with `PLAN.md` (its Next section is the current work) and `HANDOFF.md` (permissions and
-working rules). `docs/ARCHITECTURE.md` explains how the code fits together; designs are in
-`docs/design/`.
+Start with `docs/ARCHITECTURE.md`: how the code fits together, the contracts, and where things
+are. `CONTRIBUTING.md` says how to run the checks and write a storage adapter.
 
 - Run `npm run verify` before every commit: it typechecks, lints the code and the copy, runs the
   unit tests, and checks Orbit's answers against the contract fixtures (`test/contract/`).
-- Don't write new tests while building. Until a major version is ready to ship, add each test you
-  would write as one line under "Later" in `TESTS-TO-WRITE.md`: the behaviour, who relies on it,
-  and where it lives. If you change an answer on purpose, re-record the fixtures with
+- If you change an answer on purpose, re-record the fixtures with
   `npm run test:contract -- --update` and say why in the commit.
 - Keep `src/core/` free of Node, databases and transports, so it runs in Node and in a browser tab;
   lint refuses those imports. Storage goes through the port in `src/store/types.ts`, and SQL lives
