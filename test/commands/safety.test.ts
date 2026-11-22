@@ -334,7 +334,7 @@ function promises(): void {
     for (const line of ["boards foo", "boards -- new X", "boards new=X"]) {
       const result = await run(line, session(b.slug), { readOnly: true });
       assert.equal(result.ok, false, line);
-      assert.match(result.text, /^boards takes: boards \| boards new <name> \[--slug s\] \| boards use <board> \| boards link <board> \| boards unlink\.$/, `${line}: ${result.text}`);
+      assert.match(result.text, /^boards takes: boards \| boards new <name> \[--slug s\] \[--template todo-done\|empty\] \| boards use <board> \| boards link <board> \| boards unlink\.$/, `${line}: ${result.text}`);
     }
   });
 

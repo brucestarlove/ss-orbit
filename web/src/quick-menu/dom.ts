@@ -16,9 +16,12 @@ export function focusables(card: Element): HTMLElement[] {
   );
 }
 
-/** The first session waiting for you, else the selected tab, else the first row, else Close. */
+/** The title field when a shortcut opened the menu, else the first session waiting for you, else the selected tab, else the first row, else Close. */
 export function firstFocusable(card: Element): HTMLElement | null {
   const main = card.querySelector(".qm-main");
+  // A shortcut for a new card opened the menu: its title field comes first.
+  const field = card.hasAttribute("data-focus-field") ? card.querySelector<HTMLElement>(".qm-new-title") : null;
+  if (field && !field.closest("[hidden]") && !(field instanceof HTMLInputElement && field.disabled)) return field;
   return (
     card.querySelector<HTMLElement>('.qm-ses[data-state="waiting"] .qm-ses-main') ??
     card.querySelector<HTMLElement>('.qm-main [role="tab"][aria-selected="true"]') ??

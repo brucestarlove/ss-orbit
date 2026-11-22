@@ -35,6 +35,7 @@ export async function checkParent(r: BoardReader, value: unknown, type: TicketTy
   if (value === ticketId) throw new OrbitError("ticket_cannot_parent_itself");
   const parent = await r.tickets.get(asText(value));
   if (!parent) throw new OrbitError("invalid_parent_ticket");
+  if (parent.archived_at) await refuseForward(r, parent);
   // The whole chain up, not one hop: A under B under C under A is a cycle too.
   const seen = new Set<Id>();
   let ancestor: Ticket | null = parent;
@@ -133,11 +134,70 @@ const EDITABLE = [
 
 export type TicketUpdate = Partial<Record<(typeof EDITABLE)[number] | "labels", unknown>>;
 
-/** Reads a card on this board, or `ticket_not_found`. */
+/**
+ * Reads a card on this board, or `ticket_not_found`. A card that moved to
+ * another board is refused (`ticket_moved`) with its new reference, so no
+ * write meant for it lands on its forward.
+ */
 export async function ticketOn(r: BoardReader, ticketId: Id): Promise<Ticket> {
   const ticket = await r.tickets.get(ticketId);
   if (!ticket) throw new OrbitError("ticket_not_found");
+  if (ticket.archived_at) await refuseForward(r, ticket);
   return ticket;
+}
+
+// A card moved to another board leaves a forward in its place: its own row,
+// archived, its number kept, recognised by the event its move appended
+// (src/core/move.ts). Event types are free text, so no
+// stored field changes.
+
+/** The event on a forward naming where its card went. */
+export const MOVED_OUT = "ticket_moved_out";
+/** The event on a moved card naming where it came from. */
+export const MOVED_IN = "ticket_moved_in";
+/** One event of a moved card's history, kept on its new board. */
+export const MOVED_HISTORY = "moved_history";
+
+/** Where a forward's card went. */
+export interface ForwardTo {
+  move_id: string;
+  board_id: Id;
+  board_slug: string;
+  ticket_id: Id;
+  number: number;
+}
+
+function bodyOf(json: string): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(json || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Where a card went, when it is a forward; null for any other card (an open card is never one, and costs no read). */
+export async function forwardOf(r: BoardReader, ticket: Ticket): Promise<ForwardTo | null> {
+  if (!ticket.archived_at) return null;
+  const event = (await r.events.list({ ticketId: ticket.id, types: [MOVED_OUT] })).at(-1);
+  if (!event) return null;
+  const body = bodyOf(event.body_json);
+  const boardId = asText(body.to_board_id);
+  const id = asText(body.to_ticket_id);
+  if (!boardId || !id) return null;
+  return { move_id: asText(body.move_id), board_id: boardId, board_slug: asText(body.to_board), ticket_id: id, number: Number(body.to_number) || 0 };
+}
+
+/** "home#12 moved to life#14" */
+export function movedText(fromSlug: string, fromNumber: number, to: Pick<ForwardTo, "board_slug" | "number">): string {
+  return `${fromSlug}#${fromNumber} moved to ${to.board_slug}#${to.number}`;
+}
+
+async function refuseForward(r: BoardReader, ticket: Ticket): Promise<void> {
+  const to = await forwardOf(r, ticket);
+  if (!to) return;
+  const slug = (await r.board.get()).slug;
+  throw new OrbitError("ticket_moved", { message: `${movedText(slug, ticket.number, to)}; use ${to.board_slug}#${to.number}.` });
 }
 
 /**
@@ -303,10 +363,17 @@ export type HistoryEntry = OrbitEvent & { body: unknown };
  * In Progress), asks and finishes, each event's data parsed as `body`.
  */
 export async function ticketHistory(c: BoardCtx, ticketId: Id): Promise<HistoryEntry[]> {
+  const lanes = ["state_changed", "agent_claimed", "checkpoint_requested", "agent_completed"];
   return c.data.read(async (r) => {
     await ticketOn(r, ticketId);
-    const events = await r.events.list({ ticketId, types: ["state_changed", "agent_claimed", "checkpoint_requested", "agent_completed"] });
-    const entries = events.map((event) => ({ ...event, body: JSON.parse(event.body_json) as unknown }));
+    const events = await r.events.list({ ticketId, types: [...lanes, MOVED_IN, MOVED_HISTORY] });
+    // A moved card's history from its earlier board reads as it was there.
+    const entries = events.flatMap((event): HistoryEntry[] => {
+      if (event.type !== MOVED_HISTORY) return [{ ...event, body: JSON.parse(event.body_json) as unknown }];
+      const kept = bodyOf(event.body_json);
+      const type = asText(kept.type);
+      return lanes.includes(type) ? [{ ...event, type, body: kept.body ?? {} }] : [];
+    });
     // A take that left the card where it was (a takeover in place) moved nothing.
     return entries.filter((entry) => entry.type !== "agent_claimed" || movedLanes(entry.body));
   });

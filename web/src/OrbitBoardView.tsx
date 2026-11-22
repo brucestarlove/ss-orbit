@@ -4,7 +4,6 @@
 // its own client.
 
 import { useEffect, useState } from "react";
-import { Toaster } from "@starlove/ui-react/toaster";
 import type { OrbitClient } from "../../src/client/types.ts";
 import { CardActionMenu } from "./board/CardActionMenu.tsx";
 import { ArtifactDrawer } from "./card/ArtifactDrawer.tsx";
@@ -18,6 +17,7 @@ import { CreateCard } from "./topbar/CreateCard.tsx";
 import { Dialogs } from "./topbar/Dialogs.tsx";
 import { Topbar } from "./topbar/Topbar.tsx";
 import { ErrorBoundary, WorkspaceFailed } from "./ui/ErrorBoundary.tsx";
+import { Toasts } from "./ui/Toasts.tsx";
 
 /** The workspace for a client; `app`, when given, is one made (and primed) for that client already. */
 export function OrbitBoardView({ client, app: made }: { client: OrbitClient; app?: OrbitApp }) {
@@ -44,7 +44,7 @@ export function OrbitBoardView({ client, app: made }: { client: OrbitClient; app
         <Dialogs />
         <CardActionMenu />
         <EscapeKey />
-        <Toaster position="bottom-right" />
+        <Toasts />
       </OrbitContext>
     </ErrorBoundary>
   );

@@ -8,10 +8,10 @@ import { drag, expect, fresh, test } from "./support/fixtures.mjs";
 const TITLE = "Selectable search result title for dragging across";
 const NOTES = Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of the notes, long enough to select across.`).join("\n");
 
-/** A point outside every flyout that no other handler claims: the first lane's title. */
+/** A point outside every flyout that no other handler claims: the middle of the first lane's header, past its name (a click on the name edits it). */
 async function neutralPoint(page) {
-  const box = await page.getByRole("main").getByRole("heading", { level: 2 }).first().boundingBox();
-  return { x: box.x + 8, y: box.y + box.height / 2 };
+  const box = await page.getByRole("main").locator(".lane-head").first().boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 const selectionIn = (locator) => locator.evaluate((el) => el.selectionEnd - el.selectionStart);
@@ -91,12 +91,11 @@ test.describe("Notes For You", () => {
     await fresh(page, boardUrl);
     await page.getByRole("button", { name: /^Show board notes: Line 1/ }).click();
     const dialog = page.getByRole("dialog", { name: "Notes For You" });
-    // The notes are text (no role); the button beside them is how a keyboard edits them.
+    // The notes are text in a named group, which a click or Enter edits.
     const read = dialog.locator("[data-edit-field=project_notes]");
     await expect(read).toBeVisible();
     return { dialog, read, editor: dialog.getByRole("textbox", { name: "Edit Notes For You" }) };
   }
-  const openNotesButton = (dialog) => dialog.getByRole("button", { name: "Edit notes" });
 
   test("dragging to select keeps the popover, the editor and the selection; outside closes; a click edits", async ({ page, orbit, pageErrors }) => {
     const board = await orbit.board("Notes check");
@@ -104,9 +103,8 @@ test.describe("Notes For You", () => {
     const url = orbit.boardUrl(board.slug);
 
     // Editing: select from the top of the editor and let go below the popover.
-    let read;
-    let { dialog, editor } = await openNotes(page, orbit, url);
-    await openNotesButton(dialog).click();
+    let { dialog, read, editor } = await openNotes(page, orbit, url);
+    await read.click();
     await expect(editor).toBeVisible();
     let box = await editor.boundingBox();
     let popover = await dialog.boundingBox();

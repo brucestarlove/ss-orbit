@@ -93,7 +93,7 @@ test("a person's drafts and focus survive an agent's writes, and catch up after"
   await fresh(page, orbit.boardUrl(board.slug));
   await activate(page.getByRole("button", { name: /^Show board notes/ }));
   const notesDialog = page.getByRole("dialog", { name: "Notes For You" });
-  await activate(notesDialog.getByRole("button", { name: "Edit notes" }));
+  await activate(notesDialog.getByRole("group", { name: /^Notes For You/ }));
   const notes = notesDialog.getByRole("textbox", { name: "Edit Notes For You" });
   await notes.fill("Board notes, being rewritten");
   await agentNote(other, "Yet more on the other card.");

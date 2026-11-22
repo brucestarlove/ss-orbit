@@ -114,7 +114,7 @@ function cmdHelp(session: Pick<Session, "actor" | "transport">, args: Args): Pro
     ...(shell ? [] : [...agentLines(session), ""]),
     "Boards:",
     `  ${say("boards")}: list boards; * marks the one commands use`,
-    `  ${say("boards new <name> [--slug s]")}: make a board`,
+    `  ${say("boards new <name> [--slug s] [--template todo-done|empty]")}: make a board`,
     shell ? `  ${say("boards link <board>")}: this repo's board, named in its orbit.json (commit it)` : "  boards link <board>: how a repo names its board (orbit.json)",
     shell ? `  ${say("boards use <board>")}: the default board for every folder on this computer` : "  boards use <board>: choose one for this session",
     `  With several boards and no default, name one: ${shell ? "orbit view garden, orbit card garden#12" : "view garden (kept for this session), garden#12"}, or --board garden.`,
@@ -185,7 +185,7 @@ export const COMMANDS: readonly Command[] = [
     readOnlyText: (positional) => (["new", ...LINKS].includes(positional[0] ?? "") ? null : `boards takes: ${BOARDS_USAGE}.`),
     usage: BOARDS_USAGE,
     summary: "list boards; create one; choose one (in a terminal, the default for every folder on this computer); link: the repo names its board in orbit.json",
-    flags: { slug: "value", "no-ai": "bool" },
+    flags: { slug: "value", "no-ai": "bool", template: "value" },
     run: cmdBoards
   },
   { name: "help", brief: "help [command]", aliases: ["?"], kind: "read", usage: "help [command]", summary: "this list, or one command", run: cmdHelp },
@@ -199,7 +199,16 @@ export const COMMANDS: readonly Command[] = [
     flags: { force: "bool", type: "value" },
     run: cmdTake
   },
-  { name: "move", brief: "move #n <lane>", aliases: ["mv"], kind: "write", usage: "move #n <lane>", summary: "move a card to a lane, named any way you like", run: cmdMove },
+  {
+    name: "move",
+    brief: "move #n <lane> [--to board]",
+    aliases: ["mv"],
+    kind: "write",
+    usage: "move #n <lane> | move #n --to <board> [lane]",
+    summary: "move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
+    flags: { to: "value" },
+    run: cmdMove
+  },
   {
     name: "new",
     text: true,
@@ -273,12 +282,22 @@ export function commandNamed(word: string): Command | undefined {
 }
 
 /** Refusals whose message says the way out (and carries no path), shown as they are. */
-const SAYS_WHAT_TO_DO = new Set(["board_file_missing", "board_files_busy"]);
+const SAYS_WHAT_TO_DO = new Set(["board_file_missing", "board_files_busy", "invalid_board_template", "ticket_moved", "move_same_board", "move_target_required", "move_source_changed"]);
+
+/** What an agent is told when the board lacks a lane its flow needs: the way out is a person's, in Settings. */
+const NEEDS_AGENT_LANES = "A person turns AI on in Settings, AI to add the agents' lanes.";
+const SAYS_LANE_MISSING: Record<string, string> = {
+  missing_in_progress_state: `This board has no In Progress lane. ${NEEDS_AGENT_LANES}`,
+  // The command language always names a lane it can find, so no Review lane is what leaves finish without one.
+  missing_review_state: `This board has no Review lane. ${NEEDS_AGENT_LANES}`,
+  missing_next_state: `This board has no Review lane. ${NEEDS_AGENT_LANES}`
+};
 
 /** Core errors are codes (invalid_state); say what they mean. A database's own message is never shown. */
 function explain(error: unknown): string {
   if (error instanceof CommandError) return error.message;
   if (error instanceof OrbitError && SAYS_WHAT_TO_DO.has(error.code) && error.message !== error.code) return error.message;
+  if (error instanceof OrbitError && SAYS_LANE_MISSING[error.code]) return SAYS_LANE_MISSING[error.code] ?? "";
   if (error instanceof OrbitError) return `Orbit refused: ${error.code.replace(/_/g, " ")}.`;
   return "Orbit refused: internal error.";
 }

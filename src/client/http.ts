@@ -147,6 +147,7 @@ export function createHttpClient(options: HttpClientOptions): OrbitClient {
         fields: Array.isArray(q.fields) ? q.fields.join(",") : q.fields,
         max_chars_per_field: q.max_chars_per_field
       }),
+    searchAll: (q) => get("/api/search/all", { q: q.q, current: q.current, per_board: q.per_board, limit: q.limit }),
     boards: {
       list: () => get("/api/boards"),
       create: (input) => request("POST", "/api/boards", { body: input }),
@@ -176,7 +177,9 @@ export function createHttpClient(options: HttpClientOptions): OrbitClient {
       dispatchPacket: (ticketId, opts, hint) => get(ticket(ticketId, "/dispatch-packet"), contextQuery(opts, hint)),
       history: (ticketId, hint) => get(ticket(ticketId, "/history"), hintQuery(hint)),
       relations: (ticketId, hint) => get(ticket(ticketId, "/relations"), hintQuery(hint)),
-      blockers: (ticketId, hint) => get(ticket(ticketId, "/blockers"), hintQuery(hint))
+      blockers: (ticketId, hint) => get(ticket(ticketId, "/blockers"), hintQuery(hint)),
+      movePlan: (ticketId, board, hint) => get(ticket(ticketId, "/move"), { ...hintQuery(hint), to: board }),
+      move: (ticketId, input, hint) => request("POST", ticket(ticketId, "/move"), { body: input, query: hintQuery(hint) })
     },
     comments: {
       list: (ticketId, hint) => get(ticket(ticketId, "/comments"), hintQuery(hint)),
@@ -223,6 +226,11 @@ export function createHttpClient(options: HttpClientOptions): OrbitClient {
     relations: {
       create: (input) => request("POST", "/api/relations", { body: input }),
       remove: (relationId, hint) => request("DELETE", `/api/relations/${id(relationId)}`, { query: hintQuery(hint) })
+    },
+    capture: {
+      get: () => get("/api/capture/board"),
+      set: (board) => request("PUT", "/api/capture/board", { body: { board } }),
+      add: (input) => request("POST", "/api/capture", { body: input })
     },
     agent: {
       claimNext: (hint, filters = {}) => request("POST", "/api/agent/claim-next", { body: { ...filters, ...hintQuery(hint) } }),

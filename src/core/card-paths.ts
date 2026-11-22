@@ -34,6 +34,19 @@ export function cardLinkFromInput(c: Ctx, boardId: Id, value: unknown): string {
 }
 
 /**
+ * The name of a card's own file inside its folder (`tickets/<card id>/plan.md`
+ * gives `plan.md`), which a move copies to the card's folder on its new
+ * board; null for any other link (a web address, someone else's file), which
+ * stays as it is written.
+ */
+export function ownArtifactName(link: string, cardId: Id): string | null {
+  const prefix = `tickets/${cardId}/`;
+  if (!link.startsWith(prefix)) return null;
+  const rest = link.slice(prefix.length);
+  return rest && !rest.split("/").some((segment) => segment === ".." || segment === "." || segment === "") ? rest : null;
+}
+
+/**
  * A link from an export or an older Orbit's data, which was made on another
  * machine or in another folder: a full path into a board's artifacts keeps
  * its part inside them; any other full path names a file this Orbit can't

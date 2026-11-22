@@ -4,13 +4,15 @@
 // archives shows up here.
 
 import { useEffect, useState } from "react";
+import type { MovedTo } from "../../../src/core/forwards.ts";
 import type { TicketView } from "../../../src/core/views.ts";
+import { MovedCard } from "../card/MovedCard.tsx";
 import { useBoard, useOrbit } from "../orbit/context.tsx";
 import { DetailCard } from "../ui/DetailCard.tsx";
 import { toast } from "../ui/toast.ts";
 import { Section } from "./parts.tsx";
 
-type Archive = { status: "loading" } | { status: "loaded"; tickets: TicketView[] } | { status: "failed"; message: string };
+type Archive = { status: "loading" } | { status: "loaded"; tickets: (TicketView & { moved_to?: MovedTo })[] } | { status: "failed"; message: string };
 
 export function ArchiveTab() {
   const app = useOrbit();
@@ -64,9 +66,10 @@ export function ArchiveTab() {
           {archive.status === "loaded" && archive.tickets.length === 0 ? <p className="sheet-note">No archived cards yet. To archive one, press the trash icon at the top of its card.</p> : null}
           {archive.status === "loaded" && archive.tickets.length > 0 ? (
             <div className="detail-card-grid">
-              {archive.tickets.map((ticket) => (
-                <DetailCard key={ticket.id} ticket={ticket} archive={{ onRestore: () => restore(ticket), onDelete: () => remove(ticket) }} />
-              ))}
+              {archive.tickets.map((ticket) =>
+                // A card moved to another board: its forward links there, with nothing to restore or delete.
+                ticket.moved_to ? <MovedCard key={ticket.id} ticket={ticket} to={ticket.moved_to} /> : <DetailCard key={ticket.id} ticket={ticket} archive={{ onRestore: () => restore(ticket), onDelete: () => remove(ticket) }} />
+              )}
             </div>
           ) : null}
         </div>

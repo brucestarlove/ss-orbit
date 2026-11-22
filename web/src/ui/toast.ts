@@ -1,9 +1,22 @@
 // Toasts, on ss-ui's Toaster (sonner). One message is said once: a drawer's
 // parallel reads failing together would otherwise stack identical toasts. A
 // toast with an action (Undo) stays its own.
+//
+// The library loads after the board paints (./Toasts.tsx), so it stays out of
+// the first load. Its Toaster shows only toasts made while it listens, so a
+// toast asked for before then waits here until it does.
 
-import { toast as sonner } from "sonner";
 import type { ExternalToast } from "sonner";
+
+let listening: () => void = () => undefined;
+const ready = new Promise<void>((resolve) => {
+  listening = resolve;
+});
+
+/** Called once the Toaster has mounted and listens: toasts that waited show now. */
+export function toasterListening(): void {
+  listening();
+}
 
 type Kind = "info" | "success" | "warning" | "error" | "removed";
 
@@ -20,23 +33,27 @@ function show(kind: Kind, message: string, options: { duration?: number; action?
   } else {
     extra.id = `${kind}:${message}`;
   }
-  switch (kind) {
-    case "info":
-      sonner.info(message, extra);
-      break;
-    case "success":
-      sonner.success(message, extra);
-      break;
-    case "warning":
-      sonner.warning(message, extra);
-      break;
-    case "error":
-      sonner.error(message, extra);
-      break;
-    case "removed":
-      sonner(message, extra);
-      break;
-  }
+  void ready
+    .then(() => import("sonner"))
+    .then(({ toast: sonner }) => {
+      switch (kind) {
+        case "info":
+          sonner.info(message, extra);
+          break;
+        case "success":
+          sonner.success(message, extra);
+          break;
+        case "warning":
+          sonner.warning(message, extra);
+          break;
+        case "error":
+          sonner.error(message, extra);
+          break;
+        case "removed":
+          sonner(message, extra);
+          break;
+      }
+    });
 }
 
 export const toast = {

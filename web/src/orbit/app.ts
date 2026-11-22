@@ -45,6 +45,8 @@ export class OrbitApp {
   private wasDown = false;
   private wasLive = false;
   private started = false;
+  /** Cards the person is adding through a screen that announces them itself (quick capture): their live "Card created" is skipped. */
+  private announced: { title: string; at: number }[] = [];
 
   constructor(client: OrbitClient) {
     this.client = client;
@@ -209,9 +211,18 @@ export class OrbitApp {
   private say(type: string, change: BoardChange, ticket: Ticket | undefined): void {
     const text = (value: unknown): string => (typeof value === "string" ? value : "");
     switch (type) {
-      case "ticket_created":
-        toast.success(`Card created: ${text(change.data.title) || "New card"}`);
+      case "ticket_created": {
+        const title = text(change.data.title);
+        const now = Date.now();
+        this.announced = this.announced.filter((entry) => now - entry.at < 15_000);
+        const mine = this.announced.findIndex((entry) => entry.title === title);
+        if (mine >= 0) {
+          this.announced.splice(mine, 1);
+          return;
+        }
+        toast.success(`Card created: ${title || "New card"}`);
         return;
+      }
       case "state_changed":
         toast.info(`${ticket ? `#${ticket.number} ${ticket.title}` : "Card"} → ${text(change.data.to)}`);
         return;
@@ -298,6 +309,11 @@ export class OrbitApp {
   }
 
   // ------------------------------------------------------------------ UI
+
+  /** A card the person is about to add, whose screen says so itself: the board's own "Card created" stays quiet for it. */
+  announceOwnCard(title: string): void {
+    this.announced.push({ title, at: Date.now() });
+  }
 
   closePopovers(): void {
     const ui = this.ui.getState();

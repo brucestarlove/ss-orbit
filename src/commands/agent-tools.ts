@@ -50,7 +50,7 @@ export function commandTools(): ToolDefinition[] {
     {
       name: "orbit_write",
       description:
-        "Change the user's Orbit board. One command line; long text (summary, note, description, question) goes in text. " +
+        "Change the user's Orbit board. One command line; long text goes in text. " +
         "Loop: take [#n] -> do the work -> finish #n (text: what changed, how you checked; it goes to Review, never Done unless asked). " +
         "Goal unclear: ask #n (text: what's missing), then stop. " +
         `Also: ${usages("write", ["take", "finish", "ask"])}.`,

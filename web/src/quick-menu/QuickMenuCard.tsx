@@ -29,6 +29,7 @@ import type { ConfigStorage } from "./config.ts";
 import { EditLayout } from "./EditLayout.tsx";
 import { Icon } from "./icons.tsx";
 import { MenuContext } from "./menu-context.ts";
+import { NewCard } from "./NewCard.tsx";
 import type { Menu } from "./menu-context.ts";
 import type { QuickMenuAdapter } from "./model.ts";
 import { QM, cssVars } from "./parts.tsx";
@@ -91,7 +92,7 @@ export function QuickMenuCard({ adapter, open, onClose, opener, ...rest }: Quick
     }
   });
 
-  const menu: Menu = { s, view, adapter, cardId, actions, swipe, drag, close: visit.close };
+  const menu: Menu = { s, view, adapter, open, cardId, actions, swipe, drag, close: visit.close };
   const board = view.boardById(adapter.currentBoardId);
   const top = visit.place.top === null ? undefined : cssVars({ "--qm-top": `${visit.place.top}px` });
 
@@ -108,6 +109,7 @@ export function QuickMenuCard({ adapter, open, onClose, opener, ...rest }: Quick
         aria-labelledby={`${cardId}-title`}
         hidden={!shown}
         data-mode={view.mode}
+        data-focus-field={adapter.capture?.focusField ? "" : undefined}
         style={top}
         onClickCapture={swipe.clickCapture}
       >
@@ -132,14 +134,21 @@ export function QuickMenuCard({ adapter, open, onClose, opener, ...rest }: Quick
             </button>
           </div>
         </div>
+        {adapter.capture ? <NewCard capture={adapter.capture} /> : null}
         <div className="qm-main">{s.editing ? <EditLayout /> : view.mode === "phone" ? <TabsLayout /> : <ColumnsLayout />}</div>
         <div className="qm-toast-slot">
           {s.toast && (
             <div key="toast" data-k="toast" className="qm-toast">
               <span className="qm-toast-text">{s.toast.text}</span>
-              <button {...QM} className="qm-link-btn" data-act="undo" data-fk="undo" onClick={actions.undo}>
-                Undo
-              </button>
+              {s.toast.card ? (
+                <button {...QM} className="qm-link-btn" data-act="open-card" data-fk="open-card" onClick={() => actions.openCaptured(s.toast?.card)}>
+                  Open
+                </button>
+              ) : s.toast.undo ? (
+                <button {...QM} className="qm-link-btn" data-act="undo" data-fk="undo" onClick={actions.undo}>
+                  Undo
+                </button>
+              ) : null}
             </div>
           )}
         </div>

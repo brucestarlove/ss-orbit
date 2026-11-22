@@ -10,7 +10,7 @@
           "",
           "Boards:",
           "  boards: list boards; * marks the one commands use",
-          "  boards new <name> [--slug s]: make a board",
+          "  boards new <name> [--slug s] [--template todo-done|empty]: make a board",
           "  boards link <board>: how a repo names its board (orbit.json)",
           "  boards use <board>: choose one for this session",
           "  With several boards and no default, name one: view garden (kept for this session), garden#12, or --board garden.",
@@ -30,7 +30,7 @@
           "  help [command]: this list, or one command",
           "Write:",
           "  take [#n] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
-          "  move #n <lane>: move a card to a lane, named any way you like",
+          "  move #n <lane> | move #n --to <board> [lane]: move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "  new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]: create a card; its description as text",
           "  edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
           "  note #n | note [#n] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
@@ -71,7 +71,7 @@
         "lines": [
           "Boards:",
           "  orbit boards: list boards; * marks the one commands use",
-          "  orbit boards new <name> [--slug s]: make a board",
+          "  orbit boards new <name> [--slug s] [--template todo-done|empty]: make a board",
           "  orbit boards link <board>: this repo's board, named in its orbit.json (commit it)",
           "  orbit boards use <board>: the default board for every folder on this computer",
           "  With several boards and no default, name one: orbit view garden, orbit card garden#12, or --board garden.",
@@ -91,7 +91,7 @@
           "  orbit help [command]: this list, or one command",
           "Write:",
           "  orbit take [12] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
-          "  orbit move 12 <lane>: move a card to a lane, named any way you like",
+          "  orbit move 12 <lane> | move 12 --to <board> [lane]: move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "  orbit new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent 12]: create a card; its description as text",
           "  orbit edit 12 [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent 12|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
           "  orbit note 12 | note [12] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
@@ -134,7 +134,7 @@
           "",
           "Boards:",
           "  boards: list boards; * marks the one commands use",
-          "  boards new <name> [--slug s]: make a board",
+          "  boards new <name> [--slug s] [--template todo-done|empty]: make a board",
           "  boards link <board>: how a repo names its board (orbit.json)",
           "  boards use <board>: choose one for this session",
           "  With several boards and no default, name one: view garden (kept for this session), garden#12, or --board garden.",
@@ -154,7 +154,7 @@
           "  help [command]: this list, or one command",
           "Write:",
           "  take [#n] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
-          "  move #n <lane>: move a card to a lane, named any way you like",
+          "  move #n <lane> | move #n --to <board> [lane]: move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "  new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]: create a card; its description as text",
           "  edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
           "  note #n | note [#n] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
@@ -225,7 +225,7 @@
             "kind": "read",
             "name": "boards",
             "summary": "list boards; create one; choose one (in a terminal, the default for every folder on this computer); link: the repo names its board in orbit.json",
-            "usage": "boards | boards new <name> [--slug s] | boards use <board> | boards link <board> | boards unlink"
+            "usage": "boards | boards new <name> [--slug s] [--template todo-done|empty] | boards use <board> | boards link <board> | boards unlink"
           },
           {
             "kind": "read",
@@ -242,8 +242,8 @@
           {
             "kind": "write",
             "name": "move",
-            "summary": "move a card to a lane, named any way you like",
-            "usage": "move #n <lane>"
+            "summary": "move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
+            "usage": "move #n <lane> | move #n --to <board> [lane]"
           },
           {
             "kind": "write",
@@ -303,7 +303,7 @@
       },
       "kind": "read",
       "ok": true,
-      "text": "{\"commands\":[{\"name\":\"view\",\"usage\":\"view [board] [--all] [--lane L]\",\"summary\":\"the board: lanes in order, one line per open card\",\"kind\":\"read\"},{\"name\":\"card\",\"usage\":\"card #n [--comments]\",\"summary\":\"one card: its facts, links and text; --comments for the discussion\",\"kind\":\"read\"},{\"name\":\"journal\",\"usage\":\"journal [board]\",\"summary\":\"the board's rules for agents, and its journal of decisions and lessons\",\"kind\":\"read\"},{\"name\":\"find\",\"usage\":\"find <words>\",\"summary\":\"cards matching words, one line each\",\"kind\":\"read\"},{\"name\":\"changes\",\"usage\":\"changes [--since 2h]\",\"summary\":\"what happened on the board lately (default: the last 24h)\",\"kind\":\"read\"},{\"name\":\"boards\",\"usage\":\"boards | boards new <name> [--slug s] | boards use <board> | boards link <board> | boards unlink\",\"summary\":\"list boards; create one; choose one (in a terminal, the default for every folder on this computer); link: the repo names its board in orbit.json\",\"kind\":\"read\"},{\"name\":\"help\",\"usage\":\"help [command]\",\"summary\":\"this list, or one command\",\"kind\":\"read\"},{\"name\":\"take\",\"usage\":\"take [#n] [--force]\",\"summary\":\"claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps\",\"kind\":\"write\"},{\"name\":\"move\",\"usage\":\"move #n <lane>\",\"summary\":\"move a card to a lane, named any way you like\",\"kind\":\"write\"},{\"name\":\"new\",\"usage\":\"new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]\",\"summary\":\"create a card; its description as text\",\"kind\":\"write\"},{\"name\":\"edit\",\"usage\":\"edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]\",\"summary\":\"change a card's fields; text replaces its description (or the field flagged)\",\"kind\":\"write\"},{\"name\":\"note\",\"usage\":\"note #n | note [#n] --decision|--lesson <title>\",\"summary\":\"a comment on a card (text), or a decision or lesson for the board's journal\",\"kind\":\"write\"},{\"name\":\"ask\",\"usage\":\"ask #n\",\"summary\":\"the goal or \\\"done\\\" is unclear: post what's missing (text) and hand the card to a person, then stop\",\"kind\":\"write\"},{\"name\":\"finish\",\"usage\":\"finish #n [--pr URL] [--lane L]\",\"summary\":\"done working: the summary (text) of what changed and how you checked; moves the card to Review\",\"kind\":\"write\"},{\"name\":\"link\",\"usage\":\"link #a blocks|blocked-by|relates #b\",\"summary\":\"say one card blocks (or relates to) another\",\"kind\":\"write\"},{\"name\":\"unlink\",\"usage\":\"unlink #a #b\",\"summary\":\"remove the links between two cards\",\"kind\":\"write\"},{\"name\":\"archive\",\"usage\":\"archive #n\",\"summary\":\"put a card away (restore brings it back)\",\"kind\":\"write\"},{\"name\":\"restore\",\"usage\":\"restore #n\",\"summary\":\"bring an archived card back\",\"kind\":\"write\"}]}"
+      "text": "{\"commands\":[{\"name\":\"view\",\"usage\":\"view [board] [--all] [--lane L]\",\"summary\":\"the board: lanes in order, one line per open card\",\"kind\":\"read\"},{\"name\":\"card\",\"usage\":\"card #n [--comments]\",\"summary\":\"one card: its facts, links and text; --comments for the discussion\",\"kind\":\"read\"},{\"name\":\"journal\",\"usage\":\"journal [board]\",\"summary\":\"the board's rules for agents, and its journal of decisions and lessons\",\"kind\":\"read\"},{\"name\":\"find\",\"usage\":\"find <words>\",\"summary\":\"cards matching words, one line each\",\"kind\":\"read\"},{\"name\":\"changes\",\"usage\":\"changes [--since 2h]\",\"summary\":\"what happened on the board lately (default: the last 24h)\",\"kind\":\"read\"},{\"name\":\"boards\",\"usage\":\"boards | boards new <name> [--slug s] [--template todo-done|empty] | boards use <board> | boards link <board> | boards unlink\",\"summary\":\"list boards; create one; choose one (in a terminal, the default for every folder on this computer); link: the repo names its board in orbit.json\",\"kind\":\"read\"},{\"name\":\"help\",\"usage\":\"help [command]\",\"summary\":\"this list, or one command\",\"kind\":\"read\"},{\"name\":\"take\",\"usage\":\"take [#n] [--force]\",\"summary\":\"claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps\",\"kind\":\"write\"},{\"name\":\"move\",\"usage\":\"move #n <lane> | move #n --to <board> [lane]\",\"summary\":\"move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there\",\"kind\":\"write\"},{\"name\":\"new\",\"usage\":\"new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]\",\"summary\":\"create a card; its description as text\",\"kind\":\"write\"},{\"name\":\"edit\",\"usage\":\"edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]\",\"summary\":\"change a card's fields; text replaces its description (or the field flagged)\",\"kind\":\"write\"},{\"name\":\"note\",\"usage\":\"note #n | note [#n] --decision|--lesson <title>\",\"summary\":\"a comment on a card (text), or a decision or lesson for the board's journal\",\"kind\":\"write\"},{\"name\":\"ask\",\"usage\":\"ask #n\",\"summary\":\"the goal or \\\"done\\\" is unclear: post what's missing (text) and hand the card to a person, then stop\",\"kind\":\"write\"},{\"name\":\"finish\",\"usage\":\"finish #n [--pr URL] [--lane L]\",\"summary\":\"done working: the summary (text) of what changed and how you checked; moves the card to Review\",\"kind\":\"write\"},{\"name\":\"link\",\"usage\":\"link #a blocks|blocked-by|relates #b\",\"summary\":\"say one card blocks (or relates to) another\",\"kind\":\"write\"},{\"name\":\"unlink\",\"usage\":\"unlink #a #b\",\"summary\":\"remove the links between two cards\",\"kind\":\"write\"},{\"name\":\"archive\",\"usage\":\"archive #n\",\"summary\":\"put a card away (restore brings it back)\",\"kind\":\"write\"},{\"name\":\"restore\",\"usage\":\"restore #n\",\"summary\":\"bring an archived card back\",\"kind\":\"write\"}]}"
     },
     "headers": {
       "content-type": "application/json; charset=utf-8"
@@ -335,7 +335,7 @@
           "",
           "Boards:",
           "  boards: list boards; * marks the one commands use",
-          "  boards new <name> [--slug s]: make a board",
+          "  boards new <name> [--slug s] [--template todo-done|empty]: make a board",
           "  boards link <board>: how a repo names its board (orbit.json)",
           "  boards use <board>: choose one for this session",
           "  With several boards and no default, name one: view garden (kept for this session), garden#12, or --board garden.",
@@ -355,7 +355,7 @@
           "  help [command]: this list, or one command",
           "Write:",
           "  take [#n] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
-          "  move #n <lane>: move a card to a lane, named any way you like",
+          "  move #n <lane> | move #n --to <board> [lane]: move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "  new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]: create a card; its description as text",
           "  edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
           "  note #n | note [#n] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
@@ -901,7 +901,7 @@
       "ok": true,
       "text": {
         "lines": [
-          "boards | boards new <name> [--slug s] | boards use <board> | boards link <board> | boards unlink",
+          "boards | boards new <name> [--slug s] [--template todo-done|empty] | boards use <board> | boards link <board> | boards unlink",
           "list boards; create one; choose one (in a terminal, the default for every folder on this computer); link: the repo names its board in orbit.json",
           "A command uses the board it names, else this session's (view <board>), else the repo's orbit.json, else this computer's default, else the only board.",
           "boards link <board> says how a repo names its board in orbit.json; Orbit writes no files from here.",
@@ -1097,8 +1097,8 @@
       "ok": true,
       "text": {
         "lines": [
-          "move #n <lane>",
-          "move a card to a lane, named any way you like",
+          "move #n <lane> | move #n --to <board> [lane]",
+          "move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "Also: mv.",
           "Takes no text."
         ]
@@ -1129,8 +1129,8 @@
       "ok": true,
       "text": {
         "lines": [
-          "move #n <lane>",
-          "move a card to a lane, named any way you like",
+          "move #n <lane> | move #n --to <board> [lane]",
+          "move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "Also: mv.",
           "Takes no text."
         ]
@@ -1701,7 +1701,7 @@
           "",
           "Boards:",
           "  boards: list boards; * marks the one commands use",
-          "  boards new <name> [--slug s]: make a board",
+          "  boards new <name> [--slug s] [--template todo-done|empty]: make a board",
           "  boards link <board>: how a repo names its board (orbit.json)",
           "  boards use <board>: choose one for this session",
           "  With several boards and no default, name one: view garden (kept for this session), garden#12, or --board garden.",
@@ -1721,7 +1721,7 @@
           "  help [command]: this list, or one command",
           "Write:",
           "  take [#n] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
-          "  move #n <lane>: move a card to a lane, named any way you like",
+          "  move #n <lane> | move #n --to <board> [lane]: move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "  new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]: create a card; its description as text",
           "  edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
           "  note #n | note [#n] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
@@ -4353,7 +4353,7 @@
       "board": null,
       "kind": "write",
       "ok": false,
-      "text": "boards takes: boards | boards new <name> [--slug s] | boards use <board> | boards link <board> | boards unlink."
+      "text": "boards takes: boards | boards new <name> [--slug s] [--template todo-done|empty] | boards use <board> | boards link <board> | boards unlink."
     },
     "headers": {
       "content-type": "application/json; charset=utf-8"
@@ -4434,7 +4434,7 @@
           "",
           "Boards:",
           "  boards: list boards; * marks the one commands use",
-          "  boards new <name> [--slug s]: make a board",
+          "  boards new <name> [--slug s] [--template todo-done|empty]: make a board",
           "  boards link <board>: how a repo names its board (orbit.json)",
           "  boards use <board>: choose one for this session",
           "  With several boards and no default, name one: view garden (kept for this session), garden#12, or --board garden.",
@@ -4454,7 +4454,7 @@
           "  help [command]: this list, or one command",
           "Write:",
           "  take [#n] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
-          "  move #n <lane>: move a card to a lane, named any way you like",
+          "  move #n <lane> | move #n --to <board> [lane]: move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "  new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]: create a card; its description as text",
           "  edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
           "  note #n | note [#n] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
@@ -4497,7 +4497,7 @@
           "",
           "Boards:",
           "  boards: list boards; * marks the one commands use",
-          "  boards new <name> [--slug s]: make a board",
+          "  boards new <name> [--slug s] [--template todo-done|empty]: make a board",
           "  boards link <board>: how a repo names its board (orbit.json)",
           "  boards use <board>: choose one for this session",
           "  With several boards and no default, name one: view garden (kept for this session), garden#12, or --board garden.",
@@ -4517,7 +4517,7 @@
           "  help [command]: this list, or one command",
           "Write:",
           "  take [#n] [--force]: claim a card (with no card named: the next AI Ready card); returns it with the board's rules and next steps",
-          "  move #n <lane>: move a card to a lane, named any way you like",
+          "  move #n <lane> | move #n --to <board> [lane]: move a card to a lane, named any way you like; --to moves it (an epic with its sub-cards) to another board, and its old #n leads there",
           "  new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]: create a card; its description as text",
           "  edit #n [--title T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--type T] [--parent #n|none] [--nebula URL|none] [--plan|--summary|--revisions]: change a card's fields; text replaces its description (or the field flagged)",
           "  note #n | note [#n] --decision|--lesson <title>: a comment on a card (text), or a decision or lesson for the board's journal",
@@ -5808,7 +5808,7 @@
       "board": null,
       "kind": "write",
       "ok": false,
-      "text": "Move #5 where? Usage: move #n <lane>"
+      "text": "Move #5 where? Usage: move #n <lane> | move #n --to <board> [lane]"
     },
     "headers": {
       "content-type": "application/json; charset=utf-8"

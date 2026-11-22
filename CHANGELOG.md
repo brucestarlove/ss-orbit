@@ -1,5 +1,70 @@
 # Changelog
 
+## 2.0.3 (2026-11-22)
+
+Orbit 2.0.3 helps when you keep more than one board. You can search all of them at once, move a card from one board to another, shape your lanes right on the board, start a Life or Home board from a template, and capture a card with one key. Your 2.0 boards open as they are.
+
+### Highlights
+
+- **Search across boards.** The chip in the top bar's search box switches between **This board** and **All boards**. With **All boards**, results are grouped by board, the board you're on first. It's for people: agents can't search across boards.
+- **Move a card to another board,** with its epic's sub-cards if it has them.
+  - Open the card's menu, choose **Move to**, then **Another board…**. The open card's header has a move button too (**Move to another board**).
+  - Pick the board and, if you like, the **Lane**, then **Move**. Orbit suggests the lane with the same role, then the same name, then the board's default.
+  - The card's comments, labels, images, plan files and history go with it. It gets a new number on its new board.
+  - Its old reference still opens it, and Orbit says where it went. Changing the card through the old reference is refused, with the new reference in the answer.
+  - In **Settings → Card Archive**, the card's old place reads "moved to" its new one, with a link.
+- **Lanes on the board.**
+  - Click a lane's name to rename it where it is. AI Ready keeps its name while AI is on, because agents take cards from it by name.
+  - Each lane header has a menu: **Add lane to the left**, **Add lane to the right**, **Make default**, **Move left**, **Move right** and **Delete**. An item Orbit can't do is greyed out and says why, such as "It holds 3 cards".
+  - Drag a header to reorder, or use **Add lane** at the board's right end.
+- **Board templates in New Board.** Under **Start with**, choose:
+  - **Standard**: Backlog to Done, with the lanes for your agents' work, as before.
+  - **To do and Done**: two lanes, for a Life, Home or General board where tasks get dumped. It becomes your capture board when you don't have one.
+  - **Empty**: one lane, with its name open for you to type.
+  - **To do and Done** and **Empty** start with AI off. **Settings → AI** says what turning it on adds: the AI Ready, In Progress and Review lanes.
+- **Quick capture.** The quick menu has a **New card** row: type a title, pick a board, **Add**. Press `n` when you aren't typing in a field to open it with the title ready. The row starts on your capture board, tagged **Capture**; **Use as my capture board** and **Stop using as my capture board** change it. It's your choice alone: agents can't change it.
+
+### For agents
+
+- **`move #12 --to <board> [lane]`** moves a card, and an epic's sub-cards, to another board. In a shell it's `orbit move 12 --to life`. Name the lane after the card, or leave it out and Orbit picks by role, then name, then the board's default. (`--to` names the target; `--board` still names the board a command reads.) Agents may move cards.
+  - The answer names the new reference: `#12 -> life#14 (Todo).`, with `, with 2 sub-cards` when an epic moved. With `--json` it also gives the new `link` (`orbit:card/life/14`), a `move_id` and each card's old and new number.
+  - `move_same_board` (400) and `move_target_required` (400) say the card is already there or no board was named; the command language says it in a sentence. `move_source_changed` (409) means the card kept changing while it moved. Its copy is on the new board, so run the move again to finish.
+- **The old reference.** `card garden#12` still answers the moved card, and its first line says `garden#12 moved to life#14.` Every other command that names `garden#12` is refused with `garden#12 moved to life#14; use life#14.` Over the JSON API that is `ticket_moved` (409), for archive, restore and delete too.
+- **`orbit boards new <name> --template todo-done|empty`** makes a board from a template. `standard` is the default. An unknown name is refused with `invalid_board_template` (400) and the list of templates.
+- **On a board without the agents' lanes** (a To do and Done or Empty board), `take` and `finish` say `This board has no In Progress lane. A person turns AI on in Settings, AI to add the agents' lanes.` (or no Review lane).
+- **Refusals, by name:**
+  - `all_boards_search_for_people_only` (403): an agent can't search across boards. `find` still searches the board you name.
+  - `capture_board_person_only` (403): an agent can't choose the capture board. It can still add a card to a board it names.
+  - `agent_lane_needed` (409): AI Ready, In Progress and Review can't be deleted while AI is on, by anyone.
+
+### What changed
+
+- The move dialog's **Lane** field is Orbit's own dropdown, not the browser's list. The board you pick has the animated ring, and **Move** looks like the app's other main buttons.
+- The card menu shows **Priority** and **Type** as their coloured pills: maybe, low, med, high and urgent; epic, feature, task and bug.
+- Your board notes, in **Notes For You**, edit where they are: open them, click the notes and type. There's no Edit button, in the top bar or in **Settings → Notes**. **Settings → AI → Agent instructions** works the same way.
+- A board or card whose name is a single character shows that character in agents' answers, not "…".
+- Saved text shows at once, without waiting for the server: board notes, agent instructions, and a card's title, description and AI fields.
+- A card's labels on the board read as you typed them, as the open card shows them, instead of in capitals.
+- A message's close button is a small X inside its right edge, and it closes the message when you click it.
+- While AI is off, you can delete the In Progress and Review lanes.
+
+### Safer
+
+- A move writes the new board first and clears the old place only after. If something stops it between the two, you have a copy and lose nothing. Run the move again and it finishes without making a second copy.
+- A card that changes while it moves is copied again, so a comment written at that moment isn't lost.
+- Card numbers are never reused. A moved card's old number stays taken.
+- A comment you hid from agents stays hidden from them on the moved card, by its new reference or its old one.
+- Agents can't search across boards or choose your capture board; both stay your call.
+- Ten new tests guard the move's safety and these refusals.
+
+### Your data
+
+- Nothing about how Orbit stores boards changed, so Orbit 2.0.0 reads data made by 2.0.3. In 2.0.0, a card you moved shows in its old board as an archived card whose description says where it went. Leave it archived: restoring it in 2.0.0 brings back a second, empty copy.
+- Your capture board is saved with Orbit's own settings, not inside a board.
+- To update, back up first with **Settings → Data → Version and updates → Back up all boards**, then run `npm install -g @starlove/orbit@latest` and restart Orbit. The same section shows your version and has **Check now**. The full guide is in [`docs/UPDATING.md`](docs/UPDATING.md).
+
+Orbit 2.0.1 and 2.0.2 were never published. Their work is in 2.0.3, so coming from 2.0.0 you get all of it at once.
+
 ## 2.0.0 (2026-11-14)
 
 Orbit 2.0 is a new Orbit, rebuilt from the ground up. It is faster for you and cheaper for your agents. It is calmer to look at, and safer to run. Your boards come with you in one command.

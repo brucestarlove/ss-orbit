@@ -20,7 +20,7 @@ export interface SearchInput {
 
 export type SearchMode = "ids" | "summary" | "full";
 
-interface Hit extends Ticket {
+export interface Hit extends Ticket {
   state_name: string;
   state_role: string | null;
   board_slug: string;
@@ -76,16 +76,14 @@ export interface SearchAnswer {
   results: SearchHit[];
 }
 
-export async function searchTickets(c: BoardCtx, input: SearchInput): Promise<SearchAnswer> {
-  const q = asText(input.q ?? "").trim();
-  const limit = Math.min(Number(input.limit || 20), 50);
-  const mode = modeOf(input);
-  const maxChars = positiveInt(input.max_chars_per_field, 0);
-  const fields = fieldsOf(input.fields);
-  if (!q) return { query: q, mode, results: [] };
-
-  const { hits, labels } = await c.data.read(async (r) => {
-    const number = numberQuery(q);
+/**
+ * The board's open cards that match `q`, best first, at most `limit`. With
+ * `byNumber`, a query that is a card number puts that card first; with
+ * `withLabels`, the labels of the cards found are read in the same snapshot.
+ */
+export async function rankedCards(c: BoardCtx, q: string, limit: number, options: { byNumber: boolean; withLabels: boolean }): Promise<{ hits: Hit[]; labels: Map<Id, Label[]> }> {
+  return c.data.read(async (r) => {
+    const number = options.byNumber ? numberQuery(q) : null;
     const ranked = new Map<Id, number>();
     if (number !== null) {
       const ticket = await r.tickets.byNumber(number);
@@ -98,8 +96,19 @@ export async function searchTickets(c: BoardCtx, input: SearchInput): Promise<Se
     const found: Hit[] = tickets.map((ticket) => ({ ...ticket, state_name: lanes.nameOf(ticket), state_role: lanes.roleOf(ticket), board_slug: c.board.slug, rank: ranked.get(ticket.id) ?? 0 }));
     found.sort((a, b) => a.rank - b.rank || b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id));
     const top = found.slice(0, limit);
-    return { hits: top, labels: await labelsByTicket(r, top.map((hit) => hit.id)) };
+    return { hits: top, labels: options.withLabels ? await labelsByTicket(r, top.map((hit) => hit.id)) : new Map<Id, Label[]>() };
   });
+}
+
+export async function searchTickets(c: BoardCtx, input: SearchInput): Promise<SearchAnswer> {
+  const q = asText(input.q ?? "").trim();
+  const limit = Math.min(Number(input.limit || 20), 50);
+  const mode = modeOf(input);
+  const maxChars = positiveInt(input.max_chars_per_field, 0);
+  const fields = fieldsOf(input.fields);
+  if (!q) return { query: q, mode, results: [] };
+
+  const { hits, labels } = await rankedCards(c, q, limit, { byNumber: true, withLabels: true });
 
   const results = hits.map((hit): SearchHit => {
     const cardLabels = labels.get(hit.id) ?? [];

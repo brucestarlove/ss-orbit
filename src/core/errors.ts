@@ -58,6 +58,11 @@ export const ERROR_CODES = {
   missing_review_state: "invalid",
   missing_next_state: "invalid",
 
+  // Lanes in place, and board templates
+  invalid_state_place: "invalid",
+  agent_lane_needed: "conflict",
+  invalid_board_template: "invalid",
+
   // Cards
   ticket_not_found: "not_found",
   missing_title: "invalid",
@@ -72,6 +77,12 @@ export const ERROR_CODES = {
   ticket_cannot_parent_itself: "invalid",
   ticket_parent_cycle: "invalid",
   missing_label: "invalid",
+
+  // Moving a card to another board
+  ticket_moved: "conflict",
+  move_target_required: "invalid",
+  move_same_board: "invalid",
+  move_source_changed: "conflict",
 
   // Comments
   comment_not_found: "not_found",
@@ -101,6 +112,9 @@ export const ERROR_CODES = {
   missing_message: "invalid",
   missing_summary: "invalid",
   invalid_since: "invalid",
+
+  // Search across boards
+  all_boards_search_for_people_only: "forbidden",
 
   // Review verdicts
   review_verdict_not_found: "not_found",
@@ -135,6 +149,10 @@ export const ERROR_CODES = {
   snapshot_missing_board: "invalid",
   import_requires_empty_board_or_replace_existing: "conflict",
   import_would_delete_hidden_comments: "conflict",
+
+  // Quick capture
+  capture_board_person_only: "forbidden",
+  capture_board_not_set: "invalid",
 
   // Requests (raised by the HTTP transport)
   not_found: "not_found",

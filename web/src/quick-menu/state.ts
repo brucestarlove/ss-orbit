@@ -5,13 +5,15 @@
 import { isDismissed, pinsOf, readConfig, readDismissed, sectionsOf } from "./config.ts";
 import type { ConfigDoc, ConfigStorage, Dismissal, Section, SectionId } from "./config.ts";
 import { RECENT_COUNT, agentName } from "./model.ts";
-import type { Layout, MenuBoard, MenuSession } from "./model.ts";
+import type { CapturedCard, Layout, MenuBoard, MenuSession } from "./model.ts";
 
 export interface Toast {
   id: number;
   text: string;
-  /** The session Undo brings back. */
+  /** The session Undo brings back; empty when the toast is about a card. */
   undo: string;
+  /** A card just added: the toast offers to open it instead of Undo. */
+  card?: CapturedCard;
 }
 
 export interface MenuState {

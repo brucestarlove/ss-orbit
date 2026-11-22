@@ -16,7 +16,7 @@
 //   E2E_RENDERS=1 npx playwright test --project=renders   the baseline renders
 //
 // Run with TEST_SCRATCH set (each Orbit's scratch folder goes under it) and
-// ORBIT_ACCESS_TOKEN unset. Orbits listen on ports 4350 to 4359.
+// ORBIT_ACCESS_TOKEN unset. Orbits listen on ports 4350 to 4359 (ORBIT_E2E_PORTS=<from>-<to> sets another range, ORBIT_E2E_OUTPUT another output folder).
 
 import { defineConfig } from "@playwright/test";
 
@@ -38,7 +38,7 @@ export default defineConfig({
   testDir: "e2e",
   testMatch: /\.spec\.mjs$/,
   globalSetup: "./e2e/support/global-setup.mjs",
-  outputDir: ".tmp/e2e-results",
+  outputDir: process.env.ORBIT_E2E_OUTPUT || ".tmp/e2e-results",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

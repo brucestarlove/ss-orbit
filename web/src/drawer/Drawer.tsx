@@ -79,11 +79,13 @@ interface DrawerShellProps {
   onTabSelect?: (id: string) => void;
   /** The trash button in the header (a card's drawer). */
   onArchive?: () => void;
+  /** The move-to-another-board button in the header (a card's drawer, when there is another board). */
+  onMove?: () => void;
   children: ReactNode;
 }
 
 /** The drawer's header (title, tabs, archive and close) and its scrolling body. */
-export function DrawerShell({ titleBlock, tabs, activeTab, onTabSelect, onArchive, children }: DrawerShellProps) {
+export function DrawerShell({ titleBlock, tabs, activeTab, onTabSelect, onArchive, onMove, children }: DrawerShellProps) {
   const app = useOrbit();
   const tabsRef = useRef<HTMLElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -103,6 +105,13 @@ export function DrawerShell({ titleBlock, tabs, activeTab, onTabSelect, onArchiv
             ))}
           </nav>
         </div>
+        <button type="button" id="drawerMoveBtn" className="drawer-move" aria-label="Move to another board" title="Move to another board" hidden={!onMove} onClick={onMove}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M8 12h8" />
+            <path d="m12 16 4-4-4-4" />
+          </svg>
+        </button>
         <button type="button" id="drawerArchiveBtn" className="drawer-archive" aria-label="Archive card" title="Archive card" hidden={!onArchive} onClick={onArchive}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 6h18" />

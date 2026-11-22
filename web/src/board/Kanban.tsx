@@ -1,31 +1,68 @@
 // The board: a lane per state, each with its cards (epics with their
 // children under them), or the welcome when there are no boards yet.
 
-import { useRef } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useShallow } from "zustand/shallow";
 import type { ReactNode } from "react";
 import type { State } from "../../../src/core/model.ts";
 import { features } from "../config.ts";
 import { canonicalTicketType, ticketLabel } from "../lib/format.ts";
-import { useBoard, useOrbit, useVisibleStates } from "../orbit/context.tsx";
+import { useBoard, useCurrentBoard, useOrbit, useVisibleStates } from "../orbit/context.tsx";
 import type { Ticket } from "../orbit/stores.ts";
 import { TypeIcon } from "../ui/icons.tsx";
+import { AddLaneColumn } from "./AddLane.tsx";
 import { Card } from "./Card.tsx";
+import { LaneHeader } from "./LaneHeader.tsx";
+import type { Side } from "./LaneHeader.tsx";
 import { useBoardPan } from "./useBoardPan.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 import type { CardDrag } from "./useCardDrag.ts";
+import { useLaneDrag } from "./useLaneDrag.ts";
+
+// A lane named in place is made from a lane's menu, so its code loads then.
+const NewLane = lazy(() => import("./NewLane.tsx").then((m) => ({ default: m.NewLane })));
 
 export function Kanban() {
   const app = useOrbit();
   const loaded = useBoard((s) => s.data !== null);
   const noBoards = useBoard((s) => s.data !== null && s.data.boards.length === 0);
+  const boardId = useBoard((s) => s.boardId);
+  const aiEnabled = useCurrentBoard()?.ai_enabled !== 0;
   const states = useVisibleStates();
   const drag = useCardDrag(app);
   const ref = useRef<HTMLDivElement>(null);
   useBoardPan(ref);
+  const laneDrag = useLaneDrag(ref, app);
+  // A lane being named beside another: it exists only once it has a name, so a live change can't take it away.
+  const [draft, setDraft] = useState<{ boardId: string; anchorId: string; side: Side } | null>(null);
+  const laneNodes: ReactNode[] = [];
+  for (const [index, state] of states.entries()) {
+    const here = draft && draft.boardId === boardId && draft.anchorId === state.id ? draft : null;
+    if (here?.side === "before") laneNodes.push(
+        <Suspense key="draft" fallback={null}>
+          <NewLane anchorId={state.id} side="before" onClose={() => setDraft(null)} />
+        </Suspense>
+      );
+    laneNodes.push(
+      <Lane key={state.id} state={state} drag={drag} index={index} total={states.length} aiEnabled={aiEnabled} dragging={laneDrag?.id === state.id} onAddBeside={(anchorId, side) => setDraft({ boardId, anchorId, side })} />
+    );
+    if (here?.side === "after") laneNodes.push(
+        <Suspense key="draft" fallback={null}>
+          <NewLane anchorId={state.id} side="after" onClose={() => setDraft(null)} />
+        </Suspense>
+      );
+  }
+  const showLanes = loaded && !noBoards;
   return (
     <div ref={ref} id="kanban" className="kanban" aria-live="polite" onDragOver={drag.over} onDrop={drag.drop}>
-      {loaded && noBoards ? <FirstRun /> : states.map((state) => <Lane key={state.id} state={state} drag={drag} />)}
+      {showLanes ? laneNodes : loaded ? <FirstRun /> : null}
+      {showLanes ? <AddLaneColumn /> : null}
+      {laneDrag ? <div className="lane-drop-marker" aria-hidden="true" style={{ left: `${laneDrag.marker.left}px`, top: `${laneDrag.marker.top}px`, height: `${laneDrag.marker.height}px` }} /> : null}
+      {laneDrag ? (
+        <div className="lane-drag-chip" aria-hidden="true" style={{ left: `min(${laneDrag.x + 14}px, calc(100vw - 10rem))`, top: `${laneDrag.y + 14}px` }}>
+          {laneDrag.name}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -63,9 +100,17 @@ function FirstRun() {
   );
 }
 
-const AI_READY_TITLE = "Cards with a goal and a “done when”, for an agent to take with orbit take";
+interface LaneProps {
+  state: State;
+  drag: CardDrag;
+  index: number;
+  total: number;
+  aiEnabled: boolean;
+  dragging: boolean;
+  onAddBeside: (laneId: string, side: Side) => void;
+}
 
-function Lane({ state, drag }: { state: State; drag: CardDrag }) {
+function Lane({ state, drag, index, total, aiEnabled, dragging, onAddBeside }: LaneProps) {
   const app = useOrbit();
   const tickets = useBoard((s) => s.lanes[state.id]);
   const epics = useBoard(useShallow((s) => (s.data?.tickets ?? []).filter((t) => t.board_id === s.boardId && canonicalTicketType(t.type) === "epic")));
@@ -74,28 +119,14 @@ function Lane({ state, drag }: { state: State; drag: CardDrag }) {
   const headingId = `lane-${state.id}`;
   return (
     <section
-      className={`column lane${isAiReady ? " column--ai-ready" : ""}`}
+      className={`column lane${isAiReady ? " column--ai-ready" : ""}${dragging ? " is-lane-dragging" : ""}`}
       data-flat=""
       data-accent={isAiReady ? "ai-ready" : undefined}
       data-state-id={state.id}
       data-state-name={state.name}
       aria-labelledby={headingId}
     >
-      <div className="column-head lane-head">
-        <h2 id={headingId} className="lane-title" title={isAiReady ? AI_READY_TITLE : undefined}>
-          {isAiReady ? <span className="agent-dot" aria-hidden="true" /> : null}
-          {state.name}
-        </h2>
-        <div className="column-head-actions lane-actions">
-          <button type="button" className="column-add-btn" data-variant="plus" data-add-to-state={state.id} title="New card" aria-label={`New card in ${state.name}`} onClick={(event) => {
-            event.stopPropagation();
-            app.openCreate(state.id);
-          }}>
-            +
-          </button>
-          <span className="count">{count}</span>
-        </div>
-      </div>
+      <LaneHeader state={state} headingId={headingId} isAiReady={isAiReady} cardCount={count} index={index} total={total} aiEnabled={aiEnabled} onAddBeside={onAddBeside} />
       {count === 0 || !tickets ? <EmptyState laneName={state.name} /> : <LaneBody tickets={tickets} epicList={epics} drag={drag} />}
       <button type="button" className="add-card-phantom" data-add-to-state={state.id} onClick={(event) => {
         event.stopPropagation();

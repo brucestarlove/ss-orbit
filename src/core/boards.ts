@@ -8,6 +8,8 @@ import type { BoardCtx, Ctx } from "./context.ts";
 import { OrbitError, isOrbitError } from "./errors.ts";
 import { record } from "./history.ts";
 import type { Board, BoardEntry, Id, LaneRole, RegisteredBoard, State } from "./model.ts";
+import { CAPTURE_BOARD_KEY, getCaptureBoard } from "./capture.ts";
+import { BOARD_TEMPLATES, DEFAULT_TEMPLATE_ID, templateNamed } from "./templates.ts";
 import { normalizeEntryType, requiredString, slugify, asText } from "./text.ts";
 import { Lanes, ticketView } from "./views.ts";
 import type { TicketView } from "./views.ts";
@@ -18,26 +20,56 @@ export interface NewBoardInput {
   slug?: unknown;
   repo_url?: unknown;
   default_branch?: unknown;
+  /** Whether AI starts on; the template's own answer when absent (on for Standard). */
   ai_enabled?: unknown;
-  /** The lanes to start with, as [name, role] pairs; the usual seven (six without AI) when absent. */
+  /** The id of a template in `BOARD_TEMPLATES`; Standard when absent. */
+  template?: unknown;
+  /**
+   * The lanes to start with, as [name, role] pairs, a third `true` marking the
+   * lane new cards land in (the first lane when none is marked). Not with a template.
+   */
   states?: unknown;
 }
 
-const LANES_WITH_AI: [string, LaneRole | null][] = [
-  ["Backlog", null],
-  ["Todo", null],
-  ["AI Ready", "ai_ready"],
-  ["In Progress", "in_progress"],
-  ["Review", "review"],
-  ["Done", "done"],
-  ["Cancelled", null]
-];
+interface Starting {
+  lanes: [string, LaneRole | null][];
+  /** Which of `lanes` new cards land in. */
+  defaultIndex: number;
+  ai: boolean;
+  /** Whether the board becomes its person's capture board when none is set. */
+  capture: boolean;
+}
 
-function startingLanes(input: NewBoardInput, aiEnabled: boolean): [string, LaneRole | null][] {
-  if (Array.isArray(input.states)) {
-    return input.states.filter(Array.isArray).map((pair: unknown[]) => [String(pair[0]), (pair[1] ?? null) as LaneRole | null]);
+/** The lanes, default lane and AI setting a new board starts with: from its template, or the `states` it was given. */
+function startingLanes(input: NewBoardInput): Starting {
+  const given = input.template !== undefined && input.template !== null && input.template !== "";
+  if (given && input.states !== undefined) {
+    throw new OrbitError("invalid_board_template", { message: "Give a template or the lanes to start with, not both." });
   }
-  return aiEnabled ? LANES_WITH_AI : LANES_WITH_AI.filter(([, role]) => role !== "ai_ready");
+  if (Array.isArray(input.states)) {
+    const pairs = input.states.filter(Array.isArray) as unknown[][];
+    const marked = pairs.findIndex((pair) => pair[2]);
+    return {
+      lanes: pairs.map((pair) => [String(pair[0]), (pair[1] ?? null) as LaneRole | null]),
+      defaultIndex: Math.max(marked, 0),
+      ai: input.ai_enabled === undefined ? true : Boolean(input.ai_enabled),
+      capture: false
+    };
+  }
+  const template = given ? templateNamed(input.template) : templateNamed(DEFAULT_TEMPLATE_ID);
+  if (!template) {
+    const said = JSON.stringify(String(input.template).slice(0, 40));
+    throw new OrbitError("invalid_board_template", { message: `No board template ${said}. Templates: ${BOARD_TEMPLATES.map((t) => t.id).join(", ")}.` });
+  }
+  const ai = input.ai_enabled === undefined ? template.ai : Boolean(input.ai_enabled);
+  // AI Ready is the agents' lane: a board with AI off starts without it.
+  const lanes = template.lanes.filter((lane) => ai || lane.role !== "ai_ready");
+  return {
+    lanes: lanes.map((lane) => [lane.name, lane.role]),
+    defaultIndex: Math.max(lanes.findIndex((lane) => lane.name === template.default_lane), 0),
+    ai,
+    capture: template.capture === true
+  };
 }
 
 /** Makes a board with its lanes, and lists it. Answers the board's own record. */
@@ -46,7 +78,9 @@ export async function createBoard(c: Ctx, input: NewBoardInput): Promise<Board> 
   const slug = slugify(input.slug || name);
   if (await c.store.boards.bySlug(slug)) throw new OrbitError("board_slug_taken");
   const at = c.clock.now();
-  const aiEnabled = input.ai_enabled === undefined ? true : Boolean(input.ai_enabled);
+  const starting = startingLanes(input);
+  if (!starting.lanes.length) throw new OrbitError("board_has_no_states");
+  const aiEnabled = starting.ai;
   const board: Board = {
     id: c.ids.next(),
     slug,
@@ -60,14 +94,15 @@ export async function createBoard(c: Ctx, input: NewBoardInput): Promise<Board> 
     updated_at: at
   };
   await c.store.boards.create(board, async (w) => {
-    let position = 0;
-    for (const [laneName, role] of startingLanes(input, aiEnabled)) {
-      await w.states.insert({ id: c.ids.next(), board_id: board.id, name: laneName, position: position++, is_default: laneName === "Todo" ? 1 : 0, role, created_at: at });
+    for (const [position, [laneName, role]] of starting.lanes.entries()) {
+      await w.states.insert({ id: c.ids.next(), board_id: board.id, name: laneName, position, is_default: position === starting.defaultIndex ? 1 : 0, role, created_at: at });
     }
     if (aiEnabled) await ensureAgentLanes(w, c, board.id);
     await record(w, c, "board_created", null, { board_id: board.id, slug });
   });
   c.changed(board.id);
+  // A person's first To do and Done board is where their quick captures go; an agent never chooses it.
+  if (starting.capture && !isAgent(c.actor) && !(await getCaptureBoard(c)).board) await c.store.settings.set(CAPTURE_BOARD_KEY, board.id);
   return board;
 }
 
@@ -83,6 +118,14 @@ function desiredPosition(states: State[], role: LaneRole): number {
     if (todo) return todo.position + 1;
     const inProgress = states.find((state) => state.role === "in_progress");
     if (inProgress) return inProgress.position;
+    const landing = states.find((state) => state.is_default);
+    if (landing) return landing.position + 1;
+  } else {
+    // The agents' working lanes come before the lane work ends in.
+    const review = states.find((state) => state.role === "review");
+    if (role === "in_progress" && review) return review.position;
+    const done = states.find((state) => state.role === "done");
+    if (done) return done.position;
   }
   return states.reduce((max, state) => Math.max(max, state.position), -1) + 1;
 }

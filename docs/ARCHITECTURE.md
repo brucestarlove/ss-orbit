@@ -60,6 +60,27 @@ name means one field everywhere and nothing maps between layers. Flags are `0 | 
 columns stay text, because answers and exports carry them that way. The code says ticket and state
 where the screens say card and lane.
 
+### Lanes and board templates
+
+`src/core/states.ts` makes, renames, reorders and deletes lanes. `createState` takes a place: `before`
+or `after`, a lane's id or name, and the lanes' positions are made 0 to n-1 in the same write, one
+history line (a lane made with no place goes last). `reorderStates` takes every lane's id in the new
+order, hidden AI Ready included. `deleteState` refuses a lane with cards, the last lane, and, while AI
+is on, AI Ready, In Progress and Review (`agent_lane_needed`), because `take`, `finish` and `ask` need
+them. A board's default lane (where new cards land) is a flag on the lane, and deleting the default
+passes it to the first lane.
+
+`src/core/templates.ts` holds the board templates as data, so the app, the CLI and a host's sign-up
+share one list: `standard` (Backlog to Cancelled with the agents' lanes, AI on), `todo-done` (To do,
+the default lane, and Done, AI off) and `empty` (one lane, `New lane`, for its person to rename, AI off).
+Each template names its lanes with their roles, its default lane and whether AI starts on.
+`boards.create` takes `template` (an id; Standard when absent) or, as before, `states` as `[name, role]`
+pairs with an optional third `true` for the default lane (the first lane otherwise); both together are
+refused (`invalid_board_template`), and `ai_enabled` still overrides the template. The default lane
+comes from the template, never from a lane's name. Turning AI on adds the agents' lanes
+(`ensureAgentLanes`): AI Ready after Todo (or after the default lane), In Progress and Review before
+the Done lane.
+
 ## The storage port
 
 `src/store/types.ts` is everything the core asks of storage:
@@ -128,6 +149,20 @@ letters, digits and `_`, so `snake_case` is one word. A query matches open cards
 have, for every word of the query, a word starting with it; a query with no words matches its text
 literally, so `%` and `_` are never wildcards. Adapters rank as they like.
 
+Search across boards (`src/core/search-all.ts`, `searchAll(query)` on the client,
+`GET /api/search/all?q=&current=&per_board=&limit=`) is for people. It refuses an agent first, before
+anything is read, with `all_boards_search_for_people_only` (403): until a board can be hidden from
+agents, a search across boards would hand them boards they must not read. Each board is searched with
+its own index, four at a time, because scores from separate indexes don't compare. The answer is
+grouped by board, the board in view (`current`) first and the rest by their newest hit. Each group
+has the board's id, slug and name, its hits (at most `per_board`, 5 by default, and `limit` hits in
+all, 50 by default) in the board's own order, and `more`, how many more cards on that board match
+(`more_capped` when the board's own search stopped counting at 50). A hit has the card's id, number,
+title, lane name and role, type, priority, a snippet, `updated_at` and a `link`
+(`orbit:card/<slug>/<number>`); the answer says `app: "orbit"`. A card number as the query finds
+that card on the board in view only. A board whose store fails to open is left out and named in
+`skipped` with an error code, never a path, and the others still answer.
+
 ### Bytes
 
 Images and markdown artifacts are bytes, kept apart from records in a `BlobStore` (`put`, `get`,
@@ -164,6 +199,29 @@ back each of its links whose card comes back. An import anywhere else keeps a li
 other card exists in this Orbit; the import's result counts what it dropped
 (`cross_board_links_dropped`). `relationsInto` skips a board it can't read (its file is gone), as the
 reads of other boards do, so one such board never stops another board's card from opening.
+
+### Moving a card to another board
+
+`src/core/move.ts` moves a card, with what belongs to it (an epic with its sub-cards), to another
+board of the same Orbit: `moveTicket`, behind `client.tickets.move`, `POST /api/tickets/:id/move`
+and `move #12 --to <board> [lane]`; `movePlan` says which lane it would take. Two boards are two
+stores, so the target is written first:
+bytes (checked by SHA-256), then one write with the cards, their comments, labels, verdicts,
+images' records, relations and history (each old event kept as a `moved_history` event, and a
+`ticket_moved_in`). Only then does the source's one write turn each card into its forward, and
+the source's copied bytes go after it. A failure in between leaves a copy; the move's id (given,
+or found from the copy's `ticket_moved_in`) lets a retry bring that copy up to date rather than make
+another. A source card that changed during the move is read and copied again.
+
+The forward is the card's own row, its id and number kept, archived and emptied, its description
+saying where it went: no stored field changes, and an older Orbit reads it as an archived card. It
+is recognised by its `ticket_moved_out` event (`forwardOf` in `src/core/tickets.ts`). `ticketOn`,
+which every write to a card goes through, refuses a forward with `ticket_moved` and the new
+reference. Reads follow it (`src/core/forwards.ts`, apart so reads don't load the move, which the
+client loads when first used): the in-process client's reads by id (`followForward`), the command
+language's `card`, the archive (`moved_to`), and cross-board links from other boards
+(`readBoards` in `src/core/cross-board.ts` reads the boards a forward names). The move writes only
+the two boards it is about.
 
 ## Writing an adapter
 
@@ -426,9 +484,9 @@ the workspace's root has one of its own with a Reload button.
 
 ## Errors
 
-`src/core/errors.ts` has `OrbitError`: a `code` and a `kind`. `ERROR_CODES` lists all 103 codes
+`src/core/errors.ts` has `OrbitError`: a `code` and a `kind`. `ERROR_CODES` lists all 113 codes
 with their kinds: the ones Orbit's answers use (`invalid_state`, `board_not_found`,
-`invalid_relation_type`, `attachment_type_mismatch`...), the 11 the storage port adds
+`invalid_relation_type`, `attachment_type_mismatch`, `ticket_moved`...), the 11 the storage port adds
 (`duplicate_id`, `ticket_number_taken`, `state_name_taken`, `label_name_taken`,
 `invalid_reference`, `invalid_blob_path`, `blob_exists`, `write_closed`, `storage_busy`,
 `storage_full`, `storage_failed`), and 2 for data folders a store won't open
@@ -438,7 +496,7 @@ with their kinds: the ones Orbit's answers use (`invalid_state`, `board_not_foun
 | --- | ---: | --- |
 | `invalid` | 400 | `invalid_state`, `missing_title` |
 | `unauthorized` | 401 | (hosts with accounts) |
-| `forbidden` | 403 | `cross_site_request` |
+| `forbidden` | 403 | `cross_site_request`, `all_boards_search_for_people_only` |
 | `not_found` | 404 | `ticket_not_found`, `board_not_found` |
 | `method_not_allowed` | 405 | `method_not_allowed` (HTTP only) |
 | `conflict` | 409 | `board_slug_taken`, `state_has_tickets` |
@@ -650,6 +708,7 @@ export interface OrbitClient {
     // list, create, remove
   };
   search(board: Hint, query: SearchInput): Promise<SearchAnswer>;
+  searchAll(query: SearchAllInput): Promise<SearchAllAnswer>; // every board, for people; agents are refused
   // sessions, states, comments, artifacts, verdicts, entries, relations, agent
   /** A board's committed changes: watch() in process, the event stream over HTTP (reconnecting by itself). */
   changes(board: Id, listener: (change: BoardChange) => void, options?: { onState?: (state: StreamState) => void }): () => void;
@@ -711,6 +770,43 @@ same-origin or none, or an `Origin` naming a host other than the request's `Host
 neither header (ss-intake, agents, `curl`), so they pass. Every `OrbitError` becomes its status and
 code in one place, and an error that isn't one answers 500 `internal_error` with no database text.
 
+### Quick capture
+
+A person's capture board is where a card goes when its maker names no board: the quick menu's New
+card row today, a taskbar widget in the Suite later. `src/core/capture.ts` keeps it in the Orbit's
+settings (`store.settings`) under the key `capture_board`, holding a board's id; empty means none.
+It is separate from the board an agent's commands default to (`boards use`, `ORBIT_BOARD`, a repo's
+`orbit.json`, the `default_board` setting): setting one never moves the other, and agents'
+board resolution doesn't read it.
+
+```ts
+client.capture.get(): Promise<{ board: { id, slug, name } | null }>
+client.capture.set(board: string | null): Promise<{ board: ... | null }>  // a board's id or slug
+client.capture.add({ title, description?, board? }): Promise<{ ticket: TicketView; board: string; ref: string }>
+```
+
+- **Reading** answers none when nothing is set or the board is gone (a deleted board is not looked
+  for again, and `deleteBoard` doesn't know about the setting).
+- **Setting** is a person's call. An agent is refused first, in the core, before anything is read:
+  `capture_board_person_only` (403), over HTTP and through the in-process client alike.
+- **A To do and Done board** a person makes (the template `todo-done`, whose `capture` is true) becomes
+  the capture board when none is set (`createBoard` in `src/core/boards.ts`). A board an agent makes
+  never does, and one already chosen is never replaced.
+- **One toast per captured card:** the quick menu tells the app the title it is adding
+  (`announceOwnCard`), and the board's live "Card created" toast stays quiet for that card.
+- **Adding** puts the card on the board named (id or slug), else the capture board, in that board's
+  default lane, through `createTicket`. The answer carries the card, its board's slug and its
+  reference (`<slug>#<n>`). With no board named and none set it is refused with
+  `capture_board_not_set` (400); the web app always names a board. An agent may add (its `new`
+  command is the usual way), which never moves the person's choice.
+- **Routes:** `GET /api/capture/board`, `PUT /api/capture/board` (`{ "board": "<slug or id>" }`, or
+  `{ "board": null }` for none; a body without the key is refused, so nothing clears by accident) and
+  `POST /api/capture` (201).
+- **The quick menu** (`web/src/quick-menu/NewCard.tsx`) draws the row only when its adapter has a
+  `capture` part (`QuickMenuCapture`, `model.ts`), so another app that takes the menu isn't forced to
+  have one. The row is no part of the saved arrangement (`config.ts` is untouched). The `n` key opens
+  the menu with the title field focused when focus is not in a text field and no dialog is open.
+
 ### Changes, typed
 
 `BoardChange` (in `src/core/model.ts`) is what `BoardStore.watch()`, `Orbit.watch()`,
@@ -737,6 +833,17 @@ changes is one read; unchanged cards and lanes keep their objects, so a componen
 what changed) and keeps the UI's own state (the address, popovers) in a second store. The two
 editions differ only in the client the entry opens (`web/src/clients/`, picked by `vite.config.ts`).
 
+The lanes are edited on the board itself (`web/src/board/`). A lane's header (`LaneHeader.tsx`) holds
+its name, which a click edits in place, the new-card button and a menu (`LaneMenu.tsx`: add a lane to
+either side, make default, move, delete); each item that a rule refuses shows its reason, and the
+rules are in `lane-rules.ts`, shared with Settings, Lanes. The header is also the handle a lane is
+dragged by (`useLaneDrag.ts`): pointer events, not the browser's drag and drop, so a card's drag and
+the board's pan never meet it, and a touch press is left to the board's scrolling. Every change goes
+through `lane-actions.ts` to the same `states` routes Settings uses (a move is one `reorderStates` of
+every lane, hidden AI Ready included). A name being typed (`LaneNameInput.tsx`) keeps its draft in the
+field, so a live change redraws around it. The menu, the name field, a lane named in place and the
+New board form load when first used, which keeps the browser edition's first load within its budget.
+
 ## Where things are
 
 | Path | What |
@@ -754,7 +861,10 @@ editions differ only in the client the entry opens (`web/src/clients/`, picked b
 | `src/adapters/indexeddb/` | the IndexedDB adapter; `database.ts` is its schema |
 | `src/browser/in-page.ts` | the browser edition: Orbit, its HTTP app and a client, in the page |
 | `src/browser/old-preview.ts` | the old browser preview's board, brought into the browser edition once |
+| `src/core/search-all.ts` | search across every board, for people |
 | `src/core/cross-board.ts` | links between cards on different boards, and what still blocks |
+| `src/core/move.ts` | moving a card to another board |
+| `src/core/forwards.ts` | following a moved card's forward on reads, and the archive's `moved_to` |
 | `src/node/migrate.ts` | `orbit migrate`: an older Orbit's folder or exports into a new folder |
 | `src/node/host-check.ts`, `src/node/serve.ts` | the names `orbit run` answers to (421 otherwise), and the headers it adds to every response |
 | `src/core/image-types.ts`, `src/client/object-url.ts` | the image types Orbit shows; anything else is a download, an object URL included |

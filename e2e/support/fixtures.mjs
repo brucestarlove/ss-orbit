@@ -12,7 +12,12 @@ import { builtFiles, cloudflareHeaders, headersFor as workerHeaders } from "../.
 
 export { expect };
 
-const PORTS = [4350, 4359];
+// The port range Orbits under test listen on. Parallel lanes in their own worktrees each set their
+// own (ORBIT_E2E_PORTS=4360-4369) so two suites never meet on one port.
+const PORTS = (() => {
+  const m = /^(\d+)-(\d+)$/.exec(process.env.ORBIT_E2E_PORTS ?? "");
+  return m && Number(m[1]) <= Number(m[2]) ? [Number(m[1]), Number(m[2])] : [4350, 4359];
+})();
 
 /** This worker's share of the port range, so parallel workers never race for a port. */
 function portSlice(info) {

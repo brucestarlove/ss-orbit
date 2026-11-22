@@ -4,13 +4,17 @@
 # commands, MCP, the app, and a typed consumer of the package's exports.
 # Usage: PACK_DIR=<dir> scripts/pack-check.sh <node-bin-dir> <name> <port>
 set -euo pipefail
-TSC="$(cd "$(dirname "$0")/.." && pwd)/node_modules/.bin/tsc"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TSC="$ROOT/node_modules/.bin/tsc"
 BIN=$1; NAME=$2; PORT=$3
 P=${PACK_DIR:?set PACK_DIR to the folder holding the npm pack tarball}
 W=$P/$NAME; rm -rf "$W"; mkdir -p "$W/prefix" "$W/home" "$W/data" "$W/elsewhere"
 export PATH="$BIN:$PATH"
 echo "node $(node -v), npm $(npm -v)"
-( cd "$W/elsewhere" && env TMPDIR="$W" npm install --prefix "$W/prefix" --no-audit --no-fund --loglevel=error "$P"/starlove-orbit-2.0.0.tgz > "$W/install.log" 2>&1 ) || { tail -20 "$W/install.log"; exit 1; }
+# The tarball npm pack names after this checkout's version.
+TGZ="$P/starlove-orbit-$(node -p "require('$ROOT/package.json').version").tgz"
+[ -f "$TGZ" ] || { echo "no tarball at $TGZ" >&2; exit 1; }
+( cd "$W/elsewhere" && env TMPDIR="$W" npm install --prefix "$W/prefix" --no-audit --no-fund --loglevel=error "$TGZ" > "$W/install.log" 2>&1 ) || { tail -20 "$W/install.log"; exit 1; }
 ORBIT="$W/prefix/node_modules/.bin/orbit"
 run() { ( cd "$W/elsewhere" && exec env -u ORBIT_ACCESS_TOKEN -u PROJECT_ROOT HOME="$W/home" DATA_DIR="$W/data" TMPDIR="$W" ORBIT_UPDATE_CHECK=0 "$@" ); }
 run "$ORBIT" -v

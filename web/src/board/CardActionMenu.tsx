@@ -1,18 +1,25 @@
-// A card's menu (its context menu): Move to, Priority and Type, each a
-// submenu, then Open and Archive. Submenus live in the page's body, beside
-// the menu, so the menu's backdrop blur doesn't become their frame. Arrow
-// keys move through it, Right and Left go in and out of a submenu, Escape
-// goes back; a press outside, a scroll, a resize or leaving the window closes it.
+// A card's menu (its context menu): Move to (its board's lanes, then Another
+// board…, which opens the move dialog), Priority and Type, each a submenu
+// whose items wear the pills the card shows, then Open and Archive. Submenus
+// live in the page's body, beside the menu, so the menu's backdrop blur doesn't
+// become their frame. Arrow keys move through it, Right and Left go in and out
+// of a submenu, Escape goes back; a press outside, a scroll, a resize or
+// leaving the window closes it.
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { canonicalTicketType, priorityLabel, typeLabel } from "../lib/format.ts";
 import { useOrbit, useTicket, useUi, useVisibleStates } from "../orbit/context.tsx";
 import type { OrbitApp } from "../orbit/app.ts";
 import type { Ticket } from "../orbit/stores.ts";
+import { closeMoveDialog, openMoveDialog, useHasOtherBoard, useMoveDialogCard } from "../card/move-store.ts";
+import { PriorityPill, TypeIcon } from "../ui/icons.tsx";
 import { toast } from "../ui/toast.ts";
 import { moveCard } from "./useCardDrag.ts";
+
+// Loads when first opened: the board's first load doesn't carry it.
+const MoveDialog = lazy(() => import("../card/MoveDialog.tsx").then((m) => ({ default: m.MoveDialog })));
 
 const MARGIN = 8;
 const GAP = 6;
@@ -21,6 +28,8 @@ const HOVER_CLOSE_MS = 180;
 interface Item {
   id: string;
   label: string;
+  /** What the item shows in place of its label: the pill the card wears for this choice. */
+  pill?: ReactNode;
   run?: () => void;
   checked?: boolean;
   disabled?: boolean;
@@ -55,17 +64,34 @@ async function archiveCard(app: OrbitApp, ticket: Ticket): Promise<void> {
   await app.load();
 }
 
-function itemsFor(app: OrbitApp, ticket: Ticket, lanes: { id: string; name: string }[]): Item[] {
+function itemsFor(app: OrbitApp, ticket: Ticket, lanes: { id: string; name: string }[], otherBoard: boolean): Item[] {
   const patch = (body: { priority?: number; type?: string }): void => {
     app.call(() => app.client.tickets.update(ticket.id, body, app.hint())).then((t) => app.upsertTicket(t), () => undefined);
   };
   return [
-    { id: "move", label: "Move to", children: lanes.map((lane) => ({ id: `move:${lane.id}`, label: lane.name, checked: lane.id === ticket.state_id, disabled: lane.id === ticket.state_id, run: () => void moveCard(app, ticket.id, lane.id).catch(() => undefined) })) },
-    { id: "priority", label: "Priority", children: [0, 1, 2, 3, 4].map((p) => ({ id: `priority:${p}`, label: priorityLabel(p), checked: ticket.priority === p, disabled: ticket.priority === p, run: () => patch({ priority: p }) })) },
-    { id: "type", label: "Type", children: (["epic", "feature", "task", "bug"] as const).map((t) => ({ id: `type:${t}`, label: typeLabel(t), checked: canonicalTicketType(ticket.type) === t, disabled: canonicalTicketType(ticket.type) === t, run: () => patch({ type: t }) })) },
+    {
+      id: "move",
+      label: "Move to",
+      children: [
+        ...lanes.map((lane) => ({ id: `move:${lane.id}`, label: lane.name, checked: lane.id === ticket.state_id, disabled: lane.id === ticket.state_id, run: () => void moveCard(app, ticket.id, lane.id).catch(() => undefined) })),
+        ...(otherBoard ? [{ id: "move:board", label: "Another board…", run: () => openMoveDialog(app, ticket.id) }] : [])
+      ]
+    },
+    { id: "priority", label: "Priority", children: [0, 1, 2, 3, 4].map((p) => ({ id: `priority:${p}`, label: priorityLabel(p), pill: <PriorityPill priority={p} />, checked: ticket.priority === p, disabled: ticket.priority === p, run: () => patch({ priority: p }) })) },
+    { id: "type", label: "Type", children: (["epic", "feature", "task", "bug"] as const).map((t) => ({ id: `type:${t}`, label: typeLabel(t), pill: <TypePill type={t} />, checked: canonicalTicketType(ticket.type) === t, disabled: canonicalTicketType(ticket.type) === t, run: () => patch({ type: t }) })) },
     { id: "open", label: "Open", run: () => void app.openTicket(ticket.id) },
     { id: "archive", label: "Archive", danger: true, run: () => void archiveCard(app, ticket).catch(() => undefined) }
   ];
+}
+
+/** A type's pill as the card shows it. */
+function TypePill({ type }: { type: "epic" | "feature" | "task" | "bug" }) {
+  return (
+    <span className={`card-type-id type-pill-${type}`}>
+      <TypeIcon type={type} />
+      <span className="card-type-label">{typeLabel(type)}</span>
+    </span>
+  );
 }
 
 const enabledButtons = (list: Element | null): HTMLButtonElement[] =>
@@ -74,14 +100,30 @@ const enabledButtons = (list: Element | null): HTMLButtonElement[] =>
 export function CardActionMenu() {
   const menu = useUi((s) => s.cardMenu);
   const ticket = useTicket(menu?.ticketId ?? "");
-  if (!menu || !ticket) return null;
-  return <OpenMenu key={`${menu.ticketId}:${menu.x}:${menu.y}`} ticket={ticket} x={menu.x} y={menu.y} />;
+  return (
+    <>
+      <MoveDialogHost />
+      {menu && ticket ? <OpenMenu key={`${menu.ticketId}:${menu.x}:${menu.y}`} ticket={ticket} x={menu.x} y={menu.y} /> : null}
+    </>
+  );
+}
+
+/** The move dialog, while it is open for a card (from this menu or the open card). */
+function MoveDialogHost() {
+  const app = useOrbit();
+  const ticketId = useMoveDialogCard(app);
+  if (!ticketId) return null;
+  return (
+    <Suspense fallback={null}>
+      <MoveDialog key={ticketId} ticketId={ticketId} onClosed={() => closeMoveDialog(app)} />
+    </Suspense>
+  );
 }
 
 function OpenMenu({ ticket, x, y }: { ticket: Ticket; x: number; y: number }) {
   const app = useOrbit();
   const lanes = useVisibleStates();
-  const items = itemsFor(app, ticket, lanes);
+  const items = itemsFor(app, ticket, lanes, useHasOtherBoard());
   const root = useRef<HTMLDivElement>(null);
   const [openSub, setOpenSub] = useState<string | null>(null);
   const subRef = useRef<HTMLDivElement>(null);
@@ -256,7 +298,7 @@ function ItemList({ items, openId, onRun, onHover, onFocusItem }: { items: Item[
           <li key={item.id} className={`card-action-menu-item${hasChildren ? " has-submenu" : ""}${item.danger ? " is-danger" : ""}${hasChildren && openId === item.id ? " is-open" : ""}`} role="none" onPointerOver={() => onHover?.(item)}>
             <button
               type="button"
-              className="card-action-button"
+              className={`card-action-button${item.pill ? " has-pill" : ""}`}
               role={item.checked ? "menuitemcheckbox" : "menuitem"}
               data-menu-id={item.id}
               disabled={item.disabled}
@@ -275,7 +317,7 @@ function ItemList({ items, openId, onRun, onHover, onFocusItem }: { items: Item[
                   {item.checked ? "✓" : ""}
                 </span>
               )}
-              <span className="card-action-label">{item.label}</span>
+              <span className="card-action-label">{item.pill ?? item.label}</span>
               {hasChildren ? (
                 <span className="card-action-arrow" aria-hidden="true">
                   ›

@@ -128,7 +128,8 @@ export async function listSessions(c: Ctx, options: { since?: unknown } = {}): P
     try {
       const data = await c.store.board(row.id);
       const { events, lanes } = await data.read(async (r) => {
-        const raw = (await r.events.list({ since: from })).filter((event) => event.actor !== PERSON);
+        // A moved card's history from its earlier board was written there, not here.
+        const raw = (await r.events.list({ since: from })).filter((event) => event.actor !== PERSON && event.type !== "moved_history");
         if (!raw.length) return { events: [] as SessionEvent[], lanes: [] as State[] };
         const ids = [...new Set(raw.map((event) => event.ticket_id).filter((id): id is Id => id !== null))];
         const [states, tickets] = await Promise.all([r.states.list(), ids.length ? r.tickets.list({ ids }) : Promise.resolve([] as Ticket[])]);

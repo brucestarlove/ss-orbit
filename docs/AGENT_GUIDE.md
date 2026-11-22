@@ -38,12 +38,13 @@ Write (`orbit_write`):
 
 - `take [#n] [--force]`, `ask #n`, `finish #n [--pr URL] [--lane L]`: the work loop above.
 - `move #n <lane>`: move a card.
+- `move #n --to <board> [lane]`: move a card to another board, with its comments, labels, images and history (an epic takes its sub-cards). It gets a new number there, in the lane you name or the one like its lane; the answer names it (`#12 -> life#14 (Todo).`). Its old reference (`home#12`) still reads it, and any other command naming the old reference is refused with the new one.
 - `new <title> [--lane L] [--type bug] [--priority high] [--label a,b] [--parent #n]`: create a card.
 - `edit #n [--title T] [--type T] [--priority P] [--label a,b] [--add-label x] [--drop-label x] [--parent #n|none] [--nebula URL|none]`: change fields. Text replaces the description, or with `--plan`, `--summary` or `--revisions`, that field. `--nebula` links the card to a Nebula file or folder (a web link; `card` shows it as `Nebula:`), and `none` removes it.
 - `note #n`: a comment. `note [#n] --decision <title>` or `--lesson <title>`: a Journal entry, details as text.
 - `link #a blocks|blocked-by|relates #b`, `unlink #a #b`: relations.
 - `archive #n`, `restore #n`: put a card away and bring it back.
-- `boards new <name> [--slug s]`: create a board and choose it.
+- `boards new <name> [--slug s] [--template todo-done|empty]`: create a board and choose it. `todo-done` makes To do and Done lanes and `empty` one lane for the person to name; both start with AI off.
 - `boards use <board>`: over MCP, choose it for this session; in a terminal on this computer, make it the default for every folder and agent here.
 - `boards link <board>`: in a terminal, the repo names its board: Orbit writes `{ "board": "<board>" }` to the repo's `orbit.json` (the nearest one up, or a new one at the repo's top), keeping any other fields. Other branches and clones see it once it is committed and reaches the main branch, so if you commit it on a card's branch, tell the person you work with. `boards unlink` takes it out. Over MCP, Orbit writes no files, so it says how.
 

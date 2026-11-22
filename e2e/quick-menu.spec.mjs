@@ -253,7 +253,9 @@ test.describe("desktop", () => {
     await expect(rows, "Show them again brings every dismissed session back").toHaveCount(before);
     await expect(section(page, "Sessions")).not.toContainText("dismissed in this browser");
 
-    // A drag that starts inside and ends outside keeps the menu open.
+    // A drag that starts inside and ends outside keeps the menu open. The New card row takes
+    // room from the columns, so the Sessions column has scrolled by now: start from its top.
+    await page.evaluate(() => document.querySelectorAll(".qm-col").forEach((col) => { col.scrollTop = 0; }));
     const meta = await section(page, "Sessions").getByText(/^\d+ waiting/).boundingBox();
     await page.mouse.move(meta.x + 2, meta.y + meta.height / 2);
     await page.mouse.down();

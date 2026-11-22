@@ -10,6 +10,7 @@
 import { checkpointTicket, claimNext, claimTicket, completeTicket, contextPack, dispatchPacket, readComments, readTicket } from "../core/agent.ts";
 import { archivedTickets, boardManual, createBoard, createEntry, deleteBoard, deleteEntry, listBoards, strikeEntry, updateBoard } from "../core/boards.ts";
 import { bootstrap } from "../core/bootstrap.ts";
+import { addCapturedCard, getCaptureBoard, setCaptureBoard } from "../core/capture.ts";
 import { boardFromHints, boardHolding, onBoard } from "../core/context.ts";
 import type { BoardCtx, Ctx } from "../core/context.ts";
 import { OrbitError } from "../core/errors.ts";
@@ -17,7 +18,9 @@ import { attachmentContent, createAttachment, deleteAttachment, listAttachments,
 import type { Id, RegisteredBoard } from "../core/model.ts";
 import { createRelation, deleteRelation, ticketBlockers, ticketRelations } from "../core/relations.ts";
 import { boardHoldingCrossLink, linkAcrossBoards, unlinkAcrossBoards } from "../core/cross-board.ts";
+import { followForward, withMoves } from "../core/forwards.ts";
 import { searchTickets } from "../core/search.ts";
+import { searchAllBoards } from "../core/search-all.ts";
 import { listSessions } from "../core/sessions.ts";
 import { importAsNewBoard, importReplacing, exportBoard, refuseAgentReplace } from "../core/snapshots.ts";
 import { createState, deleteState, reorderStates, updateState } from "../core/states.ts";
@@ -86,6 +89,12 @@ export function createLocalClient(c: Ctx, options: LocalClientOptions): OrbitCli
 
   const hintOf = (input: Hint): Hint => ({ board: input.board ?? null, board_id: input.board_id ?? null });
 
+  /** A card to read: itself, or, when it moved to another board, the card it is now (writes are refused in the core). */
+  const reading = async (id: Id, hint?: Hint): Promise<{ bc: BoardCtx; id: Id; moved_from: Awaited<ReturnType<typeof followForward>>["moved_from"] }> => {
+    const found = await followForward(c, await ticketBoard(id, hint), id);
+    return { bc: found.bc, id: found.ticketId, moved_from: found.moved_from };
+  };
+
   return {
     health: () => Promise.resolve({ ok: true }),
     async version(opts = {}) {
@@ -105,6 +114,7 @@ export function createLocalClient(c: Ctx, options: LocalClientOptions): OrbitCli
       return runCommand(input, s);
     },
     search: async (hint, query) => searchTickets(await required(hint), query),
+    searchAll: (query) => searchAllBoards(c, query),
     boards: {
       list: () => listBoards(c),
       create: (input) => createBoard(c, input),
@@ -112,7 +122,10 @@ export function createLocalClient(c: Ctx, options: LocalClientOptions): OrbitCli
       // Without opening its data: a board whose file is gone can still be deleted.
       remove: async (board, input) => deleteBoard(c, await listed(board), input),
       context: async (board, opts = {}) => boardManual(await named(board), { includeStruck: Boolean(opts.include_struck) }),
-      archive: async (board) => ({ tickets: await archivedTickets(await named(board)) }),
+      archive: async (board) => {
+        const bc = await named(board);
+        return { tickets: await withMoves(bc, await archivedTickets(bc)) };
+      },
       export: async (board, opts = {}) => exportBoard(await named(board), { includeAttachments: Boolean(opts.include_attachments) }),
       import: async (input) => {
         // First, so an agent asking to replace is told so before its board is looked up, whatever else it asks.
@@ -133,41 +146,86 @@ export function createLocalClient(c: Ctx, options: LocalClientOptions): OrbitCli
         const lookup: { number?: unknown; title?: unknown } = {};
         if (by.number !== undefined && by.number !== null) lookup.number = by.number;
         if (by.title !== undefined && by.title !== null) lookup.title = by.title;
-        return readTicket(await required(hint), lookup);
+        const board = await required(hint);
+        const found = await readTicket(board, lookup);
+        const now = await followForward(c, board, found.ticket.id);
+        return now.moved_from ? readTicket(now.bc, { ticket_id: now.ticketId }) : found;
       },
-      read: async (id, hint) => readTicket(await ticketBoard(id, hint), { ticket_id: id }),
+      read: async (id, hint) => {
+        const r = await reading(id, hint);
+        return readTicket(r.bc, { ticket_id: r.id });
+      },
       update: async (id, patch, hint) => updateTicket(await ticketBoard(id, hint), id, patch),
       archive: async (id, hint) => archiveTicket(await ticketBoard(id, hint), id),
       restore: async (id, hint) => restoreTicket(await ticketBoard(id, hint), id),
       remove: async (id, hint) => deleteTicket(await ticketBoard(id, hint), id),
-      context: async (id, opts = {}, hint) => contextPack(await ticketBoard(id, hint), id, opts),
-      contextFull: async (id, opts = {}, hint) => contextPack(await ticketBoard(id, hint), id, opts, true),
-      dispatchPacket: async (id, opts = {}, hint) => dispatchPacket(await ticketBoard(id, hint), id, opts),
-      history: async (id, hint) => ticketHistory(await ticketBoard(id, hint), id),
-      relations: async (id, hint) => ticketRelations(await ticketBoard(id, hint), id),
-      blockers: async (id, hint) => ticketBlockers(await ticketBoard(id, hint), id)
+      context: async (id, opts = {}, hint) => {
+        const r = await reading(id, hint);
+        const pack = await contextPack(r.bc, r.id, opts);
+        return r.moved_from ? { ...pack, moved_from: r.moved_from } : pack;
+      },
+      contextFull: async (id, opts = {}, hint) => {
+        const r = await reading(id, hint);
+        return contextPack(r.bc, r.id, opts, true);
+      },
+      dispatchPacket: async (id, opts = {}, hint) => {
+        const r = await reading(id, hint);
+        return dispatchPacket(r.bc, r.id, opts);
+      },
+      history: async (id, hint) => {
+        const r = await reading(id, hint);
+        return ticketHistory(r.bc, r.id);
+      },
+      relations: async (id, hint) => {
+        const r = await reading(id, hint);
+        return ticketRelations(r.bc, r.id);
+      },
+      blockers: async (id, hint) => {
+        const r = await reading(id, hint);
+        return ticketBlockers(r.bc, r.id);
+      },
+      // Moving a card to another board: what it would do, then the move.
+      // The move loads when first used: the browser edition's first load doesn't carry it.
+      movePlan: async (id, board, hint) => (await import("../core/move.ts")).movePlan(await ticketBoard(id, hint), id, board),
+      move: async (id, input, hint) => (await import("../core/move.ts")).moveTicket(await ticketBoard(id, hint), id, input)
     },
     comments: {
-      list: async (ticketId, hint) => readComments(await ticketBoard(ticketId, hint), { ticket_id: ticketId }),
+      list: async (ticketId, hint) => {
+        const r = await reading(ticketId, hint);
+        return readComments(r.bc, { ticket_id: r.id });
+      },
       create: async (ticketId, input, hint) => createComment(await ticketBoard(ticketId, hint), ticketId, input),
       update: async (ticketId, commentId, patch, hint) => setCommentHidden(await ticketBoard(ticketId, hint), ticketId, commentId, patch)
     },
     attachments: {
-      list: async (ticketId, hint) => listAttachments(await ticketBoard(ticketId, hint), ticketId),
+      list: async (ticketId, hint) => {
+        const r = await reading(ticketId, hint);
+        return listAttachments(r.bc, r.id);
+      },
       create: async (ticketId, bytes, meta, hint) => createAttachment(await ticketBoard(ticketId, hint), ticketId, { bytes, mime_type: meta.mime_type, original_name: meta.original_name }),
-      content: async (ticketId, attachmentId, hint) => attachmentContent(await ticketBoard(ticketId, hint), ticketId, attachmentId),
+      content: async (ticketId, attachmentId, hint) => {
+        const r = await reading(ticketId, hint);
+        return attachmentContent(r.bc, r.id, attachmentId);
+      },
       url: async (ticketId, attachmentId, hint) => {
-        const file = await attachmentContent(await ticketBoard(ticketId, hint), ticketId, attachmentId);
+        const r = await reading(ticketId, hint);
+        const file = await attachmentContent(r.bc, r.id, attachmentId);
         return objectUrl(file.bytes, file.mime_type);
       },
       remove: async (ticketId, attachmentId, hint) => deleteAttachment(await ticketBoard(ticketId, hint), ticketId, attachmentId)
     },
     artifacts: {
-      read: async (ticketId, path, hint) => readArtifact(await ticketBoard(ticketId, hint), ticketId, path),
+      read: async (ticketId, path, hint) => {
+        const r = await reading(ticketId, hint);
+        return readArtifact(r.bc, r.id, path);
+      },
       write: async (ticketId, input, hint) => writeArtifact(await ticketBoard(ticketId, hint), ticketId, input)
     },
     verdicts: {
-      list: async (ticketId, opts = {}, hint) => ({ review_verdicts: await listVerdicts(await ticketBoard(ticketId, hint), ticketId, opts) }),
+      list: async (ticketId, opts = {}, hint) => {
+        const r = await reading(ticketId, hint);
+        return { review_verdicts: await listVerdicts(r.bc, r.id, opts) };
+      },
       create: async (ticketId, input, hint) => createVerdict(await ticketBoard(ticketId, hint), ticketId, input),
       get: async (id, hint) => getVerdict(await required(hint), id)
     },
@@ -192,6 +250,11 @@ export function createLocalClient(c: Ctx, options: LocalClientOptions): OrbitCli
         if (!crossHolder) throw new OrbitError("relation_not_found");
         return unlinkAcrossBoards(await onBoard(c, crossHolder), id);
       }
+    },
+    capture: {
+      get: () => getCaptureBoard(c),
+      set: (board) => setCaptureBoard(c, board),
+      add: (input) => addCapturedCard(c, input)
     },
     agent: {
       claimNext: async (hint, filters = {}) => claimNext(await required(hint), filters),

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import type { BoardManual } from "../../../src/core/boards.ts";
 import type { Board } from "../../../src/core/model.ts";
 import { cleanText, escapeHtml, renderPreservedText } from "../lib/format.ts";
-import { useOrbit } from "../orbit/context.tsx";
+import { useBoardStates, useOrbit } from "../orbit/context.tsx";
 import { EditableTextView, useEditableText } from "../ui/EditableText.tsx";
 import { toast } from "../ui/toast.ts";
 import {
@@ -38,18 +38,34 @@ const AGENT_KINDS: { value: AgentKind; label: string }[] = [
   { value: "mcp", label: "An app that uses MCP" }
 ];
 
+/** The agents' lanes, by the role each plays. */
+const AGENT_LANES = [
+  { name: "AI Ready", role: "ai_ready" },
+  { name: "In Progress", role: "in_progress" },
+  { name: "Review", role: "review" }
+] as const;
+
+/** "AI Ready, In Progress and Review", of the names given. */
+function listed(names: string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}` : (names[0] ?? "");
+}
+
 export function AiTab({ board }: { board: Board }) {
   const app = useOrbit();
+  const lanes = useBoardStates();
+  // What turning AI on would add: the agents' lanes this board lacks.
+  const lacking = AGENT_LANES.filter((lane) => !lanes.some((l) => l.role === lane.role)).map((lane) => lane.name);
   // The switch as just pressed, until the board reads it back.
   const [pendingAi, setPendingAi] = useState<boolean | null>(null);
   const aiEnabled = pendingAi ?? board.ai_enabled !== 0;
 
   const setAi = (enabled: boolean): void => {
     setPendingAi(enabled);
+    const added = lacking;
     void (async () => {
       await app.call(() => app.client.boards.update(board.id, { ai_enabled: enabled }));
       await app.load();
-      toast.success(enabled ? "AI is on: the AI Ready, In Progress and Review lanes are ready" : "AI is off: AI Ready is hidden");
+      toast.success(enabled ? (added.length ? `AI is on: added ${listed(added)}` : "AI is on: the AI Ready, In Progress and Review lanes are ready") : "AI is off: AI Ready is hidden");
     })()
       .catch(() => undefined)
       .finally(() => setPendingAi(null));
@@ -62,9 +78,15 @@ export function AiTab({ board }: { board: Board }) {
         title="AI on this board"
         aside={<Switch id="aiEnabledToggle" checked={aiEnabled} labelledBy="aiOnBoardHeading" onChange={(event) => setAi(event.currentTarget.checked)} />}
         lead={
-          <>
-            Adds the <strong>AI Ready</strong>, <strong>In Progress</strong> and <strong>Review</strong> lanes if they're missing, shows agent fields on cards, and lets agents connect. Turning it off hides AI Ready; its cards stay where they are.
-          </>
+          !aiEnabled && lacking.length ? (
+            <>
+              Turning this on adds the <strong>{listed(lacking)}</strong> {lacking.length === 1 ? "lane" : "lanes"} to this board, shows agent fields on cards, and lets agents connect.
+            </>
+          ) : (
+            <>
+              Adds the <strong>AI Ready</strong>, <strong>In Progress</strong> and <strong>Review</strong> lanes if they're missing, shows agent fields on cards, and lets agents connect. Turning it off hides AI Ready; its cards stay where they are.
+            </>
+          )
         }
       />
       {aiEnabled ? <AgentInstructions board={board} /> : null}
@@ -85,25 +107,27 @@ function AgentInstructions({ board }: { board: Board }) {
     ariaLabel: "Edit agent instructions",
     onCommit: async (next) => {
       try {
-        await app.call(() => app.client.boards.update(board.id, { agent_instructions: cleanText(next) }));
-        await app.load();
+        app.upsertBoard(await app.call(() => app.client.boards.update(board.id, { agent_instructions: cleanText(next) })));
         toast.success("Saved");
       } catch {
         // Said in a toast already.
       }
     }
   });
-  const hasInstructions = Boolean(instructions.trim());
+  const shown = field.edit.shown;
+  const hasInstructions = Boolean(shown.trim());
   return (
     <Section id="agentInstructions" title="Agent instructions">
       <div className="inline-md-field">
         <EditableTextView
           field={field}
           noun="agent instructions"
+          name="Agent instructions"
+          noButton
           has={hasInstructions}
           fieldName="agent_instructions"
           lead={<p className="sheet-lead">Agents read this whenever they work on this board's cards.</p>}
-          html={hasInstructions ? renderPreservedText(instructions) : escapeHtml(INSTRUCTIONS_PLACEHOLDER)}
+          html={hasInstructions ? renderPreservedText(shown) : escapeHtml(INSTRUCTIONS_PLACEHOLDER)}
           bodyClassName={`inline-md-field-body preserved-text-body editable-field settings-agent-instructions-body${hasInstructions ? "" : " is-placeholder"}`}
         />
       </div>

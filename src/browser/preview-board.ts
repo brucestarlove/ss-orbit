@@ -8,9 +8,9 @@ import { localOwnerActor } from "../core/actors.ts";
 import type { Locks } from "../adapters/indexeddb/locks.ts";
 import type { Orbit } from "../orbit.ts";
 
-const LANES: [string, string | null][] = [
+const LANES: [string, string | null, boolean?][] = [
   ["Backlog", null],
-  ["Todo", null],
+  ["Todo", null, true],
   ["In Progress", "in_progress"],
   ["Review", "review"],
   ["Done", "done"],

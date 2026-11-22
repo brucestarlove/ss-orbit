@@ -36,6 +36,8 @@ export interface CrossRow {
 
 export interface Detail {
   ticket: CardTicket;
+  /** Set when the card asked for moved to another board: where it was. `ticket` is the card where it is now. */
+  movedFrom: { board_slug: string; number: number } | null;
   parent: DetailCardTicket | null;
   children: DetailCardTicket[];
   relations: RelationRow[];
@@ -82,6 +84,7 @@ export async function readDetail(app: OrbitApp, ticketId: string): Promise<Detai
   ]);
   return {
     ticket: context.ticket,
+    movedFrom: context.moved_from ? { board_slug: context.moved_from.board_slug, number: context.moved_from.number } : null,
     parent: isCard(context.parent_ticket) ? context.parent_ticket : null,
     children: context.child_tickets.filter(isCard),
     relations: context.relations.filter(isRelation),

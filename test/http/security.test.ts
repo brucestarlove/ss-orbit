@@ -22,6 +22,11 @@
 //   in-process client; the person still can.
 // - An imported label keeps its colour only when it is #rgb or #rrggbb.
 // - An agent can't start a self-update.
+// - An agent can't search across boards, and can't choose the capture board;
+//   a person can, and an agent's one-board search and its card added to a
+//   board it names still work.
+// - AI Ready, In Progress and Review can't be deleted while AI is on, by a
+//   person or an agent; with AI off a person can.
 
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -391,5 +396,124 @@ describe("a board whose file is gone", () => {
     app = createOrbitApp(local.orbit, { version: "test" });
     const relations = await call("GET", `/api/tickets/${keep.id}/relations?board=keep`);
     expect(relations.status, relations.text).toBe(200);
+  });
+});
+
+describe("search across boards", () => {
+  const slugsOf = (answer: { boards: { slug: string }[] }): string[] => answer.boards.map((board) => board.slug);
+
+  it("is refused to an agent (403), and the person's search across boards and the agent's search on one board still work", async () => {
+    for (const slug of ["scope-a", "scope-b"]) {
+      expect((await call("POST", "/api/boards", { body: { name: slug, slug } })).status).toBe(201);
+      expect((await call("POST", "/api/tickets", { body: { board: slug, title: "Kestrel nest" } })).status).toBe(201);
+    }
+    const person = await call("GET", "/api/search/all?q=kestrel");
+    expect(person.status, person.text).toBe(200);
+    expect(slugsOf(person.json as { boards: { slug: string }[] })).toEqual(expect.arrayContaining(["scope-a", "scope-b"]));
+
+    const refused = await call("GET", "/api/search/all?q=kestrel", { headers: AGENT });
+    expect(refused.status, refused.text).toBe(403);
+    expect(refused.json.error).toBe("all_boards_search_for_people_only");
+    expect(refused.text).not.toContain("Kestrel");
+
+    const one = await call("GET", "/api/search?board=scope-a&q=kestrel", { headers: AGENT });
+    expect(one.status, one.text).toBe(200);
+    expect(one.text).toContain("Kestrel nest");
+  });
+
+  it("is refused in the core too: searchAll on the in-process client a host gives an agent", async () => {
+    const agent = local.orbit.client(namedAgentActor("crea"));
+    await expect(agent.searchAll({ q: "kestrel" })).rejects.toMatchObject({ code: "all_boards_search_for_people_only" });
+    expect(JSON.stringify(await agent.search({ board: "scope-a" }, { q: "kestrel" }))).toContain("Kestrel nest");
+    expect(slugsOf(await local.orbit.client(localOwnerActor()).searchAll({ q: "kestrel" }))).toEqual(expect.arrayContaining(["scope-a", "scope-b"]));
+  });
+});
+
+describe("choosing the capture board", () => {
+  const chosen = async (): Promise<unknown> => ((await call("GET", "/api/capture/board")).json.board as Row | null)?.slug ?? null;
+
+  it("is refused to an agent (403) before the board is looked up, and the setting stays; the person's choice works and an agent's card on a board it names still lands", async () => {
+    for (const slug of ["cap-a", "cap-b"]) expect((await call("POST", "/api/boards", { body: { name: slug, slug } })).status).toBe(201);
+    expect((await call("PUT", "/api/capture/board", { body: { board: "cap-a" } })).status).toBe(200);
+    expect(await chosen()).toBe("cap-a");
+
+    for (const board of ["cap-b", "no-such-board", null]) {
+      const refused = await call("PUT", "/api/capture/board", { headers: AGENT, body: { board } });
+      expect(refused.status, `${String(board)}: ${refused.text}`).toBe(403);
+      expect(refused.json.error).toBe("capture_board_person_only");
+      expect(await chosen(), `after ${String(board)}`).toBe("cap-a");
+    }
+
+    const added = await call("POST", "/api/capture", { headers: AGENT, body: { title: "Seen by an agent", board: "cap-b" } });
+    expect(added.status, added.text).toBe(201);
+    expect(added.json.ref).toMatch(/^cap-b#\d+$/);
+    expect(await chosen(), "an add that names a board leaves the setting alone").toBe("cap-a");
+
+    expect((await call("PUT", "/api/capture/board", { body: { board: "cap-b" } })).status).toBe(200);
+    expect(await chosen()).toBe("cap-b");
+  });
+
+  it("is refused in the core too: capture.set on the in-process client a host gives an agent", async () => {
+    const agent = local.orbit.client(namedAgentActor("crea"));
+    const person = local.orbit.client(localOwnerActor());
+    await person.capture.set("cap-a");
+    await expect(agent.capture.set("cap-b")).rejects.toMatchObject({ code: "capture_board_person_only" });
+    await expect(agent.capture.set("no-such-board")).rejects.toMatchObject({ code: "capture_board_person_only" });
+    await expect(agent.capture.set(null)).rejects.toMatchObject({ code: "capture_board_person_only" });
+    expect((await person.capture.get()).board?.slug, "the setting is unchanged").toBe("cap-a");
+    const added = await agent.capture.add({ title: "Added by an agent", board: "cap-b" });
+    expect(added.board).toBe("cap-b");
+    expect((await person.capture.get()).board?.slug).toBe("cap-a");
+    expect((await person.capture.set("cap-b")).board?.slug).toBe("cap-b");
+  });
+});
+
+describe("the agents' lanes", () => {
+  const AGENT_LANES = ["ai_ready", "in_progress", "review"];
+  const lanesOf = async (slug: string): Promise<Row[]> => (await call("GET", `/api/boards/${slug}/export`)).json.states as Row[];
+  const laneWith = async (slug: string, role: string): Promise<string> => {
+    const lane = (await lanesOf(slug)).find((state) => state.role === role);
+    if (!lane) throw new Error(`no ${role} lane on ${slug}`);
+    return String(lane.id);
+  };
+
+  it("AI Ready, In Progress and Review can't be deleted while AI is on, by a person or an agent (409); with AI off a person can delete In Progress", async () => {
+    expect((await call("POST", "/api/boards", { body: { name: "Lanes route", slug: "lanes-route", ai_enabled: true } })).status).toBe(201);
+    for (const role of AGENT_LANES) {
+      const id = await laneWith("lanes-route", role);
+      for (const headers of [{}, AGENT]) {
+        const refused = await call("DELETE", `/api/states/${id}?board=lanes-route`, { headers });
+        expect(refused.status, `${role}: ${refused.text}`).toBe(409);
+        expect(refused.json.error).toBe("agent_lane_needed");
+      }
+    }
+    expect((await lanesOf("lanes-route")).map((state) => state.role)).toEqual(expect.arrayContaining(AGENT_LANES));
+
+    // A lane that isn't one of the agents' is deleted as before.
+    const other = (await lanesOf("lanes-route")).find((state) => !AGENT_LANES.includes(String(state.role)) && !state.is_default);
+    expect(other).toBeDefined();
+    expect((await call("DELETE", `/api/states/${String(other?.id)}?board=lanes-route`)).status).toBe(200);
+
+    expect((await call("PATCH", "/api/boards/lanes-route", { body: { ai_enabled: false } })).status).toBe(200);
+    const inProgress = await laneWith("lanes-route", "in_progress");
+    const deleted = await call("DELETE", `/api/states/${inProgress}?board=lanes-route`);
+    expect(deleted.status, deleted.text).toBe(200);
+    expect((await lanesOf("lanes-route")).some((state) => state.id === inProgress)).toBe(false);
+  });
+
+  it("is refused in the core too: states.remove on the in-process client, for a person and for an agent", async () => {
+    const person = local.orbit.client(localOwnerActor());
+    const agent = local.orbit.client(namedAgentActor("crea"));
+    await person.boards.create({ name: "Lanes core", slug: "lanes-core", ai_enabled: true });
+    for (const role of AGENT_LANES) {
+      const id = await laneWith("lanes-core", role);
+      for (const client of [person, agent]) await expect(client.states.remove(id, { board: "lanes-core" }), role).rejects.toMatchObject({ code: "agent_lane_needed" });
+    }
+    expect((await lanesOf("lanes-core")).map((state) => state.role)).toEqual(expect.arrayContaining(AGENT_LANES));
+
+    await person.boards.update("lanes-core", { ai_enabled: false });
+    const inProgress = await laneWith("lanes-core", "in_progress");
+    await expect(person.states.remove(inProgress, { board: "lanes-core" })).resolves.toMatchObject({ ok: true, deleted_state_id: inProgress });
+    expect((await lanesOf("lanes-core")).some((state) => state.id === inProgress)).toBe(false);
   });
 });

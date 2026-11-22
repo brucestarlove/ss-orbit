@@ -30,7 +30,10 @@ export function usePageListeners({ open, cardRef, opener, close, drag, onDrop, o
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!drag.cancel()) close();
+      // A layer inside the card (the board picker) closes before the menu does.
+      const layer = cardRef.current?.querySelector("[data-layer]");
+      if (layer) layer.dispatchEvent(new Event("qm-dismiss"));
+      else if (!drag.cancel()) close();
       return;
     }
     const card = cardRef.current;

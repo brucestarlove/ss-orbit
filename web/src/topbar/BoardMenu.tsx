@@ -4,15 +4,13 @@
 // phone, and a click whose press began outside closes it.
 
 import { lazy, Suspense, useLayoutEffect, useRef } from "react";
-import type { SyntheticEvent } from "react";
-import { features } from "../config.ts";
 import { useBoard, useCurrentBoard, useOrbit, useUi } from "../orbit/context.tsx";
 import type { BoardMenuPane } from "../orbit/stores.ts";
 import { fitToViewport, useOutsideClick } from "../ui/outside.ts";
-import { toast } from "../ui/toast.ts";
 
-// Export and Import (the ZIP code) load when that pane first opens.
+// Export and Import (the ZIP code) and the New board form load when that pane first opens.
 const ExportPane = lazy(() => import("./BoardExportPane.tsx").then((m) => ({ default: m.ExportPane })));
+const NewBoardForm = lazy(() => import("./NewBoardForm.tsx").then((m) => ({ default: m.NewBoardForm })));
 
 function BoardIcon() {
   return (
@@ -92,7 +90,11 @@ function BoardMenuBody({ pane }: { pane: BoardMenuPane }) {
         </span>
       </div>
       {pane === "list" ? <BoardList /> : null}
-      {pane === "new" ? <NewBoardForm /> : null}
+      {pane === "new" ? (
+        <Suspense fallback={null}>
+          <NewBoardForm />
+        </Suspense>
+      ) : null}
       {pane === "export" ? (
         <Suspense fallback={null}>
           <ExportPane />
@@ -127,38 +129,3 @@ function BoardList() {
     </div>
   );
 }
-
-function NewBoardForm() {
-  const app = useOrbit();
-  const submit = async (event: SyntheticEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const name = data.get("name");
-    const slug = data.get("slug");
-    const created = await app.call(() =>
-      app.client.boards.create({
-        name: typeof name === "string" ? name : "",
-        ...(typeof slug === "string" && slug.trim() ? { slug: slug.trim() } : {}),
-        // The browser edition has no agents, so its boards start without the agent lanes.
-        ...(features.ai ? {} : { ai_enabled: false })
-      })
-    );
-    app.closePopover("board-menu");
-    // Land on the new board: its lanes are ready, and Settings is a click away.
-    app.board.setState({ boardId: created.id, boardSlug: created.slug });
-    await app.load();
-    await app.navigate({ boardId: created.id, boardSlug: created.slug, view: "board" });
-    toast.success("Board created");
-  };
-  return (
-    <div className="menu-flyout-section">
-      <h3 className="menu-flyout-heading">New Board</h3>
-      <form id="createBoardForm" className="menu-flyout-form" onSubmit={(event) => void submit(event).catch(() => undefined)}>
-        <input name="name" type="text" required placeholder="Board name" aria-label="Board name" autoComplete="off" ref={(el) => el?.focus()} />
-        <input name="slug" type="text" placeholder="Slug (optional)" aria-label="Slug (optional)" autoComplete="off" />
-        <button type="submit">Create board</button>
-      </form>
-    </div>
-  );
-}
-

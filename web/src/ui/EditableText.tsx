@@ -1,9 +1,12 @@
-// Text people read, and edit in place: the text is plain content a screen
-// reader reads as it is (no tab stop, no role), and a small button beside it,
-// "Edit <noun>" ("Add <noun>" while there is none), opens the editor in its
-// place, as a click on the text does. Leaving the editor from the keyboard
-// (Escape, or Cmd or Ctrl+Enter) puts focus back on the button; a blur leaves
-// it where it went. The card's description follows the same pattern.
+// Text people read, and edit in place: a click on the text opens the editor in
+// its place. With a button, the text is plain content a screen reader reads as
+// it is (no tab stop, no role), and a small button beside it, "Edit <noun>"
+// ("Add <noun>" while there is none), opens the editor too. Without one (the
+// board's notes), the text itself is the tab stop, a named group whose words
+// still read as text, and Enter or Space edits it. Leaving the editor from the
+// keyboard (Escape, or Cmd or Ctrl+Enter) puts focus back on the button, or
+// the text; a blur leaves it where it went. The card's description follows
+// the same pattern.
 
 import { useEffect, useRef } from "react";
 import type { MouseEvent, ReactNode, RefObject } from "react";
@@ -33,7 +36,7 @@ export function useEditableText(options: InlineEditOptions): EditableText {
   useEffect(() => {
     if (edit.editing || !refocus.current) return;
     refocus.current = false;
-    button.current?.focus({ preventScroll: true });
+    (button.current ?? body.current)?.focus({ preventScroll: true });
   }, [edit.editing]);
   return { edit, button, body };
 }
@@ -53,16 +56,35 @@ export interface EditableTextViewProps {
   ignoreClick?: (event: MouseEvent<HTMLDivElement>) => boolean;
   /** A box around the text and its editor (a scrolling area). */
   wrap?: { id?: string; className: string };
+  /** Leaves out the Edit button; the text is then the tab stop, named by `name`. */
+  noButton?: boolean;
+  /** The text's name when it is the tab stop: "Notes For You". */
+  name?: string;
 }
 
-export function EditableTextView({ field, noun, has, fieldName, html, bodyClassName, lead, ignoreClick, wrap }: EditableTextViewProps) {
+export function EditableTextView({ field, noun, has, fieldName, html, bodyClassName, lead, ignoreClick, wrap, noButton, name }: EditableTextViewProps) {
   const { edit, button, body } = field;
+  const withButton = !noButton;
   const text = edit.editor ?? (
     <div
       ref={body}
       className={bodyClassName}
       data-edit-field={fieldName}
       title="Click to edit"
+      role={withButton ? undefined : "group"}
+      aria-label={withButton ? undefined : `${name ?? noun}, press Enter to edit`}
+      tabIndex={withButton ? undefined : 0}
+      onKeyDown={
+        withButton
+          ? undefined
+          : (event) => {
+              // Keys inside the text (a link in it) are theirs.
+              if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+              event.preventDefault();
+              event.stopPropagation();
+              edit.start(event);
+            }
+      }
       onClick={(event) => {
         event.stopPropagation();
         if (ignoreClick?.(event)) return;
@@ -75,18 +97,20 @@ export function EditableTextView({ field, noun, has, fieldName, html, bodyClassN
     <>
       <div className={edit.editing ? "editable-text-bar is-editing" : "editable-text-bar"}>
         {lead}
-        <button
-          ref={button}
-          type="button"
-          className="detail-action-btn editable-text-edit"
-          data-variant="ghost"
-          onClick={(event) => {
-            event.stopPropagation();
-            edit.start(event, body.current);
-          }}
-        >
-          {has ? `Edit ${noun}` : `Add ${noun}`}
-        </button>
+        {withButton ? (
+          <button
+            ref={button}
+            type="button"
+            className="detail-action-btn editable-text-edit"
+            data-variant="ghost"
+            onClick={(event) => {
+              event.stopPropagation();
+              edit.start(event, body.current);
+            }}
+          >
+            {has ? `Edit ${noun}` : `Add ${noun}`}
+          </button>
+        ) : null}
       </div>
       {wrap ? (
         <div id={wrap.id} className={wrap.className}>

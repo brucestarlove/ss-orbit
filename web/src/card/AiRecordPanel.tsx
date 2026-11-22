@@ -94,7 +94,8 @@ function InlineTextField({ ticket, field, label, placeholder, artifact, patch }:
       await patch(body);
     }
   });
-  const hasValue = Boolean(value.trim());
+  const shown = edit.shown;
+  const hasValue = Boolean(shown.trim());
   const path = artifact ? (ticket[artifact.field] || "").trim() : "";
   return (
     <div className="inline-md-field">
@@ -136,7 +137,7 @@ function InlineTextField({ ticket, field, label, placeholder, artifact, patch }:
             edit.start(event);
           }}
         >
-          {hasValue ? cleanText(value) : placeholder}
+          {hasValue ? cleanText(shown) : placeholder}
         </div>
       )}
     </div>

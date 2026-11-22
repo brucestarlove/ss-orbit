@@ -22,6 +22,8 @@ import { newerTicket, readDetail } from "./detail.ts";
 import type { CardActions, CardTicket, Detail, TicketUpdate } from "./detail.ts";
 import { EpicChildrenPanel, ParentEpicPanel, RelatedPanel } from "./FamilyPanels.tsx";
 import { LabelsPanel } from "./LabelsPanel.tsx";
+import { followMovedCard } from "./moved.ts";
+import { openMoveDialog, useHasOtherBoard } from "./move-store.ts";
 import { NebulaLink } from "./NebulaLink.tsx";
 import { CommentsPanel, StatusHistoryPanel } from "./RecordPanels.tsx";
 
@@ -41,6 +43,11 @@ export function CardDetail({ ticketId }: { ticketId: string }) {
     app.call(() => readDetail(app, ticketId)).then(
       (next) => {
         if (!current) return;
+        // A card that moved to another board opens where it is now, once saying where it was.
+        if (next.movedFrom && next.ticket.id !== ticketId) {
+          void followMovedCard(app, next.ticket, next.movedFrom);
+          return;
+        }
         loaded.current = true;
         setDetail(next);
         // Open is read: the card's unread mark goes, on the board too.
@@ -57,6 +64,7 @@ export function CardDetail({ ticketId }: { ticketId: string }) {
   }, [app, ticketId, data, reads]);
 
   const ticket = newerTicket(fromBoard, detail?.ticket);
+  const otherBoard = useHasOtherBoard();
 
   const actions: CardActions = {
     patch: async (body: TicketUpdate) => {
@@ -99,6 +107,7 @@ export function CardDetail({ ticketId }: { ticketId: string }) {
         ) : null
       }
       onArchive={() => void archive()}
+      onMove={otherBoard ? () => openMoveDialog(app, ticketId) : undefined}
     >
       {ticket && detail ? <CardBody ticket={ticket} detail={detail} actions={actions} /> : null}
     </DrawerShell>
@@ -118,7 +127,8 @@ function CardTitle({ ticket, patch }: { ticket: CardTicket; patch: CardActions["
     }
   });
   if (edit.editor) return edit.editor;
-  if (!ticket.title.trim()) return null;
+  const title = edit.shown;
+  if (!title.trim()) return null;
   return (
     <h2
       className="drawer-title drawer-title-text editable-field"
@@ -134,7 +144,7 @@ function CardTitle({ ticket, patch }: { ticket: CardTicket; patch: CardActions["
         edit.start(event);
       }}
     >
-      {ticket.title}
+      {title}
     </h2>
   );
 }
@@ -238,11 +248,10 @@ function CardBody({ ticket, detail, actions }: { ticket: CardTicket; detail: Det
  * keyboard puts focus back on the box.
  */
 function Description({ ticket, patch }: { ticket: CardTicket; patch: CardActions["patch"] }) {
-  const description = ticket.description;
   const body = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
   const edit = useInlineEdit({
-    value: description,
+    value: ticket.description,
     fieldName: "description",
     multiline: true,
     ariaLabel: "Edit ticket description",
@@ -259,6 +268,7 @@ function Description({ ticket, patch }: { ticket: CardTicket; patch: CardActions
     refocus.current = false;
     body.current?.focus({ preventScroll: true });
   }, [edit.editing]);
+  const description = edit.shown;
   return (
     <>
       <div className={edit.editing ? "detail-description-bar is-editing" : "detail-description-bar"}>

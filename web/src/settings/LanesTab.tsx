@@ -1,33 +1,17 @@
 // Settings > Lanes: the priority switch, then each lane (move it left or
 // right, rename it, make it where new cards land, delete it) and a form to
-// add one. A lane's name being typed is its row's own draft: a live change
+// add one. The lanes can be changed on the board too; both follow the rules
+// in lane-rules.ts. A lane's name being typed is its row's own draft: a live change
 // to the lanes shows once the person leaves the field.
 
 import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import type { State } from "../../../src/core/model.ts";
 import { useBoardStates, useBoardTickets, useCurrentBoard, useOrbit, useUi } from "../orbit/context.tsx";
+import { deleteBlock } from "../board/lane-rules.ts";
 import { CloseIcon } from "../ui/icons.tsx";
 import { toast } from "../ui/toast.ts";
 import { CheckRow, Section } from "./parts.tsx";
-
-// In Progress and Review are core kanban lanes, undeletable regardless of
-// AI. AI Ready is only locked while AI is enabled; disabling AI hides it from
-// the board without moving its cards.
-const CORE_LANE_ROLES = new Set(["in_progress", "review"]);
-
-/**
- * Why a lane can't be deleted, or null when it can: it has cards (they'd be
- * orphaned), it's where new cards land (a board keeps exactly one), it's a
- * core kanban lane, or it's AI Ready while AI is on.
- */
-function deleteBlock(lane: State, count: number, aiEnabled: boolean): string | null {
-  if (count > 0) return `Can't delete: ${count} card${count === 1 ? "" : "s"} in this lane`;
-  if (lane.is_default) return "Can't delete: new cards land here (choose another lane for them first)";
-  if (lane.role && CORE_LANE_ROLES.has(lane.role)) return "Can't delete: a core kanban lane";
-  if (aiEnabled && lane.role === "ai_ready") return "Can't delete: agents need it while AI is on";
-  return null;
-}
 
 export function LanesTab() {
   const app = useOrbit();
@@ -41,6 +25,12 @@ export function LanesTab() {
   const counts = new Map<string, number>();
   for (const ticket of tickets) counts.set(ticket.state_id, (counts.get(ticket.state_id) ?? 0) + 1);
   const defaultId = pendingDefault ?? lanes.find((lane) => lane.is_default)?.id ?? "";
+
+  // The same rules as the lane menu on the board.
+  const blocked = (lane: State): string | null => {
+    const why = deleteBlock(lane, counts.get(lane.id) ?? 0, lanes.length, aiEnabled);
+    return why === null ? null : `Can't delete this lane. ${why}`;
+  };
 
   const updateLane = async (lane: State, name: string, isDefault: boolean): Promise<void> => {
     await app.call(() => app.client.states.update(lane.id, { name, is_default: isDefault }, app.hint()));
@@ -115,7 +105,7 @@ export function LanesTab() {
               first={index === 0}
               last={index === lanes.length - 1}
               isDefault={lane.id === defaultId}
-              deleteBlocked={deleteBlock({ ...lane, is_default: lane.id === defaultId ? 1 : 0 }, counts.get(lane.id) ?? 0, aiEnabled)}
+              deleteBlocked={blocked({ ...lane, is_default: lane.id === defaultId ? 1 : 0 })}
               onMove={(step) => move(lane, step)}
               onRename={(name) => rename(lane, name)}
               onMakeDefault={(name) => makeDefault(lane, name)}

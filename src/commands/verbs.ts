@@ -14,9 +14,11 @@ import { describeEvent } from "../core/describe.ts";
 import { OrbitError } from "../core/errors.ts";
 import type { Comment, Id, Label, OrbitEvent, Priority, State, Ticket } from "../core/model.ts";
 import { parseNebulaUrl } from "../core/nebula-link.ts";
+import { followForward } from "../core/forwards.ts";
+import { moveTicket } from "../core/move.ts";
 import { createRelation, deleteRelation } from "../core/relations.ts";
 import { searchTickets } from "../core/search.ts";
-import { archiveTicket, createComment, createTicket, restoreTicket, updateTicket } from "../core/tickets.ts";
+import { archiveTicket, createComment, createTicket, forwardOf, restoreTicket, updateTicket } from "../core/tickets.ts";
 import type { TicketUpdate } from "../core/tickets.ts";
 import { Lanes, WORK_EVENTS, blockersFromSets, currentHolder, holderFrom, isClosedLane, isHolder, labelsByTicket, unresolvedBlockers } from "../core/views.ts";
 import type { BoardReader } from "../store/types.ts";
@@ -125,18 +127,35 @@ interface Card extends Ticket {
 }
 
 /** The card a ref names, on its own board (which doesn't change the session's board). */
-async function resolveCard(session: Session, word: string | undefined, args: Args, usage: string): Promise<{ bc: BoardCtx; ticket: Card }> {
+async function resolveCard(session: Session, word: string | undefined, args: Args, usage: string, options: { follow?: boolean } = {}): Promise<{ bc: BoardCtx; ticket: Card; moved?: string }> {
   const ref = await requireRef(session, word, usage);
   const row = await resolveBoard(session, ref.board ?? flagString(args, "board"));
   const bc = await onBoard(session.c, row);
   const found = await bc.data.read(async (r) => {
     const ticket = await r.tickets.byNumber(ref.n);
-    if (!ticket) return { ticket: null, top: await r.tickets.lastNumber() };
+    if (!ticket) return { ticket: null, top: await r.tickets.lastNumber(), to: null };
     const lanes = await Lanes.of(r);
-    return { ticket: { ...ticket, state_name: lanes.nameOf(ticket), state_role: lanes.roleOf(ticket) }, top: 0 };
+    return { ticket: { ...ticket, state_name: lanes.nameOf(ticket), state_role: lanes.roleOf(ticket) }, top: 0, to: await forwardOf(r, ticket) };
   });
   if (!found.ticket) fail(`No card #${ref.n} on board ${row.slug}${found.top ? ` (cards go up to #${found.top})` : " (it has no cards yet)"}.`);
+  if (found.to) return movedCard(session, bc, found.ticket, found.to, options.follow === true);
   return { bc, ticket: found.ticket };
+}
+
+/** A card that moved to another board: read where it is now, or, for anything else, refused with its new reference. */
+async function movedCard(session: Session, bc: BoardCtx, ticket: Card, to: { board_id: Id; board_slug: string; number: number }, follow: boolean): Promise<{ bc: BoardCtx; ticket: Card; moved: string }> {
+  const from = `${bc.board.slug}#${ticket.number}`;
+  const there = `${(await session.c.store.boards.get(to.board_id))?.slug ?? to.board_slug}#${to.number}`;
+  if (!follow) fail(`${from} moved to ${there}; use ${there}.`);
+  const now = await followForward(session.c, bc, ticket.id);
+  const card = await now.bc.data.read(async (r) => {
+    const found = await r.tickets.get(now.ticketId);
+    if (!found) return null;
+    const lanes = await Lanes.of(r);
+    return { ...found, state_name: lanes.nameOf(found), state_role: lanes.roleOf(found) };
+  });
+  if (!card) fail(`${from} moved to ${there}, which is gone now.`);
+  return { bc: now.bc, ticket: card, moved: `${from} moved to ${now.bc.board.slug}#${card.number}.` };
 }
 
 /** Comments an agent may see: not the claim note, not one a person hid from agents. */
@@ -319,10 +338,11 @@ export async function cmdView(session: Session, args: Args): Promise<Outcome> {
 
 export async function cmdCard(session: Session, args: Args): Promise<Outcome> {
   noMoreWords(args, 1, "card #n [--comments]");
-  const { bc, ticket } = await resolveCard(session, args.positional[0], args, "card #n [--comments]");
+  const { bc, ticket, moved } = await resolveCard(session, args.positional[0], args, "card #n [--comments]", { follow: true });
   const card = await loadCard(bc, ticket);
   const comments = flagOn(args, "comments") ? await visibleComments(bc, ticket.id) : null;
-  return { text: renderCard(card, { comments, hint: (line) => hint(session, line) }), data: cardJson(card, comments) };
+  const text = renderCard(card, { comments, hint: (line) => hint(session, line) });
+  return { text: moved ? `${moved}\n${text}` : text, data: { ...cardJson(card, comments), ...(moved ? { board: bc.board.slug, moved } : {}) } };
 }
 
 const NO_RULES = "No board rules yet. People set them in the app: Settings, AI, Agent Instructions.";
@@ -434,9 +454,11 @@ export async function cmdTake(session: Session, args: Args): Promise<Outcome> {
 }
 
 export async function cmdMove(session: Session, args: Args): Promise<Outcome> {
-  const usage = "move #n <lane>";
+  const usage = "move #n <lane> | move #n --to <board> [lane]";
   const laneWords = freeWords(args, 1, "lane name");
   const { bc, ticket } = await resolveCard(session, args.positional[0], args, usage);
+  const to = flagString(args, "to");
+  if (to !== undefined) return moveToBoard(session, bc, ticket, to, laneWords);
   if (!laneWords.length) fail(`Move #${ticket.number} where? Usage: ${usageText(inShell(session), usage)}`);
   const lane = await laneOn(bc, laneWords.join(" "));
   if (lane.id === ticket.state_id) return { text: `#${ticket.number} is already in ${L(lane.name)}.`, data: { card: ticket.number, lane: lane.name }, board: bc };
@@ -444,6 +466,23 @@ export async function cmdMove(session: Session, args: Args): Promise<Outcome> {
   const held = (await bc.data.read((r) => currentHolder(r, ticket.id))) !== null;
   await updateTicket(bc, ticket.id, { state_id: lane.id });
   return { text: `#${ticket.number} ${L(ticket.state_name)} -> ${L(lane.name)}${held ? " (released)" : ""}.`, data: { card: ticket.number, from: ticket.state_name, lane: lane.name, ...(held ? { released: true } : {}) }, board: bc };
+}
+
+/** `move #12 --to life [lane]`: the card, an epic with its sub-cards, to another board; its old reference forwards there. */
+async function moveToBoard(session: Session, bc: BoardCtx, ticket: Card, to: string, laneWords: string[]): Promise<Outcome> {
+  const row = await boardRowFor(session, to.trim());
+  if (!row) fail(`No board "${oneLine(to, 60)}". Boards: ${(await boardList(session)) || "none yet"}.`);
+  if (row.id === bc.board.id) fail(`#${ticket.number} is on board ${row.slug} already. To change its lane: ${hint(session, `move #${ticket.number} <lane>`)}.`);
+  const target = await onBoard(session.c, row);
+  const lane = laneWords.length ? resolveLane(await target.data.read((r) => r.states.list()), laneWords.join(" "), row.slug) : null;
+  const moved = await moveTicket(bc, ticket.id, { to: row.id, ...(lane ? { state_id: lane.id } : {}) });
+  const there = `${moved.to.board_slug}#${moved.to.number}`;
+  const subs = moved.cards.length - 1;
+  return {
+    text: `#${ticket.number} -> ${there} (${L(moved.to.state_name)})${subs ? `, with ${plural(subs, "sub-card")}` : ""}.`,
+    data: { card: ticket.number, to: there, lane: moved.to.state_name, link: cardLink(moved.to.board_slug, moved.to.number), move_id: moved.move_id, cards: moved.cards.map((card) => ({ from: card.from_number, to: card.number, lane: card.state_name })) },
+    board: target
+  };
 }
 
 export async function cmdFinish(session: Session, args: Args): Promise<Outcome> {
@@ -686,7 +725,7 @@ async function openCount(session: Session, id: Id): Promise<number | "missing" |
   }
 }
 
-export const BOARDS_USAGE = "boards | boards new <name> [--slug s] | boards use <board> | boards link <board> | boards unlink";
+export const BOARDS_USAGE = "boards | boards new <name> [--slug s] [--template todo-done|empty] | boards use <board> | boards link <board> | boards unlink";
 
 export async function cmdBoards(session: Session, args: Args): Promise<Outcome> {
   const [sub, ...rest] = args.positional;
@@ -710,11 +749,13 @@ export async function cmdBoards(session: Session, args: Args): Promise<Outcome> 
   }
   if (sub === "new") {
     const name = freeWords(args, 1, "board name").join(" ").trim();
-    if (!name) fail("boards new needs a name: boards new <name> [--slug s] [--no-ai]");
+    if (!name) fail("boards new needs a name: boards new <name> [--slug s] [--template todo-done|empty] [--no-ai]");
     const input: Parameters<typeof createBoard>[1] = { name };
     const slug = flagString(args, "slug");
     if (slug) input.slug = slug;
     if (flagOn(args, "no-ai")) input.ai_enabled = false;
+    const template = flagString(args, "template");
+    if (template) input.template = template;
     const created = await createBoard(session.c, input);
     const row = await session.c.store.boards.get(created.id);
     if (!row) fail(`Board ${created.slug} was made but isn't listed.`);

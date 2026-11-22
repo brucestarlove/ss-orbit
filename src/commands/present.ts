@@ -59,7 +59,8 @@ export function age(iso: string | null | undefined, nowMs = Date.now()): string 
 /** A title inside a line: quoted, so nothing in it reads as the line's own markers. `max` counts the quoted form. */
 export function quoted(title: unknown, max = 120): string {
   const full = oneLine(title, 100_000);
-  for (let cut = Math.min(full.length, max); cut > 1; cut -= 1) {
+  // Down to one character: a one-letter name or title is itself, not "…".
+  for (let cut = Math.min(full.length, max); cut >= 1; cut -= 1) {
     const text = cut < full.length ? `${full.slice(0, cut - 1).trimEnd()}…` : full;
     const out = JSON.stringify(text);
     if (out.length <= max + 2) return out;

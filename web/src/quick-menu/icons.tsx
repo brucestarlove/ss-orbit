@@ -8,7 +8,10 @@ const PATHS = {
   up: ["M12 18V6M7 11l5-5 5 5"],
   down: ["M12 6v12M7 13l5 5 5-5"],
   left: ["M18 12H6M11 7l-5 5 5 5"],
-  right: ["M6 12h12M13 7l5 5-5 5"]
+  right: ["M6 12h12M13 7l5 5-5 5"],
+  plus: ["M12 5v14M5 12h14"],
+  caret: ["M7 10l5 5 5-5"],
+  check: ["M5 12.5l4.5 4.5L19 7.5"]
 } as const;
 
 /** The grip's six dots. */

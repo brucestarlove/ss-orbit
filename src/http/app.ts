@@ -282,6 +282,9 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
     if (sub === "history" && method === "GET") return json(200, await client.tickets.history(id, hint));
     if (sub === "relations" && method === "GET") return json(200, await client.tickets.relations(id, hint));
     if (sub === "blockers" && method === "GET") return json(200, await client.tickets.blockers(id, hint));
+    // Moving a card to another board: GET says where it would go (?to=<board>), POST moves it.
+    if (sub === "move" && method === "GET") return json(200, await client.tickets.movePlan(id, query(c, "to") ?? "", hint));
+    if (sub === "move" && method === "POST") return json(200, await client.tickets.move(id, await readObject(c.req.raw), hint));
     if (sub === "comments" && method === "GET") return json(200, await client.comments.list(id, hint));
     if (sub === "artifacts/markdown" && method === "GET") return json(200, await client.artifacts.read(id, query(c, "path") ?? "", hint));
     if (sub === "artifacts/markdown" && method === "POST") return json(201, await client.artifacts.write(id, await readObject(c.req.raw), hint));
@@ -344,6 +347,19 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
       })
     )
   );
+
+  app.get("/api/search/all", async (c) =>
+    json(200, await clientFor(c).searchAll({ q: query(c, "q") ?? "", current: query(c, "current"), per_board: query(c, "per_board"), limit: query(c, "limit") }))
+  );
+
+  // Quick capture: a person's capture board, and a card added to it or to a board named. Choosing the board refuses an agent in the core.
+  app.get("/api/capture/board", async (c) => json(200, await clientFor(c).capture.get()));
+  app.put("/api/capture/board", async (c) => {
+    const body = await readObject(c.req.raw);
+    if (!("board" in body)) throw new OrbitError("invalid_body", { message: 'Send { "board": "<slug or id>" }, or { "board": null } for none.' });
+    return json(200, await clientFor(c).capture.set(str(body.board)));
+  });
+  app.post("/api/capture", async (c) => json(201, await clientFor(c).capture.add(await readObject(c.req.raw))));
 
   app.post("/api/agent/claim-next", async (c) => {
     const body = await readObject(c.req.raw);

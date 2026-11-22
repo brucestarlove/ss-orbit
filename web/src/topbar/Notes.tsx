@@ -1,6 +1,6 @@
 // Notes For You: the board's notes (project_notes), as a strip in the topbar
-// and a popover it opens, where the notes read as text and "Edit notes" (or a
-// click on them) edits them in place. A drag that selects text in the notes is
+// and a popover it opens, where the notes read as text and a click on them (or
+// Enter, with focus on them) edits them in place. A drag that selects text in the notes is
 // for copying, not editing; a click whose press began outside closes the
 // popover; Escape closes it.
 
@@ -78,19 +78,25 @@ function NotesBody() {
     ariaLabel: "Edit Notes For You",
     onCommit: async (next) => {
       if (!board) return;
-      const updated = await app.call(() => app.client.boards.update(board.id, { project_notes: cleanText(next) }));
-      app.upsertBoard(updated);
+      try {
+        app.upsertBoard(await app.call(() => app.client.boards.update(board.id, { project_notes: cleanText(next) })));
+      } catch {
+        // Said in a toast already; the old notes show again.
+      }
     }
   });
-  const has = Boolean(notes.trim());
+  const shown = field.edit.shown;
+  const has = Boolean(shown.trim());
   return (
     <EditableTextView
       field={field}
       noun="notes"
+      name="Notes For You"
+      noButton
       has={has}
       fieldName="project_notes"
       lead={<span className="inline-md-field-label notes-for-you-title">Notes For You</span>}
-      html={has ? renderPreservedText(notes) : NOTES_PLACEHOLDER}
+      html={has ? renderPreservedText(shown) : NOTES_PLACEHOLDER}
       bodyClassName={`inline-md-field-body preserved-text-body editable-field settings-notes-body brand-focus-notes-edit${has ? "" : " is-placeholder"}`}
       // A drag that selected text in the notes is for copying them.
       ignoreClick={(event) => hasSelectionWithin(event.currentTarget)}

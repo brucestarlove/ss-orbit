@@ -1,6 +1,6 @@
 {
   "name": "@starlove/orbit",
-  "version": "2.0.0",
+  "version": "2.0.3",
   "description": "Starscape Orbit: a local-first kanban board for people and their AI agents.",
   "license": "AGPL-3.0",
   "type": "module",

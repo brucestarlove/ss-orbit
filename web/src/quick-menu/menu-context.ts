@@ -13,6 +13,8 @@ export interface Menu {
   s: MenuState;
   view: MenuView;
   adapter: QuickMenuAdapter;
+  /** The app says the menu is open (it stays drawn, hidden, while it fades). */
+  open: boolean;
   /** The dialog's id: headings, tabs and the panel take theirs from it. */
   cardId: string;
   actions: MenuActions;

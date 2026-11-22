@@ -85,6 +85,13 @@ export function describeEvent(event: EventLine): string {
       return `unlinked ${n}`;
     case "board_entry_created":
       return `wrote a ${typeof body.type === "string" && body.type ? body.type : "journal entry"} in the journal`;
+    // A card moved between boards: one line on each board, and its history from before.
+    case "ticket_moved_out":
+      return `moved ${n} to ${laneText(body.to)}`;
+    case "ticket_moved_in":
+      return `moved ${n} here from ${laneText(body.from)}${typeof body.left_epic === "number" ? `, out of epic #${body.left_epic}` : ""}`;
+    case "moved_history":
+      return `${describeEvent({ ...event, type: asText(body.type), body_json: JSON.stringify(body.body ?? {}) })} (on ${laneText(body.board)})`;
     default:
       return `${event.type.replace(/_/g, " ")}${event.number ? ` ${n}` : ""}`;
   }

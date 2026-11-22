@@ -14,7 +14,8 @@ import type { BoardCtx, Ctx } from "./context.ts";
 import { OrbitError, isOrbitError } from "./errors.ts";
 import { record } from "./history.ts";
 import type { CrossBoardRelation, Id, LaneRole, RegisteredBoard, Ticket } from "./model.ts";
-import { ticketOn } from "./tickets.ts";
+import { MOVED_IN, forwardOf, ticketOn } from "./tickets.ts";
+import type { ForwardTo } from "./tickets.ts";
 import { Lanes, isClosedLane } from "./views.ts";
 import type { BoardReader } from "../store/types.ts";
 
@@ -55,33 +56,70 @@ interface BoardRead {
   lanes: Lanes;
   tickets: Map<Id, Ticket>;
   children: Map<Id, Ticket[]>;
+  /** The named cards that moved to another board, and where they went. */
+  moved: Map<Id, ForwardTo>;
 }
 
 /**
  * Reads the named cards on each board once (an epic's open sub-cards with
- * them). A board that is gone, or can't be read, reads as having none of them.
+ * them), and then, for a card that moved, the card it moved to. A board that
+ * is gone, or can't be read, reads as having none of them.
  */
 async function readBoards(c: Ctx, wanted: Map<Id, Set<Id>>): Promise<Map<Id, BoardRead>> {
   const out = new Map<Id, BoardRead>();
-  for (const [boardId, ids] of wanted) {
-    const board = await c.store.boards.get(boardId);
-    if (!board) continue;
-    try {
-      const data = await c.store.board(boardId);
-      const read = await data.read(async (r: BoardReader) => {
-        const lanes = await Lanes.of(r);
-        const tickets = await r.tickets.list({ ids: [...ids] });
-        const children = new Map<Id, Ticket[]>();
-        for (const epic of tickets.filter((t) => t.type === "epic" && !t.archived_at)) children.set(epic.id, await r.tickets.list({ parent: epic.id, archived: false }));
-        return { lanes, tickets: new Map(tickets.map((t) => [t.id, t])), children };
-      });
-      out.set(boardId, { board, ...read });
-    } catch (error) {
-      // A board whose file is gone, or that went meanwhile, blocks nothing.
-      if (!isOrbitError(error)) throw error;
+  let next = wanted;
+  // A card can move more than once; each round reads the boards the last one's forwards name.
+  for (let round = 0; round < 8 && next.size; round += 1) {
+    const later = new Map<Id, Set<Id>>();
+    for (const [boardId, ids] of next) {
+      const board = await c.store.boards.get(boardId);
+      if (!board) continue;
+      try {
+        const data = await c.store.board(boardId);
+        const read = await data.read(async (r: BoardReader) => {
+          const lanes = await Lanes.of(r);
+          const tickets = await r.tickets.list({ ids: [...ids] });
+          const children = new Map<Id, Ticket[]>();
+          for (const epic of tickets.filter((t) => t.type === "epic" && !t.archived_at)) children.set(epic.id, await r.tickets.list({ parent: epic.id, archived: false }));
+          const moved = new Map<Id, ForwardTo>();
+          for (const ticket of tickets) {
+            const to = await forwardOf(r, ticket);
+            if (to) moved.set(ticket.id, to);
+          }
+          return { lanes, tickets: new Map(tickets.map((t) => [t.id, t])), children, moved };
+        });
+        const known = out.get(boardId);
+        if (known) {
+          for (const [id, ticket] of read.tickets) known.tickets.set(id, ticket);
+          for (const [id, list] of read.children) known.children.set(id, list);
+          for (const [id, to] of read.moved) known.moved.set(id, to);
+        } else out.set(boardId, { board, ...read });
+        for (const to of read.moved.values()) {
+          if (out.get(to.board_id)?.tickets.has(to.ticket_id)) continue;
+          later.set(to.board_id, (later.get(to.board_id) ?? new Set<Id>()).add(to.ticket_id));
+        }
+      } catch (error) {
+        // A board whose file is gone, or that went meanwhile, blocks nothing.
+        if (!isOrbitError(error)) throw error;
+      }
     }
+    next = later;
   }
   return out;
+}
+
+/** The card a link names, followed through any move to where it is now, with its board's read. */
+function reach(boards: Map<Id, BoardRead>, boardId: Id, cardId: Id): { read: BoardRead; ticket: Ticket } | null {
+  let read = boards.get(boardId);
+  let id = cardId;
+  for (let hop = 0; hop < 8 && read; hop += 1) {
+    const to: ForwardTo | undefined = read.moved.get(id);
+    if (!to) break;
+    read = boards.get(to.board_id);
+    id = to.ticket_id;
+  }
+  const ticket = read?.tickets.get(id);
+  return read && ticket ? { read, ticket } : null;
 }
 
 const closed = (read: BoardRead, ticket: Ticket): boolean => {
@@ -107,10 +145,11 @@ function crossCard(read: BoardRead, ticket: Ticket, viaEpic: Id | null): CrossCa
   return { ...linkedCard(read, ticket), via_epic_id: viaEpic };
 }
 
-/** What still blocks the card each link starts from: the other card, or an epic's open sub-cards. */
-function blockersOf(read: BoardRead | undefined, relation: CrossBoardRelation): CrossCard[] {
-  const target = read?.tickets.get(relation.target_ticket_id);
-  if (!read || !target || closed(read, target)) return [];
+/** What still blocks the card each link starts from: the other card (where it is now), or an epic's open sub-cards. */
+function blockersOf(boards: Map<Id, BoardRead>, relation: CrossBoardRelation): CrossCard[] {
+  const found = reach(boards, relation.target_board_id, relation.target_ticket_id);
+  if (!found || closed(found.read, found.ticket)) return [];
+  const { read, ticket: target } = found;
   if (target.type !== "epic") return [crossCard(read, target, null)];
   return (read.children.get(target.id) ?? []).filter((child) => !closed(read, child)).map((child) => crossCard(read, child, target.id));
 }
@@ -135,7 +174,7 @@ export async function crossBlockers(c: Ctx, relations: readonly CrossBoardRelati
   if (!blocking.length) return out;
   const boards = await readBoards(c, wantedBy(blocking));
   for (const relation of blocking) {
-    const found = blockersOf(boards.get(relation.target_board_id), relation);
+    const found = blockersOf(boards, relation);
     if (!found.length) continue;
     const list = out.get(relation.source_ticket_id) ?? [];
     for (const card of found) if (!list.some((other) => other.id === card.id && other.board_id === card.board_id)) list.push(card);
@@ -155,9 +194,16 @@ export async function crossLinks(c: BoardCtx, ticketId: Id): Promise<CrossLink[]
   const here = await c.data.read(async (r) => {
     const [outgoing, lanes, ticket] = await Promise.all([r.crossBoardRelations.list(ticketId), Lanes.of(r), r.tickets.get(ticketId)]);
     const state = ticket ? lanes.get(ticket.state_id) : undefined;
-    return { outgoing, open: Boolean(ticket && !ticket.archived_at && !(state && isClosedLane(state))) };
+    const arrived = (await r.events.list({ ticketId, types: [MOVED_IN] })).map((event) => JSON.parse(event.body_json || "{}") as { from_board_id?: unknown; from_ticket_id?: unknown });
+    return { outgoing, arrived, open: Boolean(ticket && !ticket.archived_at && !(state && isClosedLane(state))) };
   });
   const incoming = (await c.store.relationsInto(c.board.id)).filter((row) => row.relation.target_ticket_id === ticketId);
+  // Other boards' links to where the card was before it moved here still name it there.
+  for (const from of here.arrived) {
+    if (typeof from.from_board_id !== "string" || typeof from.from_ticket_id !== "string" || from.from_board_id === c.board.id) continue;
+    const before = from.from_ticket_id;
+    incoming.push(...(await c.store.relationsInto(from.from_board_id)).filter((row) => row.relation.target_ticket_id === before && row.board_id !== c.board.id));
+  }
   return crossLinksFrom(c, here.outgoing, incoming, here.open);
 }
 
@@ -175,16 +221,15 @@ export async function crossLinksFrom(c: Ctx, outgoing: readonly CrossBoardRelati
   }
   const boards = await readBoards(c, wanted);
   const other = (boardId: Id, cardId: Id): CrossLink["other_ticket"] => {
-    const read = boards.get(boardId);
-    const ticket = read?.tickets.get(cardId);
-    if (!read || !ticket || ticket.archived_at) return null;
-    return linkedCard(read, ticket);
+    const found = reach(boards, boardId, cardId);
+    if (!found || found.ticket.archived_at) return null;
+    return linkedCard(found.read, found.ticket);
   };
   const links: CrossLink[] = outgoing.map((relation) => ({
     id: relation.id,
     type: relation.type,
     direction: "outgoing" as const,
-    blocking: relation.type === "blocked_by" && blockersOf(boards.get(relation.target_board_id), relation).length > 0,
+    blocking: relation.type === "blocked_by" && blockersOf(boards, relation).length > 0,
     other_ticket: other(relation.target_board_id, relation.target_ticket_id),
     other_board_id: relation.target_board_id
   }));

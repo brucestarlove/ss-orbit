@@ -9,13 +9,17 @@
 import type { ClaimAnswer, CompleteInput, ContextOptions, ContextPack, Lookup, ReadTicket } from "../core/agent.ts";
 import type { BoardListing, BoardManual, BoardUpdate, NewBoardInput, NewEntryInput, RemovedBoard } from "../core/boards.ts";
 import type { Bootstrap } from "../core/bootstrap.ts";
+import type { CaptureAnswer, CaptureInput, CapturedCard } from "../core/capture.ts";
 import type { CrossBoardRelationAnswer } from "../core/cross-board.ts";
 import type { AttachmentView, StoredArtifact } from "../core/files.ts";
 import type { AgentSession, Board, BoardChange, BoardEntry, Comment, Id, Relation, State } from "../core/model.ts";
 import type { TicketBlockers, TicketRelations } from "../core/relations.ts";
 import type { SearchAnswer, SearchInput } from "../core/search.ts";
+import type { SearchAllAnswer, SearchAllInput } from "../core/search-all.ts";
 import type { ImportInput, ImportResult } from "../core/snapshots.ts";
 import type { HistoryEntry, NewTicketInput, TicketUpdate } from "../core/tickets.ts";
+import type { MovedFrom, MovedTo } from "../core/forwards.ts";
+import type { MoveAnswer, MoveInput, MovePlan } from "../core/move.ts";
 import type { NewVerdictInput, VerdictView } from "../core/verdicts.ts";
 import type { TicketView } from "../core/views.ts";
 
@@ -104,18 +108,21 @@ export interface OrbitClient {
   sessions(options?: { since?: unknown }): Promise<{ since: string; sessions: AgentSession[] }>;
   command(input: CommandInput): Promise<CommandReply>;
   search(board: Hint, query: SearchInput): Promise<SearchAnswer>;
+  /** Every board's matches for a person, grouped by board with the board in view first. Refused for an agent with `all_boards_search_for_people_only`. */
+  searchAll(query: SearchAllInput): Promise<SearchAllAnswer>;
   boards: {
     list(): Promise<{ boards: BoardListing[] }>;
     create(input: NewBoardInput): Promise<Board>;
     update(board: string, patch: BoardUpdate): Promise<Board>;
     remove(board: string, input: { confirm_slug?: unknown; delete_files?: unknown }): Promise<RemovedBoard>;
     context(board: string, options?: { include_struck?: boolean }): Promise<BoardManual>;
-    archive(board: string): Promise<{ tickets: TicketView[] }>;
+    /** The board's archived cards; a card that moved to another board says where (`moved_to`). */
+    archive(board: string): Promise<{ tickets: (TicketView & { moved_to?: MovedTo })[] }>;
     export(board: string, options?: { include_attachments?: boolean }): Promise<Record<string, unknown>>;
     import(input: ImportInput & Hint): Promise<ImportResult>;
   };
   states: {
-    create(board: string, input: { name?: unknown; role?: unknown }): Promise<State>;
+    create(board: string, input: { name?: unknown; role?: unknown; before?: unknown; after?: unknown }): Promise<State>;
     update(id: Id, patch: { name?: string; is_default?: boolean; role?: string | null }, hint?: Hint): Promise<State>;
     reorder(board: string, input: { state_ids?: unknown }): Promise<State[]>;
     remove(id: Id, hint?: Hint): Promise<{ ok: true; deleted_state_id: Id }>;
@@ -128,12 +135,17 @@ export interface OrbitClient {
     archive(id: Id, hint?: Hint): Promise<TicketView>;
     restore(id: Id, hint?: Hint): Promise<TicketView>;
     remove(id: Id, hint?: Hint): Promise<{ ok: true; deleted_id: Id }>;
-    context(id: Id, options?: ContextOptions, hint?: Hint): Promise<ContextPack>;
+    /** A card that moved to another board answers as the card it is now, with `moved_from` saying where it was. */
+    context(id: Id, options?: ContextOptions, hint?: Hint): Promise<ContextPack & { moved_from?: MovedFrom }>;
     contextFull(id: Id, options?: ContextOptions, hint?: Hint): Promise<ContextPack>;
     dispatchPacket(id: Id, options?: ContextOptions, hint?: Hint): Promise<Record<string, unknown>>;
     history(id: Id, hint?: Hint): Promise<HistoryEntry[]>;
     relations(id: Id, hint?: Hint): Promise<TicketRelations>;
     blockers(id: Id, hint?: Hint): Promise<TicketBlockers>;
+    /** Where a card would go on another board (by id or slug): its lanes, and the lane it would take. */
+    movePlan(id: Id, board: string, hint?: Hint): Promise<MovePlan>;
+    /** Moves a card (an epic with its sub-cards) to another board; the old reference forwards to it. */
+    move(id: Id, input: MoveInput, hint?: Hint): Promise<MoveAnswer>;
   };
   comments: {
     list(ticketId: Id, hint?: Hint): Promise<{ ticket_id: Id; comments: Comment[] }>;
@@ -168,6 +180,14 @@ export interface OrbitClient {
     /** With `target_board` naming another board (slug or id), a link across boards, made on the waiting card's board. */
     create(input: { source_ticket_id?: unknown; target_ticket_id?: unknown; type?: unknown; target_board?: unknown } & Hint): Promise<Relation | CrossBoardRelationAnswer>;
     remove(id: Id, hint?: Hint): Promise<{ ok: true }>;
+  };
+  capture: {
+    /** The capture board, or none (unset, or its board is gone). */
+    get(): Promise<CaptureAnswer>;
+    /** Chooses it (a board's id or slug), or none with `null`. A person's call: `capture_board_person_only` for an agent. */
+    set(board: string | null): Promise<CaptureAnswer>;
+    /** Adds a card to the board named, else the capture board (`capture_board_not_set` when there is none). */
+    add(input: CaptureInput): Promise<CapturedCard>;
   };
   agent: {
     claimNext(board: Hint, filters?: { type?: unknown; include_epics?: unknown }): Promise<ClaimAnswer>;

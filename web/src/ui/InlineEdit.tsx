@@ -3,7 +3,8 @@
 // seeded once, when editing starts, so a live change to the field never
 // overwrites what someone is typing; it shows when they leave. Blur or Enter
 // saves (Cmd/Ctrl+Enter in a textarea), Escape cancels, and Tab indents in a
-// textarea.
+// textarea. What was saved shows (`shown`) as soon as the editor closes, not
+// after the server answers; a refused save shows the old text again.
 
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
@@ -75,10 +76,13 @@ interface Placement {
  * The editor while editing (else null) and `start`, for the field's own
  * element to call on a click or Enter: `edit.editor ?? <div onClick={edit.start}>…</div>`.
  */
-export function useInlineEdit({ value, fieldName, multiline: lines, ariaLabel, emptyMessage, onCommit, onEditingChange }: InlineEditOptions): InlineEditStart & { editor: ReactNode; editing: boolean } {
+export function useInlineEdit({ value, fieldName, multiline: lines, ariaLabel, emptyMessage, onCommit, onEditingChange }: InlineEditOptions): InlineEditStart & { editor: ReactNode; editing: boolean; shown: string } {
   // Defaults go in the body: the React Compiler skips a hook with defaults in its parameters.
   const multiline = lines ?? true;
   const [editing, setEditing] = useState<Editing | null>(null);
+  // The text on its way to the server, shown in the field's place until the save settles.
+  const [saving, setSaving] = useState<string | null>(null);
+  const shown = saving ?? value;
   const editor = useRef<(HTMLTextAreaElement & HTMLInputElement) | null>(null);
   const done = useRef(false);
   const pending = useRef<Placement | null>(null);
@@ -90,14 +94,14 @@ export function useInlineEdit({ value, fieldName, multiline: lines, ariaLabel, e
     let minHeight = 0;
     let scroll: Placement["scroll"] = null;
     if (multiline && node) {
-      if (!field && event && "clientX" in event) caret = offsetFromPoint(node, event.clientX, event.clientY, value.length);
+      if (!field && event && "clientX" in event) caret = offsetFromPoint(node, event.clientX, event.clientY, shown.length);
       minHeight = Math.ceil(node.getBoundingClientRect().height);
       const container = node.closest<HTMLElement>(".drawer-inner");
       if (container) scroll = { container, top: container.scrollTop, nodeTop: node.getBoundingClientRect().top };
     }
     done.current = false;
     pending.current = { caret, scroll };
-    setEditing({ draft: value, initial: value, minHeight });
+    setEditing({ draft: shown, initial: shown, minHeight });
     onEditingChange?.(true);
   };
 
@@ -147,7 +151,12 @@ export function useInlineEdit({ value, fieldName, multiline: lines, ariaLabel, e
       toast.warning(emptyMessage);
       return;
     }
-    await onCommit(next);
+    setSaving(next);
+    const settle = (): void => setSaving(null);
+    await Promise.resolve(onCommit(next)).then(settle, (error: unknown) => {
+      settle();
+      throw error;
+    });
   };
 
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement & HTMLInputElement>): void => {
@@ -196,7 +205,7 @@ export function useInlineEdit({ value, fieldName, multiline: lines, ariaLabel, e
         onKeyDown={keyDown}
       />
     );
-    return { editor: editorNode, editing: true, start };
+    return { editor: editorNode, editing: true, start, shown };
   }
-  return { editor: null, editing: false, start };
+  return { editor: null, editing: false, start, shown };
 }
