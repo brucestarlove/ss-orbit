@@ -8,6 +8,7 @@ import type { BoardCtx } from "./context.ts";
 import type { Id, Label, Ticket } from "./model.ts";
 import { cap, positiveInt, asText } from "./text.ts";
 import { Lanes, labelsByTicket } from "./views.ts";
+import type { BoardReader } from "../store/types.ts";
 
 export interface SearchInput {
   q?: unknown;
@@ -79,9 +80,15 @@ export interface SearchAnswer {
 /**
  * The board's open cards that match `q`, best first, at most `limit`. With
  * `byNumber`, a query that is a card number puts that card first; with
- * `withLabels`, the labels of the cards found are read in the same snapshot.
+ * `withLabels`, the labels of the cards found are read in the same snapshot,
+ * and so is whatever `also` reads for the cards it is given.
  */
-export async function rankedCards(c: BoardCtx, q: string, limit: number, options: { byNumber: boolean; withLabels: boolean }): Promise<{ hits: Hit[]; labels: Map<Id, Label[]> }> {
+export async function rankedCards(
+  c: BoardCtx,
+  q: string,
+  limit: number,
+  options: { byNumber: boolean; withLabels: boolean; also?: (r: BoardReader, top: Hit[]) => Promise<void> }
+): Promise<{ hits: Hit[]; labels: Map<Id, Label[]> }> {
   return c.data.read(async (r) => {
     const number = options.byNumber ? numberQuery(q) : null;
     const ranked = new Map<Id, number>();
@@ -96,6 +103,7 @@ export async function rankedCards(c: BoardCtx, q: string, limit: number, options
     const found: Hit[] = tickets.map((ticket) => ({ ...ticket, state_name: lanes.nameOf(ticket), state_role: lanes.roleOf(ticket), board_slug: c.board.slug, rank: ranked.get(ticket.id) ?? 0 }));
     found.sort((a, b) => a.rank - b.rank || b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id));
     const top = found.slice(0, limit);
+    await options.also?.(r, top);
     return { hits: top, labels: options.withLabels ? await labelsByTicket(r, top.map((hit) => hit.id)) : new Map<Id, Label[]>() };
   });
 }

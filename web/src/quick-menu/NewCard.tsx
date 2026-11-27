@@ -64,14 +64,11 @@ function BoardPicker({ boards, chosenId, captureId, id, chip, onPick, onUse, onC
     <div ref={layer} id={id} className="qm-pick" role="group" aria-label="Choose a board" data-layer="">
       <div className="qm-pick-list" role="listbox" aria-label="Boards" onKeyDown={onKey}>
         {boards.map((b) => (
-          <button {...QM} key={b.id} role="option" className="qm-pick-opt" data-fk={`pick-${b.id}`} aria-selected={b.id === chosenId} tabIndex={b.id === chosenId ? 0 : -1} onClick={() => onPick(b)}>
+          <button {...QM} key={b.id} role="option" className={`flyout-item qm-pick-opt${b.id === chosenId ? " is-current" : ""}`} data-fk={`pick-${b.id}`} aria-selected={b.id === chosenId} tabIndex={b.id === chosenId ? 0 : -1} onClick={() => onPick(b)}>
             <span className="qm-planet qm-planet--sm" aria-hidden="true" style={cssVars({ "--c": b.colour })} />
             <span className="qm-pick-name">{b.name}</span>
             <span className="qm-pick-tag" hidden={b.id !== captureId}>
               Capture
-            </span>
-            <span className="qm-pick-check" hidden={b.id !== chosenId}>
-              <Icon name="check" />
             </span>
           </button>
         ))}

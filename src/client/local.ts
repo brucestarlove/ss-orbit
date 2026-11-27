@@ -256,6 +256,11 @@ export function createLocalClient(c: Ctx, options: LocalClientOptions): OrbitCli
       set: (board) => setCaptureBoard(c, board),
       add: (input) => addCapturedCard(c, input)
     },
+    // Loaded on first use: no screen reads them yet, and the browser edition's first load stays as it was.
+    notifications: {
+      list: async (input) => (await import("../core/notifications.ts")).listNotifications(c, input),
+      seen: async (input) => (await import("../core/notifications.ts")).markNotificationsSeen(c, input)
+    },
     agent: {
       claimNext: async (hint, filters = {}) => claimNext(await required(hint), filters),
       claim: async (input) => claimTicket(await hintedOrHolding(hintOf(input), input.ticket_id), input),

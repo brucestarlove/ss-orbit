@@ -58,7 +58,7 @@ export function JournalTab() {
         <form id="projectEntryForm" className="sheet-form" onSubmit={add}>
           <label className="control-field">
             <span className="control-field-label">Type</span>
-            <select name="type" className="select-chevron-field" defaultValue="decision">
+            <select name="type" defaultValue="decision">
               <option value="decision">Decision</option>
               <option value="lesson">Lesson</option>
             </select>

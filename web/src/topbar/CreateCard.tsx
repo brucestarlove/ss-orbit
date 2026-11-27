@@ -140,7 +140,7 @@ function CreateForm({ laneId }: { laneId: string }) {
       <div className="control-grid">
         <label className="control-field">
           <span className="control-field-label">LANE</span>
-          <select id="createTicketState" name="state" className="select-chevron-field" aria-label="Lane" value={stateId} onChange={(event) => setStateId(event.currentTarget.value)}>
+          <select id="createTicketState" name="state" aria-label="Lane" value={stateId} onChange={(event) => setStateId(event.currentTarget.value)}>
             {states.map((state) => (
               <option key={state.id} value={state.id}>
                 {state.name}
@@ -153,7 +153,7 @@ function CreateForm({ laneId }: { laneId: string }) {
           <select
             id="createTicketType"
             name="type"
-            className="select-chevron-field"
+           
             aria-label="Ticket type"
             value={type}
             onChange={(event) => {
@@ -169,7 +169,7 @@ function CreateForm({ laneId }: { laneId: string }) {
         </label>
         <label className="control-field">
           <span className="control-field-label">PRIORITY</span>
-          <select id="createTicketPriority" name="priority" className="select-chevron-field" aria-label="Priority" defaultValue="2">
+          <select id="createTicketPriority" name="priority" aria-label="Priority" defaultValue="2">
             <option value="4">URGENT</option>
             <option value="3">HIGH</option>
             <option value="2">MED</option>

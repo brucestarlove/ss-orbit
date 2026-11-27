@@ -1,11 +1,13 @@
 // A card's link to a Nebula file or folder. It opens in a new tab, so jumping
-// to Nebula never loses the board. The link is added or changed in a small
+// to Nebula never loses the board; in the Suite's frame, the shell opens it
+// (`open`), in its own Nebula when it can. The link is added or changed in a small
 // form in its place; a link Orbit wouldn't keep is refused in words, and
 // removing one offers Undo.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { SubmitEvent, KeyboardEvent } from "react";
 import { parseNebulaUrl } from "../../../src/core/nebula-link.ts";
+import { useOrbit } from "../orbit/context.tsx";
 import { CloseIcon } from "../ui/icons.tsx";
 import { toast } from "../ui/toast.ts";
 import type { CardActions } from "./detail.ts";
@@ -19,7 +21,10 @@ interface Editing {
 }
 
 export function NebulaLink({ nebulaUrl, patch }: { nebulaUrl: string; patch: CardActions["patch"] }) {
+  const app = useOrbit();
   const href = parseNebulaUrl(nebulaUrl) || "";
+  // In a frame the host opens it (in its own Nebula, or a new tab); alone, a new tab.
+  const framed = window.parent !== window;
   const [editing, setEditing] = useState<Editing | null>(null);
   const host = useRef<HTMLDivElement>(null);
   // Focus goes to the field once when the form opens, and back to the row's button once it closes.
@@ -108,11 +113,22 @@ export function NebulaLink({ nebulaUrl, patch }: { nebulaUrl: string; patch: Car
         </form>
       ) : href ? (
         <>
-          <a className="nebula-link-open" href={href} target="_blank" rel="noopener noreferrer" title={href}>
+          <a
+            className="nebula-link-open"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={href}
+            onClick={(event) => {
+              if (!app.host || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              app.host.open(href);
+            }}
+          >
             <span className="nebula-glyph" aria-hidden="true" />
             <span className="nebula-link-text">
               <span className="nebula-link-label">{nebulaLinkLabel(href)}</span>{" "}
-              <span className="nebula-link-meta">Open in Nebula, in a new tab</span>
+              <span className="nebula-link-meta">{framed ? "Open in Nebula" : "Open in Nebula, in a new tab"}</span>
             </span>
             <svg className="nebula-link-out" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 16L16 8M10 8h6v6" />

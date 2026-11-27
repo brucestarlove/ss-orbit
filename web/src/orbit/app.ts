@@ -2,7 +2,9 @@
 // stores, follows the address (hash routes), reads the board, and keeps it
 // live from the client's changes(): each change marks cards unread, says what
 // happened in a toast, and reads the board again (300 ms after the last
-// change, so a burst is one read).
+// change, so a burst is one read). In another page's frame (the Suite's
+// shell), the frame's code loads on demand and talks to that page
+// (web/src/frame/bridge.ts); outside a frame none of it loads.
 
 import type { OrbitClient, Hint } from "../../../src/client/types.ts";
 import type { Bootstrap } from "../../../src/core/bootstrap.ts";
@@ -12,6 +14,7 @@ import { features } from "../config.ts";
 import { buildHash, EMPTY_ROUTE, normalizeSettingsTab, parseHash } from "../lib/routes.ts";
 import type { Route, SettingsTab } from "../lib/routes.ts";
 import { bumpUnread, clearUnread, markRead, seedReadIfNeeded } from "../lib/unread.ts";
+import { sessionEnded } from "../frame/session.ts";
 import { errorMessage, toast } from "../ui/toast.ts";
 import { createBoardStore, createUiStore, pickBoard, shareBoard } from "./stores.ts";
 import type { BoardMenuPane, BoardState, Ticket, UiState } from "./stores.ts";
@@ -25,6 +28,12 @@ export interface NavigateTo {
   view?: Route["view"];
   ticketId?: string;
   tab?: SettingsTab | "";
+}
+
+/** What the page that frames Orbit does for it, once the frame's code has loaded. */
+export interface FrameHost {
+  /** Opens a whole web address a person stored (a card's Nebula link) where the host chooses. */
+  open(url: string): void;
 }
 
 function save(key: string, value: string): void {
@@ -47,6 +56,14 @@ export class OrbitApp {
   private started = false;
   /** Cards the person is adding through a screen that announces them itself (quick capture): their live "Card created" is skipped. */
   private announced: { title: string; at: number }[] = [];
+  /** The page that frames Orbit, on Orbit's own origin; null outside a frame. */
+  host: FrameHost | null = null;
+  private hostVisible = true;
+  private readyNow: () => void = () => undefined;
+  /** Settles once the first board read is done and the board is up. */
+  readonly ready: Promise<void> = new Promise((resolve) => {
+    this.readyNow = resolve;
+  });
 
   constructor(client: OrbitClient) {
     this.client = client;
@@ -69,7 +86,17 @@ export class OrbitApp {
     const onPop = (): void => void this.applyRoute();
     addEventListener("popstate", onPop);
     this.prime();
+    let stopFrame: (() => void) | null = null;
+    let stopped = false;
+    // Only a page in another page's frame loads the frame's code; alone, Orbit sends and hears nothing.
+    if (window.parent !== window) {
+      void import("../frame/bridge.ts").then(({ startFrame }) => {
+        if (!stopped) stopFrame = startFrame(this);
+      });
+    }
     return () => {
+      stopped = true;
+      stopFrame?.();
       removeEventListener("popstate", onPop);
       this.stopStream?.();
       this.stopStream = null;
@@ -90,6 +117,7 @@ export class OrbitApp {
     else this.syncUrl({ replace: true });
     // The board is up: the build's warm-up may now fetch the on-demand chunks.
     document.dispatchEvent(new Event("orbit:ready"));
+    this.readyNow();
   }
 
   /** Where a request about the current board says to look. */
@@ -103,9 +131,31 @@ export class OrbitApp {
     try {
       return await request();
     } catch (error) {
-      toast.error(errorMessage(error));
+      this.sayRefusal(error);
       throw error;
     }
+  }
+
+  /** Says a refusal in a toast; in a frame whose session ended, the frame's Sign in again says it instead. */
+  sayRefusal(error: unknown): void {
+    if (this.host && sessionEnded()) return;
+    toast.error(errorMessage(error));
+  }
+
+  /**
+   * Whether the page that frames Orbit shows it. A frame the host hides still
+   * calls its document visible, so this is the host's word for it. Shown again,
+   * the board catches up on what changed meanwhile (and after a sign-in).
+   */
+  setHostVisible(visible: boolean): void {
+    const was = this.hostVisible;
+    this.hostVisible = visible;
+    if (visible && (!was || sessionEnded())) this.reloadSoon();
+  }
+
+  /** The host's last word on whether it shows Orbit: true outside a frame. */
+  get shownByHost(): boolean {
+    return this.hostVisible;
   }
 
   /** Reads the board (bootstrap) and shows it. */

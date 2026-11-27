@@ -81,11 +81,13 @@ interface DrawerShellProps {
   onArchive?: () => void;
   /** The move-to-another-board button in the header (a card's drawer, when there is another board). */
   onMove?: () => void;
+  /** The copy-link button in the header (a card's drawer). */
+  onCopyLink?: () => void;
   children: ReactNode;
 }
 
 /** The drawer's header (title, tabs, archive and close) and its scrolling body. */
-export function DrawerShell({ titleBlock, tabs, activeTab, onTabSelect, onArchive, onMove, children }: DrawerShellProps) {
+export function DrawerShell({ titleBlock, tabs, activeTab, onTabSelect, onArchive, onMove, onCopyLink, children }: DrawerShellProps) {
   const app = useOrbit();
   const tabsRef = useRef<HTMLElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -105,6 +107,12 @@ export function DrawerShell({ titleBlock, tabs, activeTab, onTabSelect, onArchiv
             ))}
           </nav>
         </div>
+        <button type="button" id="drawerCopyLinkBtn" className="drawer-copy-link" aria-label="Copy link" title="Copy link" hidden={!onCopyLink} onClick={onCopyLink}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+            <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+          </svg>
+        </button>
         <button type="button" id="drawerMoveBtn" className="drawer-move" aria-label="Move to another board" title="Move to another board" hidden={!onMove} onClick={onMove}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2" />

@@ -1,18 +1,19 @@
 // A card's menu (its context menu): Move to (its board's lanes, then Another
 // board…, which opens the move dialog), Priority and Type, each a submenu
-// whose items wear the pills the card shows, then Open and Archive. Submenus
-// live in the page's body, beside the menu, so the menu's backdrop blur doesn't
-// become their frame. Arrow keys move through it, Right and Left go in and out
+// whose items wear the pills the card shows, then Open, Copy link and Archive. Its
+// rows are ss-ui's menu rows, the card's own choice marked with the ring. Submenus
+// live in the page's body, beside the menu, so neither is the other's frame. Arrow keys move through it, Right and Left go in and out
 // of a submenu, Escape goes back; a press outside, a scroll, a resize or
 // leaving the window closes it.
 
-import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { canonicalTicketType, priorityLabel, typeLabel } from "../lib/format.ts";
 import { useOrbit, useTicket, useUi, useVisibleStates } from "../orbit/context.tsx";
 import type { OrbitApp } from "../orbit/app.ts";
 import type { Ticket } from "../orbit/stores.ts";
+import { copyCardLink } from "../card/copy-link.ts";
 import { closeMoveDialog, openMoveDialog, useHasOtherBoard, useMoveDialogCard } from "../card/move-store.ts";
 import { PriorityPill, TypeIcon } from "../ui/icons.tsx";
 import { toast } from "../ui/toast.ts";
@@ -31,9 +32,12 @@ interface Item {
   /** What the item shows in place of its label: the pill the card wears for this choice. */
   pill?: ReactNode;
   run?: () => void;
+  /** A choice (a lane, a priority, a type): true for the card's own, false for the others. */
   checked?: boolean;
   disabled?: boolean;
   danger?: boolean;
+  /** A rule above the item: an action after a list of choices. */
+  separated?: boolean;
   children?: Item[];
 }
 
@@ -74,12 +78,13 @@ function itemsFor(app: OrbitApp, ticket: Ticket, lanes: { id: string; name: stri
       label: "Move to",
       children: [
         ...lanes.map((lane) => ({ id: `move:${lane.id}`, label: lane.name, checked: lane.id === ticket.state_id, disabled: lane.id === ticket.state_id, run: () => void moveCard(app, ticket.id, lane.id).catch(() => undefined) })),
-        ...(otherBoard ? [{ id: "move:board", label: "Another board…", run: () => openMoveDialog(app, ticket.id) }] : [])
+        ...(otherBoard ? [{ id: "move:board", label: "Another board…", separated: true, run: () => openMoveDialog(app, ticket.id) }] : [])
       ]
     },
     { id: "priority", label: "Priority", children: [0, 1, 2, 3, 4].map((p) => ({ id: `priority:${p}`, label: priorityLabel(p), pill: <PriorityPill priority={p} />, checked: ticket.priority === p, disabled: ticket.priority === p, run: () => patch({ priority: p }) })) },
     { id: "type", label: "Type", children: (["epic", "feature", "task", "bug"] as const).map((t) => ({ id: `type:${t}`, label: typeLabel(t), pill: <TypePill type={t} />, checked: canonicalTicketType(ticket.type) === t, disabled: canonicalTicketType(ticket.type) === t, run: () => patch({ type: t }) })) },
     { id: "open", label: "Open", run: () => void app.openTicket(ticket.id) },
+    { id: "copy-link", label: "Copy link", run: () => copyCardLink(ticket) },
     { id: "archive", label: "Archive", danger: true, run: () => void archiveCard(app, ticket).catch(() => undefined) }
   ];
 }
@@ -97,11 +102,17 @@ function TypePill({ type }: { type: "epic" | "feature" | "task" | "bug" }) {
 const enabledButtons = (list: Element | null): HTMLButtonElement[] =>
   list ? [...list.querySelectorAll<HTMLButtonElement>(":scope > .card-action-menu-item > .card-action-button")].filter((b) => !b.disabled) : [];
 
+/** The id of the words every card's description points at: how its menu opens from the keyboard. */
+export const CARD_MENU_KEYS_ID = "card-menu-keys";
+
 export function CardActionMenu() {
   const menu = useUi((s) => s.cardMenu);
   const ticket = useTicket(menu?.ticketId ?? "");
   return (
     <>
+      <span id={CARD_MENU_KEYS_ID} hidden>
+        Shift+Enter opens the card menu
+      </span>
       <MoveDialogHost />
       {menu && ticket ? <OpenMenu key={`${menu.ticketId}:${menu.x}:${menu.y}`} ticket={ticket} x={menu.x} y={menu.y} /> : null}
     </>
@@ -232,12 +243,14 @@ function OpenMenu({ ticket, x, y }: { ticket: Ticket; x: number; y: number }) {
     <>
       <div
         ref={root}
-        className="card-action-menu"
+        className="context-menu card-action-menu"
         role="menu"
         aria-label={`Actions for #${ticket.number} ${ticket.title || "card"}`.trim()}
         data-ticket-id={ticket.id}
         style={place ? { left: `${place.left}px`, top: `${place.top}px` } : { visibility: "hidden" }}
         onKeyDown={(event) => keyDown(event, false)}
+        // The menu key pressed again inside the menu isn't the browser's menu.
+        onContextMenu={(event) => event.preventDefault()}
       >
         <ItemList
           items={items}
@@ -277,12 +290,13 @@ function Submenu({ ownerRef, subRef, itemId, onEnter, onKeyDown, children }: { o
   return (
     <div
       ref={subRef}
-      className="card-action-submenu is-open"
+      className="context-menu card-action-submenu"
       role="menu"
       style={place ? { left: `${place.left}px`, top: `${place.top}px`, maxHeight: `${place.maxHeight}px` } : { left: 0, top: 0 }}
       onPointerEnter={onEnter}
       onPointerOver={onEnter}
       onKeyDown={onKeyDown}
+      onContextMenu={(event) => event.preventDefault()}
     >
       {children}
     </div>
@@ -294,37 +308,38 @@ function ItemList({ items, openId, onRun, onHover, onFocusItem }: { items: Item[
     <ul className="card-action-menu-list" role="none">
       {items.map((item) => {
         const hasChildren = Boolean(item.children?.length);
+        const choice = item.checked !== undefined;
         return (
-          <li key={item.id} className={`card-action-menu-item${hasChildren ? " has-submenu" : ""}${item.danger ? " is-danger" : ""}${hasChildren && openId === item.id ? " is-open" : ""}`} role="none" onPointerOver={() => onHover?.(item)}>
-            <button
-              type="button"
-              className={`card-action-button${item.pill ? " has-pill" : ""}`}
-              role={item.checked ? "menuitemcheckbox" : "menuitem"}
-              data-menu-id={item.id}
-              disabled={item.disabled}
-              aria-checked={item.checked ? true : undefined}
-              aria-haspopup={hasChildren ? "menu" : undefined}
-              aria-expanded={hasChildren ? openId === item.id : undefined}
-              onFocus={() => onFocusItem?.(item)}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onRun(item);
-              }}
-            >
-              {hasChildren ? null : (
-                <span className="card-action-check" aria-hidden="true">
-                  {item.checked ? "✓" : ""}
-                </span>
-              )}
-              <span className="card-action-label">{item.pill ?? item.label}</span>
-              {hasChildren ? (
-                <span className="card-action-arrow" aria-hidden="true">
-                  ›
-                </span>
-              ) : null}
-            </button>
-          </li>
+          <Fragment key={item.id}>
+            {item.separated ? <li className="flyout-separator" role="separator" /> : null}
+            <li className="card-action-menu-item" role="none" onPointerOver={() => onHover?.(item)}>
+              <button
+                type="button"
+                // ss-ui's menu row: the card's own choice wears the ring, an open submenu's item the active tint.
+                className={`flyout-item card-action-button${item.checked ? " is-current" : ""}${hasChildren && openId === item.id ? " is-active" : ""}`}
+                role={choice ? "menuitemradio" : "menuitem"}
+                data-menu-id={item.id}
+                data-danger={item.danger ? "" : undefined}
+                disabled={item.disabled}
+                aria-checked={choice ? item.checked : undefined}
+                aria-haspopup={hasChildren ? "menu" : undefined}
+                aria-expanded={hasChildren ? openId === item.id : undefined}
+                onFocus={() => onFocusItem?.(item)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onRun(item);
+                }}
+              >
+                <span className="card-action-label">{item.pill ?? item.label}</span>
+                {hasChildren ? (
+                  <span className="card-action-arrow" aria-hidden="true">
+                    ›
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          </Fragment>
         );
       })}
     </ul>

@@ -232,6 +232,10 @@ export function createHttpClient(options: HttpClientOptions): OrbitClient {
       set: (board) => request("PUT", "/api/capture/board", { body: { board } }),
       add: (input) => request("POST", "/api/capture", { body: input })
     },
+    notifications: {
+      list: (input = {}) => get("/api/notifications", { limit: input.limit, next: input.next }),
+      seen: (input) => request("POST", "/api/notifications/seen", { body: { cursor: input.cursor } })
+    },
     agent: {
       claimNext: (hint, filters = {}) => request("POST", "/api/agent/claim-next", { body: { ...filters, ...hintQuery(hint) } }),
       claim: (input) => request("POST", "/api/agent/claim", { body: input }),

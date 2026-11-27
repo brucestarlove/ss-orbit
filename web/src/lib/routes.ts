@@ -1,6 +1,21 @@
 // The app's addresses, in the hash so the app works wherever it is mounted
 // (`/`, the site's `/app/`, a static file): `#/b/<slug>` a board,
 // `#/b/<slug>/t/<ticket id>` a card, `#/b/<slug>/settings/<tab>` Settings.
+// A card's address names its id, never its number: an id is never reused,
+// so a kept address opens that card or says it is gone, never another card.
+// These are the routes `cardHref` and `boardHref` (src/core/shared.ts) write
+// for the Suite's answers; the web app builds its own from `buildHash`, so the
+// first load doesn't carry the shared module.
+
+/** Where this page is mounted: its path up to the last `/` (`/`, `/app/`, a host's `/orbit/`). */
+export function pagePath(): string {
+  return location.pathname.replace(/[^/]*$/, "") || "/";
+}
+
+/** A card's web address, as another app keeps it: this page's address and the card's id. */
+export function cardAddress(boardSlug: string, ticketId: string): string {
+  return new URL(`${pagePath()}${buildHash({ boardSlug, view: "ticket", ticketId, tab: "" })}`, location.origin).href;
+}
 
 export const SETTINGS_TABS = ["lanes", "appearance", "archive", "notes", "journal", "ai", "data"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];

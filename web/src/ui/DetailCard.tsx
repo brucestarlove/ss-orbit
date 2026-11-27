@@ -61,7 +61,7 @@ export function DetailCard({ ticket, eyebrow, detach, archive, onOpen }: DetailC
           </span>
           {showPriority ? <PriorityPill priority={ticket.priority} /> : null}
           {detach ? (
-            <button type="button" className="card-detach-btn" aria-label={detach.label} title={detach.label} onClick={detach.onDetach}>
+            <button type="button" className="card-detach-btn" data-variant="icon" aria-label={detach.label} title={detach.label} onClick={detach.onDetach}>
               <CloseIcon />
             </button>
           ) : null}

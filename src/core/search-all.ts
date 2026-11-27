@@ -15,6 +15,8 @@ import { OrbitError, isOrbitError } from "./errors.ts";
 import type { Id, RegisteredBoard, Timestamp } from "./model.ts";
 import { rankedCards } from "./search.ts";
 import type { Hit } from "./search.ts";
+import type { CardExtras } from "./search-details.ts";
+import type { SharedActor } from "./shared.ts";
 import { asText, cap, positiveInt } from "./text.ts";
 
 export interface SearchAllInput {
@@ -25,6 +27,13 @@ export interface SearchAllInput {
   per_board?: unknown;
   /** How many hits to show in all (50 when absent, at most 200). */
   limit?: unknown;
+  /**
+   * `true` adds each shown card's labels and who changed it last, which the
+   * Suite's shape carries. They are read in the board's one snapshot, for the
+   * cards shown only. Left out, the answer is exactly what it always was. In
+   * process only: over HTTP, `?format=starscape` asks for them.
+   */
+  details?: unknown;
 }
 
 export interface CrossBoardHit {
@@ -39,6 +48,10 @@ export interface CrossBoardHit {
   updated_at: Timestamp;
   /** The card's link: `orbit:card/<board slug>/<number>`. */
   link: string;
+  /** The card's labels, only when `details` was asked. */
+  labels?: string[];
+  /** Who made the card's newest event; null when it has none; only when `details` was asked. */
+  who?: SharedActor | null;
 }
 
 export interface BoardHits {
@@ -83,9 +96,10 @@ interface Found {
   board: RegisteredBoard;
   hits: Hit[];
   newest: Timestamp;
+  extras: Map<Id, CardExtras>;
 }
 
-function crossHit(hit: Hit): CrossBoardHit {
+function crossHit(hit: Hit, extra?: CardExtras): CrossBoardHit {
   return {
     id: hit.id,
     number: hit.number,
@@ -96,7 +110,8 @@ function crossHit(hit: Hit): CrossBoardHit {
     priority: hit.priority,
     snippet: cap(hit.description || hit.ai_plan || hit.implementation_summary || "", 240),
     updated_at: hit.updated_at,
-    link: `orbit:card/${hit.board_slug}/${hit.number}`
+    link: `orbit:card/${hit.board_slug}/${hit.number}`,
+    ...(extra ? { labels: extra.labels, who: extra.who } : {})
   };
 }
 
@@ -106,6 +121,7 @@ export async function searchAllBoards(c: Ctx, input: SearchAllInput): Promise<Se
   const q = asText(input.q ?? "").trim();
   const perBoard = Math.min(positiveInt(input.per_board, 5), 50);
   const overall = Math.min(positiveInt(input.limit, 50), 200);
+  const details = input.details === true;
   const boards = await c.store.boards.list();
   const wanted = asText(input.current ?? "").trim();
   const inView = wanted ? (boards.find((b) => b.id === wanted) ?? boards.find((b) => b.slug === wanted)) : undefined;
@@ -121,8 +137,14 @@ export async function searchAllBoards(c: Ctx, input: SearchAllInput): Promise<Se
       try {
         const ctx = await onBoard(c, board);
         // A card number names one card on one board; across boards it would list a card from each.
-        const { hits } = await rankedCards(ctx, q, READ_PER_BOARD, { byNumber: board.id === inView?.id, withLabels: false });
-        if (hits.length) found.push({ board, hits, newest: hits.reduce((latest, hit) => (hit.updated_at > latest ? hit.updated_at : latest), "") });
+        let extras: Found["extras"] = new Map();
+        const { hits } = await rankedCards(ctx, q, READ_PER_BOARD, {
+          byNumber: board.id === inView?.id,
+          withLabels: false,
+          // At most `perBoard` of a board's hits can be shown, so only those are read about.
+          also: details ? async (r, top) => void (extras = await (await import("./search-details.ts")).readExtras(r, c, top.slice(0, perBoard))) : undefined
+        });
+        if (hits.length) found.push({ board, hits, extras, newest: hits.reduce((latest, hit) => (hit.updated_at > latest ? hit.updated_at : latest), "") });
       } catch (error) {
         answer.skipped.push({ id: board.id, slug: board.slug, name: board.name, reason: isOrbitError(error) ? error.code : "unreadable" });
       }
@@ -133,14 +155,14 @@ export async function searchAllBoards(c: Ctx, input: SearchAllInput): Promise<Se
   found.sort((a, b) => Number(b.board.id === inView?.id) - Number(a.board.id === inView?.id) || b.newest.localeCompare(a.newest) || a.board.name.localeCompare(b.board.name));
   answer.skipped.sort((a, b) => a.slug.localeCompare(b.slug));
   let room = overall;
-  for (const { board, hits } of found) {
+  for (const { board, hits, extras } of found) {
     const shown = hits.slice(0, Math.min(perBoard, room));
     room -= shown.length;
     answer.boards.push({
       id: board.id,
       slug: board.slug,
       name: board.name,
-      hits: shown.map(crossHit),
+      hits: shown.map((hit) => crossHit(hit, extras.get(hit.id))),
       more: hits.length - shown.length,
       more_capped: hits.length >= READ_PER_BOARD
     });

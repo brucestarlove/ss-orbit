@@ -247,7 +247,6 @@ function McpSteps({ deployment, remote }: { deployment: Deployment; remote: stri
           <span className="control-field-label">Agent app</span>
           <select
             id="mcpClientSelect"
-            className="select-chevron-field"
             value={appId}
             onChange={(event) => {
               const next = mcpApp(event.currentTarget.value);

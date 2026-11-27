@@ -40,7 +40,30 @@ export function Dialogs() {
     <>
       {edition === "preview" ? <WelcomeDialog /> : null}
       <HelpDialog />
+      <MissingCardDialog />
     </>
+  );
+}
+
+/** An address named a card this Orbit doesn't have (deleted, or from another Orbit): said over the board. */
+function MissingCardDialog() {
+  const app = useOrbit();
+  const open = useUi((s) => s.missingCard);
+  const close = (): void => app.ui.setState({ missingCard: false });
+  return (
+    <Modal id="missingCardDialog" labelledBy="missingCardTitle" open={open} onClose={close} className="missing-card-dialog">
+      <div className="welcome-dialog-inner missing-card-inner">
+        <h2 id="missingCardTitle" className="welcome-dialog-title">
+          Card not found
+        </h2>
+        <p className="welcome-dialog-lede">It may have been deleted, or the link is from another Orbit.</p>
+        <footer className="missing-card-footer">
+          <button type="button" data-variant="primary" data-modal-initial-focus onClick={close}>
+            Back to the board
+          </button>
+        </footer>
+      </div>
+    </Modal>
   );
 }
 
@@ -94,7 +117,7 @@ function HelpDialog() {
           <span className="welcome-dialog-edition-pill" id="helpDialogVersion">
             {version ? `v${version}` : "Orbit"}
           </span>
-          <button type="button" className="help-dialog-close" aria-label="Close" onClick={close}>
+          <button type="button" className="help-dialog-close" data-variant="icon" aria-label="Close" onClick={close}>
             <svg className="ui-icon ui-icon-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>

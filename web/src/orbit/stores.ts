@@ -48,6 +48,8 @@ export interface UiState {
   /** The lane New Card was opened for ("" for the default). */
   createLaneId: string;
   helpOpen: boolean;
+  /** An address named a card this Orbit doesn't have: a small dialog over the board says so. */
+  missingCard: boolean;
   cardMenu: CardMenu | null;
 }
 
@@ -73,6 +75,7 @@ export function createUiStore(): StoreApi<UiState> {
     boardMenuPane: "list",
     createLaneId: "",
     helpOpen: false,
+    missingCard: false,
     cardMenu: null
   }));
 }

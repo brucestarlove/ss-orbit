@@ -17,7 +17,7 @@ import { HTTP_STATUS, OrbitError, isOrbitError } from "../core/errors.ts";
 import { DOWNLOAD_TYPE, MAX_IMAGE_BYTES } from "../core/files.ts";
 import type { Actor, BoardChange, Id, OrbitEvent } from "../core/model.ts";
 import { changeOf } from "../core/model.ts";
-import { asText } from "../core/text.ts";
+import { asText, positiveInt } from "../core/text.ts";
 import type { Transport } from "../commands/index.ts";
 import type { CommandInput, Hint, OrbitClient } from "../client/types.ts";
 import type { Orbit } from "../orbit.ts";
@@ -143,6 +143,8 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
 
   const clientFor = (c: Context): OrbitClient => orbit.client(resolveActor(c.req.raw), { transport: "http", shared: true });
   const query = (c: Context, name: string): string | null => c.req.query(name) ?? null;
+  /** Where the app's page is mounted: the addresses in answers for other apps start here. */
+  const pageAddress = "/";
   const queryHint = (c: Context): Hint => ({ board_id: query(c, "board_id"), board: query(c, "board") });
   /** A body's board, else the query's. */
   const bodyHint = (c: Context, body: Body): Hint => ({ board_id: str(body.board_id) ?? query(c, "board_id"), board: str(body.board) ?? query(c, "board") });
@@ -348,9 +350,17 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
     )
   );
 
-  app.get("/api/search/all", async (c) =>
-    json(200, await clientFor(c).searchAll({ q: query(c, "q") ?? "", current: query(c, "current"), per_board: query(c, "per_board"), limit: query(c, "limit") }))
-  );
+  app.get("/api/search/all", async (c) => {
+    const format = query(c, "format");
+    if (format === null) {
+      return json(200, await clientFor(c).searchAll({ q: query(c, "q") ?? "", current: query(c, "current"), per_board: query(c, "per_board"), limit: query(c, "limit") }));
+    }
+    if (format !== "starscape") throw new OrbitError("invalid_body", { message: "format takes starscape, or nothing for Orbit's own answer." });
+    // The shared shape holds 1 to 50 hits, 20 when the limit is not given.
+    const answer = await clientFor(c).searchAll({ q: query(c, "q") ?? "", current: query(c, "current"), per_board: query(c, "per_board"), limit: Math.min(positiveInt(query(c, "limit"), 20), 50), details: true });
+    // Loaded on first use, so the browser edition's first load doesn't carry it.
+    return json(200, (await import("../starscape.ts")).toStarscapeSearch(answer, { base: pageAddress }));
+  });
 
   // Quick capture: a person's capture board, and a card added to it or to a board named. Choosing the board refuses an agent in the core.
   app.get("/api/capture/board", async (c) => json(200, await clientFor(c).capture.get()));
@@ -360,6 +370,10 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
     return json(200, await clientFor(c).capture.set(str(body.board)));
   });
   app.post("/api/capture", async (c) => json(201, await clientFor(c).capture.add(await readObject(c.req.raw))));
+
+  // Notifications in the Suite's shape, for the person asking: the core refuses an agent before it reads anything.
+  app.get("/api/notifications", async (c) => json(200, await clientFor(c).notifications.list({ limit: query(c, "limit"), next: query(c, "next"), base: pageAddress })));
+  app.post("/api/notifications/seen", async (c) => json(200, await clientFor(c).notifications.seen({ cursor: (await readObject(c.req.raw)).cursor })));
 
   app.post("/api/agent/claim-next", async (c) => {
     const body = await readObject(c.req.raw);

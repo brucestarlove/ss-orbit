@@ -13,7 +13,6 @@ import { useShallow } from "zustand/shallow";
 import type { MoveAnswer, MovePlan } from "../../../src/core/move.ts";
 import type { OrbitApp } from "../orbit/app.ts";
 import { useBoard, useOrbit, useTicket } from "../orbit/context.tsx";
-import { Dropdown } from "../ui/Dropdown.tsx";
 import { errorMessage, toast } from "../ui/toast.ts";
 
 interface Target {
@@ -178,7 +177,7 @@ export function MoveDialog({ ticketId, onClosed }: { ticketId: string; onClosed:
               <li
                 key={board.id}
                 id={`moveCardBoard-${board.id}`}
-                className={`move-dialog-board${i === current ? " is-active" : ""}${board.id === target?.id ? " arc-ring" : ""}`}
+                className={`flyout-item move-dialog-board${i === current ? " is-active" : ""}${board.id === target?.id ? " is-current" : ""}`}
                 role="option"
                 aria-selected={board.id === target?.id}
                 // A press, not a click, so the field keeps focus.
@@ -192,22 +191,23 @@ export function MoveDialog({ ticketId, onClosed }: { ticketId: string; onClosed:
               </li>
             ))
           ) : (
-            <li className="move-dialog-board is-empty">No board matches</li>
+            <li className="move-dialog-empty">No board matches</li>
           )}
         </ul>
-        {/* The lane field is not a native control, so the label sends a click to it. */}
-        <label className="move-dialog-label" id="moveCardLaneLabel" onClick={() => dialog.current?.querySelector<HTMLElement>("#moveCardLane")?.focus()}>
+        <label className="move-dialog-label" htmlFor="moveCardLane">
           Lane
         </label>
-        <Dropdown
-          id="moveCardLane"
-          labelledBy="moveCardLaneLabel"
-          options={plan ? plan.lanes.map((lane) => ({ value: lane.id, label: lane.name })) : []}
-          value={laneId}
-          disabled={!plan}
-          placeholder={target ? "Loading lanes…" : "Choose a board first"}
-          onChange={setLaneId}
-        />
+        <select id="moveCardLane" value={laneId} disabled={!plan} onChange={(event) => setLaneId(event.currentTarget.value)}>
+          {plan ? (
+            plan.lanes.map((lane) => (
+              <option key={lane.id} value={lane.id}>
+                {lane.name}
+              </option>
+            ))
+          ) : (
+            <option value="">{target ? "Loading lanes…" : "Choose a board first"}</option>
+          )}
+        </select>
         <p className="move-dialog-note">
           {subs ? `Its ${subs === 1 ? "sub-card moves" : `${subs} sub-cards move`} with it. ` : ""}
           It gets a new number there, and links to {number} lead to it.

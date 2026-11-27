@@ -127,13 +127,16 @@ function Lane({ state, drag, index, total, aiEnabled, dragging, onAddBeside }: L
       aria-labelledby={headingId}
     >
       <LaneHeader state={state} headingId={headingId} isAiReady={isAiReady} cardCount={count} index={index} total={total} aiEnabled={aiEnabled} onAddBeside={onAddBeside} />
-      {count === 0 || !tickets ? <EmptyState laneName={state.name} /> : <LaneBody tickets={tickets} epicList={epics} drag={drag} />}
-      <button type="button" className="add-card-phantom" data-add-to-state={state.id} onClick={(event) => {
-        event.stopPropagation();
-        app.openCreate(state.id);
-      }}>
-        + Add a card
-      </button>
+      {/* The cards scroll in a body of their own under the header, so none passes behind the lane's name. */}
+      <div className="lane-body" data-scrollable="">
+        {count === 0 || !tickets ? <EmptyState laneName={state.name} /> : <LaneBody tickets={tickets} epicList={epics} drag={drag} />}
+        <button type="button" className="add-card-phantom" data-add-to-state={state.id} onClick={(event) => {
+          event.stopPropagation();
+          app.openCreate(state.id);
+        }}>
+          + Add a card
+        </button>
+      </div>
     </section>
   );
 }

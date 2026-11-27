@@ -2,7 +2,7 @@
 // and, when it has more to show, a toggle that opens its description, labels
 // and family. Pressing the card opens its drawer; dragging it moves it to
 // another lane (useCardDrag); its context menu (right-click, a long press,
-// the keyboard's menu key) has the rest.
+// the menu key, Shift+F10 or Shift+Enter) has the rest.
 
 import { ErrorBoundary } from "../ui/ErrorBoundary.tsx";
 import { renderMarkdown, canonicalTicketType, priorityKeyFor, ticketLabel, typeLabel } from "../lib/format.ts";
@@ -11,6 +11,7 @@ import { useOrbit, useUi } from "../orbit/context.tsx";
 import type { Ticket } from "../orbit/stores.ts";
 import { PriorityPill, TypeIcon, UnreadDot } from "../ui/icons.tsx";
 import type { CardDrag } from "./useCardDrag.ts";
+import { CARD_MENU_KEYS_ID } from "./CardActionMenu.tsx";
 
 interface CardProps {
   ticket: Ticket;
@@ -31,6 +32,12 @@ export function Card({ ticket, asEpicChild: epicChild, drag }: CardProps) {
   // Cards on other boards it waits on; a closed card waits on nothing.
   const waitingOn = ticket.waiting_on?.length && ticket.state_role !== "done" && !/^cancel/i.test(ticket.state_name) ? ticket.waiting_on : null;
   const hasExpandable = hasDescription || ticket.labels.length > 0 || Boolean(ticket.parent_ticket) || ticket.child_count > 0;
+  // A menu opened from the keyboard has no pointer: it opens at the card.
+  const openMenuAtCard = (card: HTMLElement): void => {
+    const box = card.getBoundingClientRect();
+    app.closePopover("create");
+    app.ui.setState({ cardMenu: { ticketId: ticket.id, x: box.left + 16, y: box.top + 16 } });
+  };
 
   const trigger = (
     <>
@@ -63,10 +70,23 @@ export function Card({ ticket, asEpicChild: epicChild, drag }: CardProps) {
       draggable="true"
       data-ticket-id={ticket.id}
       // Reachable by Tab: Enter opens the card (its lane select moves it), and
-      // the menu key or Shift+F10 opens its menu (Move to).
+      // the menu key, Shift+F10 or Shift+Enter opens its menu (Move to). The
+      // card handles those keys itself: WebKit sends no contextmenu for them,
+      // and a Mac has neither the menu key nor F10 to spare, so Shift+Enter is
+      // the one every keyboard has.
       tabIndex={0}
+      aria-keyshortcuts="Shift+Enter Shift+F10 ContextMenu"
+      aria-describedby={CARD_MENU_KEYS_ID}
       onKeyDown={(event) => {
-        if (event.key !== "Enter" || event.target !== event.currentTarget) return;
+        if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
+        const menuKey = event.key === "ContextMenu" || (event.shiftKey && (event.key === "F10" || event.key === "Enter"));
+        if (menuKey) {
+          event.preventDefault();
+          event.stopPropagation();
+          openMenuAtCard(event.currentTarget);
+          return;
+        }
+        if (event.key !== "Enter" || event.shiftKey) return;
         event.preventDefault();
         app.closePopover("create");
         void app.openTicket(ticket.id);
@@ -89,11 +109,12 @@ export function Card({ ticket, asEpicChild: epicChild, drag }: CardProps) {
           app.ui.setState({ cardMenu: null });
           return;
         }
-        // A menu opened from the keyboard has no pointer: put it at the card.
-        const box = event.currentTarget.getBoundingClientRect();
-        const fromKeyboard = event.clientX === 0 && event.clientY === 0;
+        if (event.clientX === 0 && event.clientY === 0) {
+          openMenuAtCard(event.currentTarget);
+          return;
+        }
         app.closePopover("create");
-        app.ui.setState({ cardMenu: { ticketId: ticket.id, x: fromKeyboard ? box.left + 16 : event.clientX, y: fromKeyboard ? box.top + 16 : event.clientY } });
+        app.ui.setState({ cardMenu: { ticketId: ticket.id, x: event.clientX, y: event.clientY } });
       }}
     >
       <UnreadDot count={unread} />

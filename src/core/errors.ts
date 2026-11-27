@@ -154,6 +154,10 @@ export const ERROR_CODES = {
   capture_board_person_only: "forbidden",
   capture_board_not_set: "invalid",
 
+  // Notifications
+  notifications_for_people_only: "forbidden",
+  invalid_notification_cursor: "invalid",
+
   // Requests (raised by the HTTP transport)
   not_found: "not_found",
   method_not_allowed: "method_not_allowed",

@@ -1,6 +1,9 @@
 // A card's drawer: its title and lane, type and priority in the header, then
 // its description and Nebula link, and its panels (labels, family, images,
-// AI record, history, comments). The header's archive button archives it.
+// AI record, history, comments). The header copies the card's link, moves it
+// to another board and archives it. The card is read by its id, wherever it
+// is: a moved card opens where it lives now, and an id that names no card
+// here says so rather than showing another.
 //
 // The drawer reads the card's context, history, comments and images when it
 // opens and again whenever the board changes (a live update, or a write made
@@ -15,9 +18,11 @@ import { canonicalTicketType, cleanText, formatDateDetail, priorityKeyFor, prior
 import { markRead } from "../lib/unread.ts";
 import { selectableStates, useBoard, useBoardStates, useCurrentBoard, useOrbit, useTicket } from "../orbit/context.tsx";
 import { useInlineEdit } from "../ui/InlineEdit.tsx";
+import { isOrbitError } from "../../../src/core/errors.ts";
 import { toast } from "../ui/toast.ts";
 import { AiRecordPanel } from "./AiRecordPanel.tsx";
 import { AttachmentsPanel } from "./AttachmentsPanel.tsx";
+import { copyCardLink } from "./copy-link.ts";
 import { newerTicket, readDetail } from "./detail.ts";
 import type { CardActions, CardTicket, Detail, TicketUpdate } from "./detail.ts";
 import { EpicChildrenPanel, ParentEpicPanel, RelatedPanel } from "./FamilyPanels.tsx";
@@ -40,12 +45,20 @@ export function CardDetail({ ticketId }: { ticketId: string }) {
     // The board comes first: until it's read, there's no board to ask about the card.
     if (!data) return;
     let current = true;
-    app.call(() => readDetail(app, ticketId)).then(
+    readDetail(app, ticketId).then(
       (next) => {
         if (!current) return;
+        // The drawer keeps showing a card while it slides shut: only the card the address names may move the address.
+        const route = app.ui.getState().route;
+        const named = route.view === "ticket" && route.ticketId === ticketId;
         // A card that moved to another board opens where it is now, once saying where it was.
-        if (next.movedFrom && next.ticket.id !== ticketId) {
+        if (named && next.movedFrom && next.ticket.id !== ticketId) {
           void followMovedCard(app, next.ticket, next.movedFrom);
+          return;
+        }
+        // A card is found by its id wherever it is: an address naming another board shows the card's own.
+        if (named && next.ticket.board_id !== app.board.getState().boardId) {
+          void app.navigate({ boardId: next.ticket.board_id, boardSlug: next.ticket.board_slug, view: "ticket", ticketId: next.ticket.id }, { replace: true });
           return;
         }
         loaded.current = true;
@@ -53,9 +66,19 @@ export function CardDetail({ ticketId }: { ticketId: string }) {
         // Open is read: the card's unread mark goes, on the board too.
         markRead(next.ticket.board_id, next.ticket.id, next.ticket.updated_at);
       },
-      () => {
-        // A card that can't be read at all (gone, or on no board here) closes; a failed re-read keeps what's shown.
-        if (current && !loaded.current) void app.closeDrawer();
+      (error: unknown) => {
+        if (!current) return;
+        // A card's id is never reused, so a card that isn't there is said to be missing, never swapped for
+        // another: a small dialog over the board says so, and the address goes back to the board (replaced,
+        // so Back doesn't open it again).
+        if (!loaded.current && isOrbitError(error) && error.code === "ticket_not_found") {
+          app.ui.setState({ missingCard: true });
+          void app.navigate({ view: "board" }, { replace: true });
+          return;
+        }
+        app.sayRefusal(error);
+        // A card that can't be read at all closes; a failed re-read keeps what's shown.
+        if (!loaded.current) void app.closeDrawer();
       }
     );
     return () => {
@@ -108,6 +131,7 @@ export function CardDetail({ ticketId }: { ticketId: string }) {
       }
       onArchive={() => void archive()}
       onMove={otherBoard ? () => openMoveDialog(app, ticketId) : undefined}
+      onCopyLink={ticket ? () => copyCardLink(ticket) : undefined}
     >
       {ticket && detail ? <CardBody ticket={ticket} detail={detail} actions={actions} /> : null}
     </DrawerShell>
@@ -198,7 +222,7 @@ function CardMeta({ ticket, patch }: { ticket: CardTicket; patch: CardActions["p
         ))}
       </select>
       <select
-        className="detail-meta-badge detail-priority-badge priority-pill meta-select"
+        className="detail-meta-badge detail-priority-badge meta-select"
         data-variant={priorityKeyFor(priority)}
         data-meta-field="priority"
         aria-label="Ticket priority"

@@ -484,7 +484,7 @@ the workspace's root has one of its own with a Reload button.
 
 ## Errors
 
-`src/core/errors.ts` has `OrbitError`: a `code` and a `kind`. `ERROR_CODES` lists all 113 codes
+`src/core/errors.ts` has `OrbitError`: a `code` and a `kind`. `ERROR_CODES` lists all 115 codes
 with their kinds: the ones Orbit's answers use (`invalid_state`, `board_not_found`,
 `invalid_relation_type`, `attachment_type_mismatch`, `ticket_moved`...), the 11 the storage port adds
 (`duplicate_id`, `ticket_number_taken`, `state_name_taken`, `label_name_taken`,
@@ -807,6 +807,67 @@ client.capture.add({ title, description?, board? }): Promise<{ ticket: TicketVie
   have one. The row is no part of the saved arrangement (`config.ts` is untouched). The `n` key opens
   the menu with the title field focused when focus is not in a text field and no dialog is open.
 
+### The Suite's shapes
+
+The Suite (Starscape's shell, which holds the apps in frames, with one search and one bell) asks every
+app for search hits and notifications in shared shapes (its `contracts/`). Orbit answers in them
+itself, since only Orbit knows its routes, where its page is mounted and its boards' colours. Both
+answers are for a person: an agent is refused first, in the core, before anything is read, because
+both span every board.
+
+**Search.** `GET /api/search/all?format=starscape` and, for a host that holds Orbit in process,
+`toStarscapeSearch(answer, { base })` from `@starlove/orbit/starscape` map the answer of
+`searchAllBoards` to the shared shape. Ask the core for `details: true` so each shown card carries its
+labels and who changed it last; both are read in the board's one snapshot, for the shown cards only.
+
+- A hit's `href` is `<base>#/b/<slug>/t/<card id>` and its `link` is `orbit:card/<slug>/<number>`: the
+  route takes the card's id, since a number can name another card once a card moves away. A board's
+  `place` carries the board's id, its derived colour (`src/core/colour.ts`, the same one the quick
+  menu shows), `orbit:board/<slug>` and `<base>#/b/<slug>`.
+- `tags` are the card's labels, `who` comes from the card's newest event, `extra.priority` is the word
+  (`maybe`, `low`, `med`, `high`, `urgent`), and `done` is true for a card in a lane with the `done`
+  role (Cancelled has no role, so it is not done). `glyph`, `project` and `ranges` stay absent.
+- A moved card is one hit, on the board it lives on now: its forward is archived and search skips it.
+- The shape holds 1 to 50 hits, 20 when `limit` is absent; what a board or the limit left out is counted
+  in `more`, and boards that could not be searched are one `failed` gap.
+- Without `format` the route answers exactly what it always did. An unknown format is 400.
+- `base` is the app's own page address: `/` here, in the route's `pageAddress`. A host that mounts
+  Orbit under a path sets that one value from its base path. `pageBase` refuses a base that could name
+  another site (`//host`, a scheme, a space, a query).
+
+**Notifications.** `src/core/notifications.ts` lists what someone else did on any board in the last 30
+days, newest first, from each board's events (one snapshot per board, four boards at a time); nothing
+is stored but one position per person.
+
+```ts
+client.notifications.list({ limit?, next?, base? }): Promise<{ starscape: 1, app: "orbit", items, next, cursor, unread, waiting }>
+client.notifications.seen({ cursor }): Promise<{ starscape: 1, app: "orbit", cursor, unread, waiting }>
+```
+
+- Kinds: `card.ask` (from `checkpoint_requested`), `card.review` (`agent_completed` into a lane with the
+  `review` role), `card.finished` (someone else moved a card into a `done` lane), `card.added`,
+  `card.comment` and `card.moved` (`ticket_moved_in`). Lane changes send nothing else. "Someone else"
+  is any actor that isn't the person asking, so a person is never told about their own actions.
+- One actor's comments on one card fold into one line with `count` while each comes within ten minutes of
+  the one before; the line keeps the id of the first.
+- `waiting` is set on an ask or a review, and cleared by the answer, never by seeing it: an ask waits
+  until its card leaves the lane the ask put it in or the person comments after it; a review waits
+  until a verdict is given or its card leaves the lane. Only a card's newest ask or review can wait.
+- **Seen** is one position per person in the settings, under `notifications_seen:<actor id>`: the newest
+  event time across the boards, the event id breaking ties (`<time>_<event id>`, opaque to readers).
+  `list` returns the newest position as `cursor`; `seen` takes it, moves the held position only
+  forward, and refuses a value that isn't a position or lies in the future. A line is `read` when it
+  sits at or before the position. `unread` and `waiting` count the whole window, not the page.
+- A line about a card since deleted, or about the forward a move leaves, is left out, since it opens
+  nothing. A lane renamed since an event leaves its old name unmatched: an event records a lane by name.
+- `next` is the position of the last line given; handing it back gives older lines. The limit is 20,
+  at most 100.
+- **Routes:** `GET /api/notifications?limit&next` and `POST /api/notifications/seen` with
+  `{ "cursor": "<a list's cursor>" }`. Over HTTP `base` is the route's `pageAddress`; in process a host
+  passes it to `list`.
+- **Errors:** `notifications_for_people_only` (403), `invalid_notification_cursor` (400).
+- The browser edition has both calls through its in-process client; no screen shows them yet.
+
 ### Changes, typed
 
 `BoardChange` (in `src/core/model.ts`) is what `BoardStore.watch()`, `Orbit.watch()`,
@@ -843,6 +904,65 @@ through `lane-actions.ts` to the same `states` routes Settings uses (a move is o
 every lane, hidden AI Ready included). A name being typed (`LaneNameInput.tsx`) keeps its draft in the
 field, so a live change redraws around it. The menu, the name field, a lane named in place and the
 New board form load when first used, which keeps the browser edition's first load within its budget.
+
+### In a frame, and links from other apps
+
+**A card's address carries its id:** `<page>#/b/<slug>/t/<card id>`, the route `cardHref` writes
+for the Suite's answers. An id is never reused, so a kept address opens that card or says it is
+gone, never another card. Copy link (the card's menu and the open card's header,
+`web/src/card/copy-link.ts`) copies it under the page's own path (`pagePath()` in
+`web/src/lib/routes.ts`). Where the Clipboard API is missing (plain http) or refused (a frame's
+permissions), `web/src/lib/copy.ts` falls back to the copy command. Opening an address
+(`CardDetail.tsx`) reads the card by its id on any board:
+
+- a moved card's forward opens the card where it lives now, and the address is rewritten to it;
+- a card on another board than the address names opens on its own board's address;
+- an id this Orbit doesn't have opens no drawer: a small dialog over the board says "Card not
+  found", and the address is replaced with the board's, so Back doesn't open it again.
+
+Only the card the address names may rewrite the address, since a drawer sliding shut still shows
+the last card. A board's short name never changes and Orbit keeps no list of earlier names, so
+`orbit:board/<slug>`, `orbit:card/<slug>/<n>` and `board#n` stay readable references. Opening one
+reads the number on its board (`tickets.lookup`), follows a move, and then opens the card by its id.
+
+**The card's menu from the keyboard.** `Card.tsx` opens it at the card on the menu key, Shift+F10
+and Shift+Enter, because WebKit sends no `contextmenu` for the first two and a Mac has neither.
+Every card's description names Shift+Enter.
+
+**In another page's frame** (the Suite's shell) Orbit speaks Starscape's shared messages (ss-suite
+`contracts/`, section 5).
+
+- **Loading.** `OrbitApp.start()` imports `web/src/frame/bridge.ts` only when
+  `window.parent !== window`, so it is never part of the first load. `build.mjs` warms it at idle
+  like every other chunk, so the browser edition still has it once offline (the offline test in
+  `e2e/browser-edition`).
+- **The rule.** It sends only to `window.parent`, with its own origin as the target, and only when
+  the parent shares that origin (`location.ancestorOrigins`, else a guarded read). It acts only on
+  messages whose `source` is the parent, whose `origin` is its own and which carry `starscape: 1`.
+  Anything else is ignored without a word, and Orbit itself still refuses every frame
+  (`X-Frame-Options: DENY`, `frame-ancestors 'none'`): a host relaxes that for its own address.
+- **What Orbit sends:**
+  - `ready` (`app: "orbit"`, `version`), once, after the first board read;
+  - `title` (the board's name, or `<card title> · <board name>`, or `Settings · <board name>`);
+  - `location` (`href`, the page's path and route, and the `link` of the card or board), each
+    once the board the address names is read;
+  - `shortcut` for a key the host kept;
+  - `open { url }` for a card's Nebula link, in place of a new tab: the whole address the person
+    stored (`href` in the Suite's messages is a path on the host's server); `link` joins it once a
+    card can hold a `nebula:` link;
+  - `sign-in`.
+- **What it hears:**
+  - `hello.shortcuts` (each list replaces the last; a key with no Ctrl, Cmd or Alt typed into a
+    field stays text);
+  - `visibility`;
+  - `navigate` by `link` (as above) or by `href`, which must be on Orbit's own origin and page
+    path. `javascript:`, another path and another origin are refused.
+- **Visibility.** `OrbitApp.setHostVisible(visible)` records the host's word, since a hidden frame
+  still calls its document visible (`shownByHost` reads it). Shown again, the board is read once
+  more, so what changed meanwhile shows.
+- **Signed out.** The full edition's client reports every answer to `web/src/frame/session.ts`. A
+  401 in a frame shows "Your session ended." with Sign in again, which sends `sign-in`; the app
+  keeps the refusals' own toasts quiet until a request answers again.
 
 ## Where things are
 

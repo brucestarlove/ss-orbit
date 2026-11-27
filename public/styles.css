@@ -2,6 +2,10 @@
 @import "@starlove/ui/components/button";
 @import "@starlove/ui/components/button-arc";
 @import "@starlove/ui/components/input";
+@import "@starlove/ui/components/list-item";
+@import "@starlove/ui/components/flyout";
+@import "@starlove/ui/components/context-menu";
+@import "@starlove/ui/components/sonner";
 @import "@starlove/ui/components/slider";
 @import "@starlove/ui/components/topbar-btn";
 @import "@starlove/ui/components/theme-toggle";
@@ -263,6 +267,9 @@ input[type="file"] {
        rule of its own. */
     --orbit-btn-color: #fff;
     --orbit-btn-bg: var(--ink);
+    /* ss-ui's components (the toast's close button among them) point at a link
+       through this token; Orbit's own link cursor stands in for ss-ui's. */
+    --sl-cursor-link: url("cursors/live_link.cur"), pointer;
     --paper: #f6f0e5;
     --paper-deep: #eadfcf;
     --ink: #1d2528;
@@ -518,9 +525,10 @@ textarea {
     stroke-linejoin: round;
 }
 
-button:not([data-variant]) {
+/* A bare button is Orbit's main action. ss-ui's list rows are buttons too, and
+   keep their own look. */
+button:not([data-variant], .flyout-item) {
     border: 0;
-    border-radius: 999px;
     padding: 0.72rem 1rem;
     color: var(--orbit-btn-color);
     background: var(--orbit-btn-bg);
@@ -531,8 +539,13 @@ button:not([data-variant]) {
         background 150ms ease;
 }
 
-button:not([data-variant]):hover {
+button:not([data-variant], .flyout-item):hover {
     filter: brightness(1.04);
+}
+
+/* The rows of Orbit's menus and lists follow the person's text size. */
+:where(.flyout-item) {
+    --item-font-size: calc((0.88rem) * var(--type-scale));
 }
 
 button.ghost {
@@ -625,7 +638,9 @@ textarea {
     border: 1px solid var(--line);
     border-radius: 14px;
     color: var(--ink);
-    background: var(--surface-input);
+    /* The colour only: a select's chevron is ss-ui's background image where the
+       browser can't draw its open list. */
+    background-color: var(--surface-input);
     outline: none;
 }
 
@@ -642,9 +657,14 @@ input[type="text"],
 input[type="time"],
 input[type="url"],
 input[type="week"],
-select,
 textarea {
     padding: var(--field-padding-y) var(--field-padding-x);
+}
+
+/* The end keeps ss-ui's room for the chevron. */
+select {
+    padding-block: var(--field-padding-y);
+    padding-inline-start: var(--field-padding-x);
 }
 
 .control-grid {
@@ -761,6 +781,7 @@ details.section > summary h3 {
     align-items: center;
 }
 
+/* Round on purpose: the logo's planet mark sits in a circle, so its button is one. */
 .brand-focus-btn {
     display: inline-flex;
     align-items: center;
@@ -1345,7 +1366,6 @@ h1 {
     align-items: center;
     gap: 0.4rem;
     padding: 0.44rem 0.85rem;
-    border-radius: var(--radius-control);
     border: 1px solid var(--btn-border);
     font-family: inherit;
     font-size: calc((0.82rem) * var(--type-scale));
@@ -1633,18 +1653,8 @@ button.create-flyout-close::after {
     background: var(--surface-input);
 }
 
-.create-flyout-form select.select-chevron-field {
-    width: 100%;
-    padding: var(--field-padding-y) var(--select-chevron-pad-x);
-    padding-right: calc(
-        var(--select-chevron-pad-x) * 2 + var(--select-chevron-size)
-    );
-    border: 1px solid var(--line);
+.create-flyout-form select {
     border-radius: var(--radius-control);
-    font: inherit;
-    font-size: calc((0.88rem) * var(--type-scale));
-    /* background-color keeps background-image (chevron) intact; see select-chevron-field. */
-    background-color: var(--surface-input);
 }
 
 /* The New card flyout packs Lane/Type/Priority onto one row. */
@@ -1661,7 +1671,6 @@ button.create-flyout-close::after {
 .create-flyout-form button[type="submit"] {
     margin-top: 0.25rem;
     padding: 0.55rem 1rem;
-    border-radius: var(--radius-control);
     border: 1px solid var(--btn-border);
     font: inherit;
     font-weight: 700;
@@ -1715,21 +1724,6 @@ button.create-flyout-close::after {
     border-radius: 16px;
     background: var(--surface-raised);
     box-shadow: var(--flyout-shadow);
-}
-
-.search-hit {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    width: 100%;
-    padding: 0.85rem;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    background: transparent;
-    color: var(--ink);
-    text-align: start;
-    font: inherit;
-    cursor: url("cursors/live_link.cur"), pointer;
 }
 
 .search-hit-state {
@@ -1875,7 +1869,6 @@ button.create-flyout-close::after {
 .orbit-first-run-actions button {
     min-width: 9.5rem;
     padding: 0.55rem 1rem;
-    border-radius: var(--radius-control);
     font-weight: 600;
 }
 
@@ -1932,9 +1925,7 @@ button.create-flyout-close::after {
     flex-direction: column;
     gap: 0.7rem;
     padding: 0.75rem;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: clip;
     border: 1px solid var(--orbit-column-border);
     border-radius: var(--radius);
     background: var(--orbit-column);
@@ -1952,10 +1943,21 @@ button.create-flyout-close::after {
     box-shadow: 0 0 0 1px var(--accent-border);
 }
 
+/* A lane scrolls its body, never its header. The body reaches the lane's
+   padding edges, so a card's lift, ring and shadow aren't cut, and starts a
+   little above its place for the same reason. */
+.lane[data-flat] > .lane-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin: -0.25rem -0.75rem -0.75rem;
+    padding: 0.25rem 0.75rem 0.75rem;
+    overscroll-behavior: contain;
+}
+
 .column-head,
 .lane-head {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 2;
     display: flex;
     align-items: center;
@@ -1982,7 +1984,6 @@ button.column-add-btn {
     height: 1.85rem;
     min-height: 1.85rem;
     padding: 0;
-    border-radius: var(--radius-control);
     font-size: calc((1.15rem) * var(--type-scale));
     font-weight: 800;
     line-height: 1;
@@ -2011,7 +2012,7 @@ button.column-add-btn::after {
 }
 
 /* Phantom "+ Add a card" tile at the bottom of each lane — same Epic palette
-   as the topbar New Card CTA, with the same control radius rather than a pill. */
+   as the topbar New Card CTA. */
 button.add-card-phantom,
 .add-card-phantom {
     display: flex;
@@ -2021,7 +2022,6 @@ button.add-card-phantom,
     min-height: var(--topbar-ctl-h, 2.35rem);
     margin-top: 0.15rem;
     padding: 0.55rem 0.85rem;
-    border-radius: var(--radius-control);
     font: inherit;
     font-size: calc((0.88rem) * var(--type-scale));
     font-weight: 700;
@@ -2518,72 +2518,28 @@ button.add-card-phantom::after,
     outline-offset: -1px;
 }
 
-.card-action-menu {
-    position: fixed;
+/* The card menu and its submenus are ss-ui's context menu (components/context-menu),
+   above the board's drawers and dialogs. */
+.card-action-menu,
+.card-action-submenu {
     z-index: 1200;
-    min-width: 13rem;
     max-height: calc(100vh - 16px);
-    overflow: visible;
-    color: var(--orbit-text);
-    background: rgba(var(--paper-rgb), 0.98);
-    border: 1px solid rgba(var(--warmth-rgb), 0.14);
-    border-radius: 14px;
-    box-shadow:
-        0 18px 48px rgba(var(--warmth-rgb), 0.2),
-        0 4px 14px rgba(0, 0, 0, 0.12);
-    padding: 0.35rem;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+}
+
+.card-action-menu {
+    min-width: 13rem;
+}
+
+.card-action-submenu {
+    z-index: 1201;
+    min-width: 12rem;
+    overflow-y: auto;
 }
 
 .card-action-menu-list {
     list-style: none;
     margin: 0;
     padding: 0;
-}
-
-.card-action-menu-item {
-    position: relative;
-}
-
-button.card-action-button {
-    width: 100%;
-    min-width: 11.5rem;
-    display: grid;
-    grid-template-columns: 1.2rem 1fr auto;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.52rem 0.58rem;
-    border: 0;
-    border-radius: 10px;
-    color: inherit;
-    background: transparent;
-    font: inherit;
-    font-size: calc((0.88rem) * var(--type-scale));
-    text-align: left;
-    cursor: url("cursors/live_link.cur"), pointer;
-}
-
-.card-action-menu-item.has-submenu > button.card-action-button {
-    grid-template-columns: 1fr auto;
-}
-
-button.card-action-button:hover,
-button.card-action-button:focus-visible,
-.card-action-menu-item.is-open > button.card-action-button {
-    outline: none;
-    background: rgba(var(--accent-rgb), 0.12);
-}
-
-button.card-action-button:disabled {
-    cursor: default;
-    color: var(--orbit-text-muted);
-    opacity: 0.82;
-}
-
-.card-action-check,
-.card-action-arrow {
-    color: var(--orbit-text-muted);
 }
 
 .card-action-label {
@@ -2593,51 +2549,9 @@ button.card-action-button:disabled {
     white-space: nowrap;
 }
 
-.card-action-menu-item.is-danger > button.card-action-button {
-    color: #b42318;
-}
-
-.card-action-menu-item.is-danger > button.card-action-button:hover,
-.card-action-menu-item.is-danger > button.card-action-button:focus-visible {
-    background: rgba(var(--red-rgb), 0.12);
-}
-
-.card-action-submenu {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 1201;
-    display: none;
-    min-width: 12rem;
-    max-height: calc(100vh - 16px);
-    overflow-y: auto;
-    padding: 0.35rem;
-    border: 1px solid rgba(var(--warmth-rgb), 0.14);
-    border-radius: 14px;
-    background: rgba(var(--paper-rgb), 0.98);
-    box-shadow:
-        0 18px 48px rgba(var(--warmth-rgb), 0.18),
-        0 4px 14px rgba(0, 0, 0, 0.12);
-}
-
-.card-action-submenu.is-open {
-    display: block;
-}
-
-[data-theme="dark"] .card-action-menu,
-[data-theme="dark"] .card-action-submenu {
-    color: var(--orbit-text);
-    background: rgba(var(--cosmos-rgb), 0.96);
-    border-color: rgba(var(--starlight-rgb), 0.16);
-    box-shadow:
-        0 18px 48px rgba(var(--void-rgb), 0.55),
-        0 0 0 1px rgba(var(--starlight-rgb), 0.04);
-}
-
-[data-theme="dark"]
-    .card-action-menu-item.is-danger
-    > button.card-action-button {
-    color: #fca5a5;
+.card-action-arrow {
+    margin-inline-start: auto;
+    color: var(--lede-color);
 }
 
 /* Epic-aware grouping inside a column.
@@ -2945,18 +2859,10 @@ button.card-action-button:disabled {
         color 140ms ease;
 }
 
+/* ss-ui's chevron, in the badge's own ink and nearer its edge. */
 select.detail-meta-badge {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right 0.48rem center;
-    background-size: 0.78rem 0.78rem;
-}
-
-select.detail-meta-badge::-ms-expand {
-    display: none;
+    --select-chevron-color: currentColor;
+    --select-chevron-pad-x: 0.5rem;
 }
 
 .detail-meta-badge:hover:not(:disabled) {
@@ -3037,72 +2943,52 @@ select.detail-meta-badge::-ms-expand {
     white-space: nowrap;
 }
 
-.detail-type-badge.type-pill-epic,
-.search-hit-type.type-pill-epic {
-    color: #8b5cf6;
-    background-color: rgba(var(--purple-rgb), 0.12);
-    border-color: rgba(var(--purple-rgb), 0.28);
+/* Orbit's own pills (the open card's type and priority fields, a search result's
+   type) take ss-ui's pill ink, as the card's pills do: the hue's text at the
+   theme's --pill-ink-lightness, on a tint of the same hue. Each sets its hue. */
+:is(.detail-type-badge, .search-hit-type).type-pill-epic {
+    --pill-hue: var(--purple-rgb);
 }
 
-.detail-type-badge.type-pill-feature,
-.search-hit-type.type-pill-feature {
-    color: #15803d;
-    background-color: rgba(74, 222, 128, 0.12);
-    border-color: rgba(74, 222, 128, 0.26);
+:is(.detail-type-badge, .search-hit-type).type-pill-feature {
+    --pill-hue: 74, 222, 128;
 }
 
-.detail-type-badge.type-pill-task,
-.search-hit-type.type-pill-task {
-    color: #2563eb;
-    background-color: rgba(96, 165, 250, 0.12);
-    border-color: rgba(96, 165, 250, 0.26);
+:is(.detail-type-badge, .search-hit-type).type-pill-task {
+    --pill-hue: 96, 165, 250;
 }
 
-.detail-type-badge.type-pill-bug,
-.search-hit-type.type-pill-bug {
-    color: #dc2626;
-    background-color: rgba(var(--coral-rgb), 0.13);
-    border-color: rgba(var(--coral-rgb), 0.3);
-}
-
-.detail-priority-badge[data-variant="maybe"],
-.detail-priority-badge[data-variant="low"],
-.detail-priority-badge[data-variant="med"],
-.detail-priority-badge[data-variant="high"],
-.detail-priority-badge[data-variant="urgent"] {
-    border-color: currentColor;
+:is(.detail-type-badge, .search-hit-type).type-pill-bug {
+    --pill-hue: var(--coral-rgb);
 }
 
 .detail-priority-badge[data-variant="maybe"] {
-    color: #6b7280;
-    background-color: rgba(100, 116, 139, 0.14);
+    --pill-hue: 100, 116, 139;
 }
 
 .detail-priority-badge[data-variant="low"] {
-    color: #1e6f5c;
-    background-color: rgba(var(--accent-rgb), 0.14);
+    --pill-hue: var(--accent-rgb);
 }
 
 .detail-priority-badge[data-variant="med"] {
-    color: #a4550f;
-    background-color: rgba(var(--amber-rgb), 0.16);
+    --pill-hue: var(--amber-rgb);
 }
 
 .detail-priority-badge[data-variant="high"] {
-    color: #b53a1a;
-    background-color: rgba(214, 86, 46, 0.2);
+    --pill-hue: 214, 86, 46;
+}
+
+:is(.detail-type-badge, .search-hit-type):is(.type-pill-epic, .type-pill-feature, .type-pill-task, .type-pill-bug),
+.detail-priority-badge:is([data-variant="maybe"], [data-variant="low"], [data-variant="med"], [data-variant="high"]) {
+    color: oklch(from rgb(var(--pill-hue)) var(--pill-ink-lightness, 0.45) c h);
+    background-color: rgba(var(--pill-hue), 0.14);
+    border-color: rgba(var(--pill-hue), 0.3);
 }
 
 .detail-priority-badge[data-variant="urgent"] {
     color: #fff;
     background-color: #b91c1c;
-}
-
-[data-theme="dark"] select.detail-meta-badge {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4d3ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right 0.48rem center;
-    background-size: 0.78rem 0.78rem;
+    border-color: #b91c1c;
 }
 
 [data-theme="dark"] .detail-meta-badge {
@@ -3151,44 +3037,25 @@ select.detail-meta-badge::-ms-expand {
     border-color: rgba(74, 222, 128, 0.32);
 }
 
-[data-theme="dark"] .detail-type-badge.type-pill-feature,
-[data-theme="dark"] .search-hit-type.type-pill-feature {
-    color: #4ade80;
-}
-
-[data-theme="dark"] .detail-type-badge.type-pill-task,
-[data-theme="dark"] .search-hit-type.type-pill-task {
-    color: #60a5fa;
-}
-
-[data-theme="dark"] .detail-type-badge.type-pill-bug,
-[data-theme="dark"] .search-hit-type.type-pill-bug {
-    color: #f87171;
-}
-
 [data-theme="dark"] .detail-priority-badge[data-variant="maybe"] {
-    color: rgba(255, 255, 255, 0.62);
-    background-color: rgba(255, 255, 255, 0.1);
+    --pill-hue: 148, 163, 184;
 }
 
 [data-theme="dark"] .detail-priority-badge[data-variant="low"] {
-    color: #4ade80;
-    background-color: rgba(74, 222, 128, 0.15);
+    --pill-hue: 74, 222, 128;
 }
 
 [data-theme="dark"] .detail-priority-badge[data-variant="med"] {
-    color: #fbbf24;
-    background-color: rgba(251, 191, 36, 0.18);
+    --pill-hue: 251, 191, 36;
 }
 
 [data-theme="dark"] .detail-priority-badge[data-variant="high"] {
-    color: #f87171;
-    background-color: rgba(var(--coral-rgb), 0.2);
+    --pill-hue: var(--coral-rgb);
 }
 
 [data-theme="dark"] .detail-priority-badge[data-variant="urgent"] {
-    color: #fff;
     background-color: #991b1b;
+    border-color: #991b1b;
 }
 
 @media (max-width: 640px) {
@@ -3304,7 +3171,6 @@ button.drawer-tab {
     min-height: 0;
     padding: 0.38rem 0.78rem;
     border: 1px solid transparent;
-    border-radius: var(--radius-control);
     background: transparent;
     color: var(--muted);
     box-shadow: none;
@@ -3331,7 +3197,6 @@ button.drawer-archive {
     min-height: 0;
     padding: 0;
     border: 1px solid var(--line);
-    border-radius: var(--radius-control);
     background: var(--surface);
     color: var(--ink);
     box-shadow: none;
@@ -3808,12 +3673,12 @@ p.description,
 .meta-inline {
     width: 100%;
     margin: 0;
-    padding: var(--field-padding-y) var(--field-padding-x);
+    /* Not the padding shorthand: the end is ss-ui's room for the chevron. */
+    padding-block: var(--field-padding-y);
+    padding-inline-start: var(--field-padding-x);
     border: 1px solid transparent;
     border-radius: 10px;
-    /* Use background-color only — `background` shorthand resets background-image
-     and removes the custom select chevron; transitioning `background` also
-     animates image/position in odd ways. */
+    /* The colour only: the background image is the chevron. */
     background-color: transparent;
     color: var(--ink);
     font: inherit;
@@ -3825,68 +3690,6 @@ p.description,
         background-color 140ms ease,
         border-color 140ms ease,
         box-shadow 140ms ease;
-}
-
-/* Custom chevron for native <select> — symmetric horizontal inset (tokens: --select-chevron-pad-x, --select-chevron-size).
-   Add `select-chevron-field` on any styled dropdown; ticket detail selects use `meta-inline` and pick these rules up too. */
-select.select-chevron-field,
-select.meta-inline {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    padding-right: calc(
-        var(--select-chevron-pad-x) * 2 + var(--select-chevron-size)
-    );
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right var(--select-chevron-pad-x) center;
-    background-size: var(--select-chevron-size) var(--select-chevron-size);
-}
-
-select.select-chevron-field::-ms-expand,
-select.meta-inline::-ms-expand {
-    display: none;
-}
-
-/* Dark selects: starscape navy fill so the closed pill and native option popup
-   both read clearly. color-scheme: dark (on the root) also asks the browser to
-   use its dark widget variant as a baseline. */
-[data-theme="dark"] select,
-[data-theme="dark"] .create-flyout-form select,
-[data-theme="dark"] .lane-row select,
-[data-theme="dark"] .lane-create-form select {
-    color: #e8efff;
-    background: linear-gradient(
-        180deg,
-        rgba(26, 43, 80, 0.85),
-        rgba(15, 25, 50, 0.9)
-    );
-    border-color: rgba(var(--starlight-rgb), 0.25);
-}
-
-/* Must stay AFTER the dark `.lane-row select` / `.project-entry-form select`
-   shorthand above — equal specificity, source order decides. */
-[data-theme="dark"] select.select-chevron-field,
-[data-theme="dark"] select.meta-inline {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8c0ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right var(--select-chevron-pad-x) center;
-    background-size: var(--select-chevron-size) var(--select-chevron-size);
-}
-
-[data-theme="dark"] select:hover {
-    border-color: rgba(var(--starlight-rgb), 0.45);
-}
-
-[data-theme="dark"] select:focus {
-    border-color: rgba(var(--starlight-rgb), 0.6);
-    box-shadow: 0 0 0 3px rgba(var(--starlight-rgb), 0.15);
-}
-
-[data-theme="dark"] option:checked,
-[data-theme="dark"] option:hover {
-    background: #1f3a6b;
-    color: #fff;
 }
 
 .meta-inline:hover:not(:disabled) {
@@ -3904,10 +3707,6 @@ select.meta-inline::-ms-expand {
 .meta-inline:disabled {
     opacity: 0.6;
     cursor: url("cursors/live_unavail.cur"), not-allowed;
-}
-
-input.meta-inline {
-    cursor: url("cursors/live_select.cur"), text;
 }
 
 /* Labels add-row inputs — same inline-text aesthetic so the pane stays
@@ -4004,41 +3803,9 @@ input.meta-inline {
     box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
-.label-pill-remove,
-button.label-pill-remove {
-    display: inline-grid;
-    width: 1.35rem;
-    height: 1.35rem;
-    min-width: 0;
-    min-height: 0;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    color: inherit;
-    font-size: calc((1rem) * var(--type-scale));
-    line-height: 1;
-    background: var(--subtle-bg);
-    cursor: url("cursors/live_link.cur"), pointer;
-    transition: background 120ms ease;
-}
-
-.label-pill-remove:hover,
-button.label-pill-remove:hover {
-    transform: none;
-    filter: none;
-    background: rgba(var(--red-rgb), 0.18);
-    box-shadow: none;
-}
-
-button.label-pill-remove::after {
-    content: none;
-    display: none;
-}
-
-.label-pill-removable .label-pill-remove {
-    color: var(--ink);
-    background: var(--surface-dim);
+/* The remove X is ss-ui's round icon button, sized to sit inside the label's pill. */
+.label-pill-remove {
+    --icon-btn-size: 1.35rem;
 }
 
 .label-add-row {
@@ -4833,19 +4600,9 @@ details.section > summary {
 }
 
 .lane-row input,
-.lane-row select,
-.lane-create-form input,
-.lane-create-form select {
+.lane-create-form input {
     padding: var(--field-padding-y) var(--field-padding-x);
     font-size: calc((0.86rem) * var(--type-scale));
-}
-
-.lane-row select.select-chevron-field,
-.lane-create-form select.select-chevron-field {
-    padding: var(--field-padding-y) var(--select-chevron-pad-x);
-    padding-right: calc(
-        var(--select-chevron-pad-x) * 2 + var(--select-chevron-size)
-    );
 }
 
 /* Shared 2rem square chrome for every in-row lane control. */
@@ -4863,7 +4620,6 @@ button.settings-lane-new-toggle {
     min-height: 0;
     padding: 0;
     border: 1px solid var(--line);
-    border-radius: 10px;
     background: var(--surface);
     color: var(--muted);
     box-shadow: none;
@@ -5171,44 +4927,10 @@ button:disabled {
 /* Detach (×) and archive actions ride the end of the bottom meta row — last
    flex item, pushed right with margin-left:auto — so they share the exact
    baseline and edge inset as the ticket-num / type / status cluster. */
-.card-detach-btn,
-button.card-detach-btn {
+.card-detach-btn {
+    --icon-btn-size: 1.4rem;
     margin-left: auto;
     flex: 0 0 auto;
-    width: 1.4rem;
-    height: 1.4rem;
-    min-width: 0;
-    min-height: 0;
-    display: inline-grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: var(--subtle-bg);
-    color: var(--muted);
-    font-size: calc((0.95rem) * var(--type-scale));
-    line-height: 1;
-    cursor: url("cursors/live_link.cur"), pointer;
-    opacity: 0.6;
-    transition:
-        opacity 120ms ease,
-        background 120ms ease,
-        color 120ms ease;
-}
-
-.card-detach-btn:hover,
-button.card-detach-btn:hover {
-    transform: none;
-    filter: none;
-    opacity: 1;
-    background: rgba(var(--red-rgb), 0.18);
-    color: var(--ink);
-    box-shadow: none;
-}
-
-button.card-detach-btn::after {
-    content: none;
-    display: none;
 }
 
 .card-archive-actions {
@@ -5896,40 +5618,8 @@ button.welcome-dialog-cta:hover {
 }
 
 button.help-dialog-close {
+    --icon-btn-size: 1.9rem;
     margin-left: auto;
-    width: 1.9rem;
-    height: 1.9rem;
-    min-height: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--muted);
-    font-size: calc((1.1rem) * var(--type-scale));
-    line-height: 1;
-    cursor: url("cursors/live_link.cur"), pointer;
-    box-shadow: none;
-    transition:
-        color 150ms ease,
-        border-color 150ms ease,
-        background 150ms ease;
-}
-
-button.help-dialog-close:hover {
-    color: var(--ink);
-    border-color: var(--accent);
-    background: rgba(var(--accent-rgb), 0.08);
-    filter: none;
-    transform: none;
-    box-shadow: none;
-}
-
-button.help-dialog-close::after {
-    content: none;
-    display: none;
 }
 
 .help-dialog-section {
@@ -6234,7 +5924,11 @@ button.help-dialog-close::after {
     :root:not([data-motion="full"]) *::before,
     :root:not([data-motion="full"]) *::after {
         scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
+        /* 0s, never a near-zero duration: with transition-property's default of
+           all, 0.01ms starts a transition on every change, and a menu opened from
+           the keyboard is still hidden in the frame its first item takes focus. */
+        transition-duration: 0s !important;
+        transition-delay: 0s !important;
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
     }
@@ -6256,7 +5950,8 @@ button.help-dialog-close::after {
 [data-motion="reduce"] *::before,
 [data-motion="reduce"] *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
 }
@@ -7091,7 +6786,8 @@ textarea,
 
 /* The house button is element-first (lift, bevel, gradient, arc ring); the
    menu's buttons carry data-variant="qm" and data-no-arc, and start bare. */
-.qm-card button {
+/* ss-ui's list rows (the board picker's) keep their own look. */
+.qm-card button:where(:not(.flyout-item)) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -7746,6 +7442,7 @@ textarea,
    card until the fade caught up (WebKit holds a transition's first frame for a
    moment after a click). Like the menu's other buttons, they change at once. */
 
+/* Round on purpose, as every control in the quick menu is: its own chip language. */
 .qm-card .qm-text-btn {
     min-height: 30px;
     padding: 4px 11px;
@@ -8841,6 +8538,7 @@ h2.drawer-eyebrow {
     box-shadow: var(--qm-ring);
 }
 
+/* Round on purpose: a chip naming the board, in the quick menu's chip language. */
 .qm-card .qm-new-chip {
     gap: 8px;
     min-height: 38px;
@@ -8888,8 +8586,7 @@ h2.drawer-eyebrow {
 }
 
 .qm-new-tag[hidden],
-.qm-pick-tag[hidden],
-.qm-pick-check[hidden] {
+.qm-pick-tag[hidden] {
     display: none;
 }
 
@@ -8928,38 +8625,12 @@ h2.drawer-eyebrow {
     overscroll-behavior: contain;
 }
 
-.qm-card .qm-pick-opt {
-    justify-content: flex-start;
-    gap: 10px;
-    min-height: 36px;
-    padding: 0 10px;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    font-weight: 500;
-    text-align: left;
-}
-
-.qm-card .qm-pick-opt:hover {
-    background: var(--qm-hover);
-}
-
-.qm-card .qm-pick-opt[aria-selected="true"] {
-    background: var(--qm-chip);
-    font-weight: 700;
-}
-
 .qm-pick-opt .qm-planet {
     flex: none;
 }
 
 .qm-pick-name {
     flex: 1 1 auto;
-}
-
-.qm-pick-check {
-    display: inline-flex;
-    flex: none;
-    color: var(--qm-accent);
 }
 
 .qm-card .qm-pick-use {
@@ -8992,7 +8663,7 @@ h2.drawer-eyebrow {
 }
 
 .qm-card[data-mode="phone"] .qm-pick-opt {
-    min-height: 44px;
+    --item-min-block: 44px;
 }
 
 /* ---- Lanes on the board: rename in place, the lane menu, drag to reorder,
@@ -9083,7 +8754,6 @@ button.lane-menu-btn {
     min-height: 1.85rem;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-control);
     color: var(--orbit-text-muted);
     background: transparent;
     box-shadow: none;
@@ -9123,59 +8793,21 @@ button.lane-menu-btn:focus-visible {
     }
 }
 
+/* The lane menu is ss-ui's context menu. A refused item keeps its full ink, so
+   its reason reads; its name alone is quieter. */
+/* A menu holding a checkable item lines every item up on the check column, so
+   the labels share one edge (ss-ui keeps the column only on items that can be
+   checked, which left the lane menu's Make default indented alone). */
+.context-menu:has(> .flyout-item[aria-checked]) > .flyout-item:not([aria-checked])::before {
+    content: "";
+    flex: none;
+    inline-size: 1em;
+}
+
 .lane-menu {
-    position: fixed;
     z-index: 1200;
     min-width: 14rem;
     max-width: calc(100vw - 16px);
-    padding: 0.35rem;
-    color: var(--orbit-text);
-    background: rgba(var(--paper-rgb), 0.98);
-    border: 1px solid rgba(var(--warmth-rgb), 0.14);
-    border-radius: 14px;
-    box-shadow:
-        0 18px 48px rgba(var(--warmth-rgb), 0.2),
-        0 4px 14px rgba(0, 0, 0, 0.12);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-}
-
-button.lane-menu-item {
-    display: grid;
-    grid-template-columns: 1.2rem 1fr;
-    align-items: start;
-    gap: 0.45rem;
-    width: 100%;
-    padding: 0.5rem 0.58rem;
-    border: 0;
-    border-radius: 10px;
-    color: inherit;
-    background: transparent;
-    box-shadow: none;
-    filter: none;
-    font: inherit;
-    font-size: calc((0.88rem) * var(--type-scale));
-    font-weight: 500;
-    text-align: left;
-    cursor: url("cursors/live_link.cur"), pointer;
-}
-
-button.lane-menu-item::before,
-button.lane-menu-item::after {
-    content: none;
-    display: none;
-}
-
-button.lane-menu-item:hover,
-button.lane-menu-item:focus-visible {
-    outline: none;
-    transform: none;
-    filter: none;
-    background: rgba(var(--accent-rgb), 0.12);
-}
-
-.lane-menu-check {
-    color: var(--orbit-text-muted);
 }
 
 .lane-menu-text {
@@ -9192,29 +8824,12 @@ button.lane-menu-item:focus-visible {
     line-height: 1.3;
 }
 
-button.lane-menu-item.is-refused {
-    cursor: default;
+.lane-menu-item[aria-disabled="true"] {
+    --item-disabled-opacity: 1;
 }
 
-button.lane-menu-item.is-refused .lane-menu-label {
-    color: var(--orbit-text-muted);
-}
-
-button.lane-menu-item.is-refused:hover {
-    background: transparent;
-}
-
-button.lane-menu-item.is-refused:focus-visible {
-    background: rgba(var(--accent-rgb), 0.08);
-}
-
-button.lane-menu-item.is-danger:not(.is-refused) {
-    color: #b42318;
-}
-
-button.lane-menu-item.is-danger:not(.is-refused):hover,
-button.lane-menu-item.is-danger:not(.is-refused):focus-visible {
-    background: rgba(var(--red-rgb), 0.12);
+.lane-menu-item[aria-disabled="true"] .lane-menu-label {
+    color: var(--lede-color);
 }
 
 /* A lane being dragged by its header: it dims where it was, a bar marks the
@@ -9293,7 +8908,6 @@ button.lane-add-btn {
     min-height: var(--topbar-ctl-h, 2.35rem);
     padding: 0.5rem 0.6rem;
     border: 0;
-    border-radius: var(--radius-control);
     color: var(--orbit-text-muted);
     background: transparent;
     box-shadow: none;
@@ -9312,7 +8926,7 @@ button.lane-add-btn::after {
 }
 
 /* Search across boards: the scope switch inside the field, the board names
-   that group the results, and the row the arrow keys are on. */
+   that group the results. */
 .topbar-search.has-scope input {
     padding-inline-end: 5.4rem;
 }
@@ -9322,6 +8936,7 @@ button.lane-add-btn::after {
     min-width: min(24rem, calc(100vw - 2rem));
 }
 
+/* Round on purpose: a small chip riding inside the round search field. */
 .topbar-search .search-scope {
     position: absolute;
     top: 50%;
@@ -9333,7 +8948,7 @@ button.lane-add-btn::after {
     border-radius: 999px;
     background: transparent;
     box-shadow: none;
-    color: var(--lede-color, var(--ink));
+    color: var(--lede-color);
     font: inherit;
     font-size: calc((0.72rem) * var(--type-scale));
     font-weight: 600;
@@ -9355,7 +8970,7 @@ button.lane-add-btn::after {
 
 .search-group {
     padding: 0.55rem 0.85rem 0.3rem;
-    color: var(--lede-color, var(--ink));
+    color: var(--lede-color);
     font-size: calc((0.72rem) * var(--type-scale));
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -9363,19 +8978,14 @@ button.lane-add-btn::after {
     border-bottom: 1px solid var(--line);
 }
 
-.search-hit[data-active="true"] {
-    background: var(--accent-active);
-    box-shadow: inset 3px 0 0 var(--accent-focus-border);
-}
-
 .search-hit-more {
-    color: var(--lede-color, var(--ink));
+    color: var(--lede-color);
     font-size: calc((0.82rem) * var(--type-scale));
 }
 
 .search-note {
     padding: 0.55rem 0.85rem;
-    color: var(--lede-color, var(--ink));
+    color: var(--lede-color);
     font-size: calc((0.78rem) * var(--type-scale));
 }
 
@@ -9429,28 +9039,9 @@ button.lane-add-btn::after {
     border-bottom: 1px solid var(--line);
 }
 
-.move-dialog-board {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    padding: 0.5rem 0.6rem;
-    border-radius: var(--radius-control);
-    color: var(--ink);
-    cursor: url("cursors/live_link.cur"), pointer;
-}
-
-.move-dialog-board:hover,
-.move-dialog-board.is-active {
-    background: var(--accent-hover);
-}
-
-.move-dialog-board[aria-selected="true"] {
-    background: var(--accent-hover);
-}
-
-.move-dialog-board.is-empty {
+.move-dialog-empty {
+    padding: 0.5rem 0.65rem;
     color: var(--lede-color, var(--muted));
-    cursor: default;
 }
 
 .move-dialog-board-name {
@@ -9501,7 +9092,6 @@ button.drawer-move {
     min-height: 0;
     padding: 0;
     border: 1px solid var(--line);
-    border-radius: var(--radius-control);
     background: var(--surface);
     color: var(--ink);
     box-shadow: none;
@@ -9549,7 +9139,6 @@ button.lane-add-btn:focus-visible {
     }
 }
 
-[data-theme="dark"] .lane-menu,
 [data-theme="dark"] .lane-drag-chip {
     color: var(--orbit-text);
     background: rgba(var(--cosmos-rgb), 0.96);
@@ -9561,10 +9150,6 @@ button.lane-add-btn:focus-visible {
 
 [data-theme="dark"] .lane.lane-add[data-flat] {
     background: rgba(var(--cosmos-rgb), 0.35);
-}
-
-[data-theme="dark"] button.lane-menu-item.is-danger:not(.is-refused) {
-    color: #fca5a5;
 }
 
 /* The New board form's choice of template: a small picture of the lanes, its name, one line about it. */
@@ -9696,222 +9281,12 @@ label.template-choice:has(input:focus-visible) {
 }
 
 /* =====================================================================
-   THE MOVE DIALOG'S DROPDOWN AND SELECTED BOARD, AND THE CARD MENU'S PILLS
-   The sweep ring for things that aren't buttons (.arc-ring), the dropdown
-   (web/src/ui/Dropdown.tsx), and the priority and type pills in the card
-   menu's submenus (web/src/board/CardActionMenu.tsx).
+   THE CARD MENU'S PILLS
+   The priority and type pills in the card menu's submenus
+   (web/src/board/CardActionMenu.tsx).
    ===================================================================== */
 
-/* ss-ui's sweep ring (button-arc.css) on any element: the same variables,
-   colours (teal and amber by day, cyan and violet by night), gradient and
-   keyframes, but always showing and sweeping. ss-ui puts the ring on buttons
-   only and shows it on hover and focus. The host's border-radius is the ring's. */
-.arc-ring {
-    --arc-c0: rgba(var(--accent-rgb), 0);
-    --arc-c1: rgba(var(--accent-rgb), 0.95);
-    --arc-c2: rgba(var(--amber-rgb), 0.9);
-    --arc-angle: 160deg;
-    --arc-width: 1.25px;
-    --arc-inset: -2px;
-    --arc-duration: 2.23s;
-    position: relative;
-    isolation: isolate;
-}
-
-[data-theme="dark"] .arc-ring {
-    --arc-c0: rgba(var(--cyan-rgb), 0);
-    --arc-c1: rgba(var(--cyan-rgb), 0.95);
-    --arc-c2: rgba(var(--violet-rgb), 0.9);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .arc-ring {
-        --arc-c0: rgba(var(--cyan-rgb), 0);
-        --arc-c1: rgba(var(--cyan-rgb), 0.95);
-        --arc-c2: rgba(var(--violet-rgb), 0.9);
-    }
-}
-
-.arc-ring::after {
-    content: "";
-    position: absolute;
-    inset: var(--arc-inset);
-    z-index: -1;
-    border-radius: inherit;
-    padding: var(--arc-width);
-    pointer-events: none;
-    background: linear-gradient(
-        var(--arc-angle),
-        transparent 0%,
-        var(--arc-c0) 15%,
-        var(--arc-c1) 20%,
-        var(--arc-c2) 25%,
-        transparent 35%,
-        transparent 40%,
-        var(--arc-c0) 55%,
-        var(--arc-c1) 60%,
-        var(--arc-c2) 65%,
-        transparent 75%,
-        transparent 80%,
-        var(--arc-c0) 95%,
-        var(--arc-c1) 100%
-    );
-    background-size: 300% 300%;
-    animation: arc-sweep var(--arc-duration) linear infinite;
-    -webkit-mask:
-        linear-gradient(#000 0 0) content-box,
-        linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-        linear-gradient(#000 0 0) content-box,
-        linear-gradient(#000 0 0);
-    mask-composite: exclude;
-}
-
-/* Reduced motion keeps the ring and stops its sweep (animation: none, since
-   WebKit keeps looping a near-zero duration), resting where the sweep starts. */
-@media (prefers-reduced-motion: reduce) {
-    :root:not([data-motion="full"]) .arc-ring::after {
-        animation: none;
-        background-position: 15% 15%;
-    }
-}
-
-[data-motion="reduce"] .arc-ring::after {
-    animation: none;
-    background-position: 15% 15%;
-}
-
-/* The selected board in the move dialog: its ring sits inside the row's edge,
-   since the list scrolls and would cut off a ring drawn outside it. */
-.move-dialog-board.arc-ring {
-    --arc-inset: 0px;
-    --arc-width: 1.5px;
-}
-
-/* The dropdown's field: the select-chevron-field look (fill, border, the chevron
-   inset by --select-chevron-pad-x), by day and by night. */
-.dropdown-trigger {
-    --dropdown-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-    --dropdown-fill: linear-gradient(var(--surface-input), var(--surface-input));
-    --dropdown-hover-border: rgba(var(--accent-rgb), 0.35);
-    --dropdown-focus-border: var(--accent-focus-border);
-    --dropdown-ring: var(--accent-ring);
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
-    width: 100%;
-    padding: var(--field-padding-y) var(--select-chevron-pad-x);
-    padding-right: calc(
-        var(--select-chevron-pad-x) * 2 + var(--select-chevron-size)
-    );
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    color: var(--ink);
-    background:
-        var(--dropdown-chevron) no-repeat right var(--select-chevron-pad-x)
-            center / var(--select-chevron-size) var(--select-chevron-size),
-        var(--dropdown-fill);
-    font: inherit;
-    line-height: 1.37;
-    outline: none;
-    cursor: url("cursors/live_link.cur"), pointer;
-    transition:
-        border-color 140ms ease,
-        box-shadow 140ms ease;
-}
-
-[data-theme="dark"] .dropdown-trigger {
-    --dropdown-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8c0ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-    --dropdown-fill: linear-gradient(
-        180deg,
-        rgba(26, 43, 80, 0.85),
-        rgba(15, 25, 50, 0.9)
-    );
-    --dropdown-hover-border: rgba(var(--starlight-rgb), 0.45);
-    --dropdown-focus-border: rgba(var(--starlight-rgb), 0.6);
-    --dropdown-ring: 0 0 0 3px rgba(var(--starlight-rgb), 0.15);
-    color: #e8efff;
-    border-color: rgba(var(--starlight-rgb), 0.25);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .dropdown-trigger {
-        --dropdown-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8c0ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-        --dropdown-fill: linear-gradient(
-            180deg,
-            rgba(26, 43, 80, 0.85),
-            rgba(15, 25, 50, 0.9)
-        );
-        --dropdown-hover-border: rgba(var(--starlight-rgb), 0.45);
-        --dropdown-focus-border: rgba(var(--starlight-rgb), 0.6);
-        --dropdown-ring: 0 0 0 3px rgba(var(--starlight-rgb), 0.15);
-        color: #e8efff;
-        border-color: rgba(var(--starlight-rgb), 0.25);
-    }
-}
-
-.dropdown-trigger:hover {
-    border-color: var(--dropdown-hover-border);
-}
-
-.dropdown-trigger:focus,
-.dropdown-trigger[aria-expanded="true"] {
-    border-color: var(--dropdown-focus-border);
-    box-shadow: var(--dropdown-ring);
-}
-
-.dropdown-trigger[aria-disabled="true"] {
-    opacity: 0.55;
-    cursor: var(--sl-cursor-unavailable, not-allowed);
-}
-
-.dropdown-value {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* The list is the card menu's submenu surface (the dropdown gives it that
-   class too). The popover element starts centred, bordered and padded by the
-   browser's own rules, so it is placed from the field instead (Dropdown.tsx). */
-.dropdown-list {
-    inset: auto;
-    margin: 0;
-    overflow: hidden auto;
-    color: var(--orbit-text);
-}
-
-/* Fully opaque, unlike the card menu's surface: the list opens over the
-   dialog's own text, which would show through, and a backdrop blur isn't
-   drawn by every engine. */
-.dropdown-list.card-action-submenu {
-    background: rgb(var(--paper-rgb));
-}
-
-[data-theme="dark"] .dropdown-list.card-action-submenu {
-    background: rgb(var(--cosmos-rgb));
-}
-
-/* The ring marks the one option the keys or the pointer are on; the pointer
-   moves that choice, so a hovered option that isn't it stays plain. */
-button.dropdown-option.is-active {
-    background: rgba(var(--accent-rgb), 0.12);
-}
-
-button.dropdown-option:not(.is-active):hover {
-    background: transparent;
-    transform: none;
-    filter: none;
-    box-shadow: var(--btn-shadow);
-}
-
-/* Priority and type items in the card menu show the card's own pills. */
-.card-action-menu-item .card-action-button.has-pill .card-action-label {
-    overflow: visible;
-}
-
+/* Priority and type items in the card menu show the card's own pills, at the card's height. */
 .card-action-button .card-type-id,
 .card-action-button .card-priority-id.priority-pill {
     box-sizing: border-box;
@@ -9925,135 +9300,70 @@ button.dropdown-option:not(.is-active):hover {
 .card-action-button .card-type-icon {
     width: 11px;
     height: 11px;
-    /* The icon takes its pill's text colour, which the next rules keep readable by day. */
-    color: inherit !important;
 }
 
-/* The card's pill colours are made for the card, whose text sits on a plain
-   fill; the menu's items add a hover tint under the pill, and by day (and for
-   a few pills by night) the card's tones read below 4.5:1. The hues stay and
-   the lightness moves until every pill clears it, at rest and under the
-   pointer. */
-.card-action-button .card-type-id.type-pill-epic {
-    color: #6d28d9;
+/* Copy link and the frame */
+.drawer-header:has(> .drawer-copy-link:not([hidden])) {
+    grid-template-columns: 1fr auto auto auto;
+    grid-template-areas:
+        "title copy archive close"
+        "tabs tabs tabs tabs";
 }
 
-.card-action-button .card-type-id.type-pill-feature {
-    color: #166534;
+.drawer-header:has(> .drawer-copy-link:not([hidden])):has(> .drawer-move:not([hidden])) {
+    grid-template-columns: 1fr auto auto auto auto;
+    grid-template-areas:
+        "title copy move archive close"
+        "tabs tabs tabs tabs tabs";
 }
 
-.card-action-button .card-type-id.type-pill-task {
-    color: #1d4ed8;
-}
-
-.card-action-button .card-type-id.type-pill-bug {
-    color: #b91c1c;
-}
-
-.card-action-button .priority-pill[data-variant="maybe"] {
-    color: #4b5563;
-}
-
-.card-action-button .priority-pill[data-variant="low"] {
-    color: #155e4e;
-}
-
-.card-action-button .priority-pill[data-variant="med"] {
-    color: #8a4509;
-}
-
-.card-action-button .priority-pill[data-variant="high"] {
-    color: #9a2f12;
-}
-
-[data-theme="dark"] .card-action-button .card-type-id.type-pill-epic {
-    color: #d8b4fe;
-}
-
-[data-theme="dark"] .card-action-button .card-type-id.type-pill-feature {
-    color: #4ade80;
-}
-
-[data-theme="dark"] .card-action-button .card-type-id.type-pill-task {
-    color: #93c5fd;
-}
-
-[data-theme="dark"] .card-action-button .card-type-id.type-pill-bug {
-    color: #fca5a5;
-}
-
-[data-theme="dark"] .card-action-button .priority-pill[data-variant="maybe"] {
-    color: rgba(255, 255, 255, 0.62);
-}
-
-[data-theme="dark"] .card-action-button .priority-pill[data-variant="low"] {
-    color: #4ade80;
-}
-
-[data-theme="dark"] .card-action-button .priority-pill[data-variant="med"] {
-    color: #fbbf24;
-}
-
-[data-theme="dark"] .card-action-button .priority-pill[data-variant="high"] {
-    color: #fca5a5;
-}
-
-/* The current choice is disabled and checked. Its dimming stays on the check
-   column: the pill keeps its own colours (a disabled button is otherwise
-   faded and desaturated whole). */
-button.card-action-button.has-pill:disabled {
-    opacity: 1;
-    filter: none;
-}
-
-/* Sonner's close button is a bare <button>, so Orbit's pill rule and ss-ui's
-   button height stretched it into an oval hanging off the toast's corner,
-   with the message covering it; and sonner marks it data-disabled="false",
-   which ss-ui's disabled rule (button[data-disabled]) reads as disabled, so
-   it took no clicks. It is a small round X inside the toast's right edge
-   instead, as Orbit's toasts had before; the toast leaves it room. [data-type]
-   outranks sonner's rich-colours rule, injected after this sheet. */
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
-    padding-inline-end: 2.75rem;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type] [data-close-button] {
-    inset: 50% 0.75rem auto auto;
-    transform: translateY(-50%);
-    width: 1.5rem;
-    height: 1.5rem;
-    min-width: 0;
-    min-height: 0;
+.drawer-copy-link,
+button.drawer-copy-link {
+    grid-area: copy;
     display: inline-grid;
     place-items: center;
+    width: 2rem;
+    height: 2rem;
+    min-width: 0;
+    min-height: 0;
     padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: inherit;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
     box-shadow: none;
-    filter: none;
-    opacity: 0.65;
-    pointer-events: auto;
     cursor: url("cursors/live_link.cur"), pointer;
-    transition:
-        opacity 150ms ease,
-        background-color 150ms ease;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type] [data-close-button]:is(:hover, :focus-visible) {
-    transform: translateY(-50%);
+.drawer-copy-link:hover,
+button.drawer-copy-link:hover {
+    transform: none;
     filter: none;
-    opacity: 1;
-    background: color-mix(in srgb, currentColor 12%, transparent);
+    background: var(--accent-hover);
+    border-color: var(--accent-border);
+    color: var(--accent);
+    box-shadow: none;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type] [data-close-button] svg {
-    width: 0.875rem;
-    height: 0.875rem;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type] [data-close-button]::after {
+button.drawer-copy-link::after {
     content: none;
     display: none;
+}
+
+.drawer-copy-link[hidden] {
+    display: none;
+}
+
+/* A card's address that names no card here: a small dialog over the board (topbar/Dialogs.tsx). */
+.orbit-dialog.missing-card-dialog {
+    width: min(23rem, calc(100vw - 2rem));
+}
+
+.missing-card-inner {
+    gap: 0.75rem;
+}
+
+.missing-card-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.5rem;
 }

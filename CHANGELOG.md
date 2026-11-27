@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.0.4 (2026-11-27)
+
+Orbit 2.0.4 makes a card's link last and gives the whole app one look. A link to a card opens it wherever it has gone since. Every menu, list and dropdown looks and behaves the same way, and Orbit learns to work inside Starscape's Suite. Orbit 2.0.3 was never published on its own, so 2.0.4 carries its work too: coming from 2.0.0, read both sections.
+
+### Highlights
+
+- **Copy link.** A card's menu has **Copy link**, and so does the open card's header. The link opens that card wherever it is now:
+  - moved to another lane or another board, it opens where it lives, and the address follows it;
+  - deleted, or from another Orbit, a small **Card not found** box opens over the board, with **Back to the board**. A link never opens a different card.
+  - Where the browser won't let a page use the clipboard (plain `http`, or a frame that isn't allowed to), Orbit copies another way and still says it copied.
+- **One look for every control.**
+  - Every dropdown is the browser's own, styled like the rest of Orbit: one arrow, set in from the edge. In Chrome 135 and later and Safari 27, the open list matches too. That includes the move dialog's **Lane** field, which in 2.0.3 was Orbit's own dropdown.
+  - Menus and lists share one row style. In the card menu, **Move to**, **Priority** and **Type** mark the current choice with a check and a tint. In the move dialog, the board you pick wears the animated ring.
+  - Plain buttons have the app's rounded corners instead of pill ends.
+  - **Remove from epic**, **Remove relation**, **Remove label** and Help's **Close** are small outlined round buttons.
+  - Every type and priority pill reads at a contrast of 4.5:1 or more, in both themes, the same on cards and in menus.
+  - A message's close button sits inside the message, and the text never runs under it.
+- **Long lanes.** A lane's cards scroll under its header, so its name, count and buttons stay clear and readable.
+- **The card menu from the keyboard,** in every browser: focus a card and press **Shift+F10**, the menu key, or **Shift+Enter** (a Mac has neither of the first two). Each card's description says so to a screen reader.
+- **Reduced motion.** With reduced motion on, Orbit turns transitions off instead of speeding them up, so a menu opened from the keyboard shows at once.
+
+### For apps that host Orbit
+
+These serve Starscape's Suite and any app that embeds Orbit. They use the Suite's shared formats.
+
+- **Search across boards in the shared shape:** `GET /api/search/all?format=starscape`. A host that runs Orbit in its own process gets the same answer from `toStarscapeSearch` in `@starlove/orbit/starscape`.
+- **Notifications:**
+  - `GET /api/notifications` lists the last 30 days of what others did on your boards: an agent asking you something, a card held for review, a card finished, added, commented on or moved to another board.
+  - `POST /api/notifications/seen` keeps how far you have read, for each person.
+  - They are for people only: agents are refused with `notifications_for_people_only` (403). A malformed position is refused with `invalid_notification_cursor` (400).
+  - Orbit's own bell for them comes in a later release.
+- **In a frame:**
+  - In another page's frame, Orbit talks to that page with Starscape's shared messages, and only when the page shares Orbit's origin.
+  - It tells the page when it's ready, its title and where it is. It hands over the keys the page keeps, opens a card's Nebula link through the page, and asks the page to sign you in again.
+  - It follows the page's word on where to go and on whether it's being shown.
+  - Orbit on its own still refuses to be framed. A host relaxes that for its own address only.
+  - None of it is in the first load, and outside a frame it does nothing.
+
+### Your data
+
+- How Orbit stores boards didn't change. The one new thing it keeps is how far each person has read their notifications, among Orbit's own settings. Orbit 2.0.0 and 2.0.3 read data made by 2.0.4.
+- To update, back up first with **Settings → Data → Version and updates → Back up all boards**, then run `npm install -g @starlove/orbit@latest` and restart Orbit. The full guide is in [`docs/UPDATING.md`](docs/UPDATING.md).
+
 ## 2.0.3 (2026-11-22)
 
 Orbit 2.0.3 helps when you keep more than one board. You can search all of them at once, move a card from one board to another, shape your lanes right on the board, start a Life or Home board from a template, and capture a card with one key. Your 2.0 boards open as they are.

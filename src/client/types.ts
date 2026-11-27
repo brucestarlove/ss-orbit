@@ -10,6 +10,8 @@ import type { ClaimAnswer, CompleteInput, ContextOptions, ContextPack, Lookup, R
 import type { BoardListing, BoardManual, BoardUpdate, NewBoardInput, NewEntryInput, RemovedBoard } from "../core/boards.ts";
 import type { Bootstrap } from "../core/bootstrap.ts";
 import type { CaptureAnswer, CaptureInput, CapturedCard } from "../core/capture.ts";
+import type { NotificationsInput, SeenAnswer, SeenInput } from "../core/notifications.ts";
+import type { SharedNotificationList } from "../core/shared.ts";
 import type { CrossBoardRelationAnswer } from "../core/cross-board.ts";
 import type { AttachmentView, StoredArtifact } from "../core/files.ts";
 import type { AgentSession, Board, BoardChange, BoardEntry, Comment, Id, Relation, State } from "../core/model.ts";
@@ -188,6 +190,12 @@ export interface OrbitClient {
     set(board: string | null): Promise<CaptureAnswer>;
     /** Adds a card to the board named, else the capture board (`capture_board_not_set` when there is none). */
     add(input: CaptureInput): Promise<CapturedCard>;
+  };
+  notifications: {
+    /** What others did on every board, newest first, in the Suite's shape. A person's call: `notifications_for_people_only` for an agent. `base` is read in process only; over HTTP the server's own page address is used. */
+    list(input?: NotificationsInput): Promise<SharedNotificationList>;
+    /** Marks everything up to a list's `cursor` as seen; the position never moves back (`invalid_notification_cursor` for a cursor that isn't one). */
+    seen(input: SeenInput): Promise<SeenAnswer>;
   };
   agent: {
     claimNext(board: Hint, filters?: { type?: unknown; include_epics?: unknown }): Promise<ClaimAnswer>;

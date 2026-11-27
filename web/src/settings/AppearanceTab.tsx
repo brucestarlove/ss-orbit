@@ -143,7 +143,6 @@ function TypeSection() {
         <label className="control-field">
           <span className="control-field-label">Primary font</span>
           <select
-            className="select-chevron-field"
             id="siteFontSelect"
             value={prefs.site}
             onChange={(event) => {
@@ -169,7 +168,6 @@ function TypeSection() {
             <label key={target} className="control-field">
               <span className="control-field-label">{FONT_TARGETS[target].label}</span>
               <select
-                className="select-chevron-field"
                 data-font-target={target}
                 value={prefs[target]}
                 onChange={(event) => {

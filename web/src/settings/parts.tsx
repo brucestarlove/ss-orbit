@@ -173,23 +173,5 @@ export function CheckRow({ id, withFor: labelled, checked, onChange, title, desc
   );
 }
 
-/** Puts text on the clipboard; where the Clipboard API is missing, through a hidden text area. */
-export async function copyText(value: string): Promise<void> {
-  // The Clipboard API is missing on pages that aren't a secure context.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-  const textArea = document.createElement("textarea");
-  textArea.value = value;
-  textArea.setAttribute("readonly", "");
-  textArea.style.position = "fixed";
-  textArea.style.left = "-9999px";
-  document.body.append(textArea);
-  textArea.select();
-  // The only way to copy without the Clipboard API.
-  // eslint-disable-next-line @typescript-eslint/no-deprecated
-  document.execCommand("copy");
-  textArea.remove();
-}
+/** Puts text on the clipboard (the Clipboard API, else a hidden text area). */
+export { copyText } from "../lib/copy.ts";

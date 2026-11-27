@@ -32,7 +32,7 @@ export function LabelsPanel({ ticket, patch }: { ticket: CardTicket; patch: Card
           {ticket.labels.map((label) => (
             <span key={label.id} className="label-pill-removable" style={labelColor(label.color)}>
               {label.name}
-              <button type="button" className="label-pill-remove" data-remove-label={label.name} title="Remove label" aria-label="Remove label" onClick={() => void patch({ labels: names.filter((n) => n !== label.name) })}>
+              <button type="button" className="label-pill-remove" data-variant="icon" data-remove-label={label.name} title="Remove label" aria-label="Remove label" onClick={() => void patch({ labels: names.filter((n) => n !== label.name) })}>
                 <CloseIcon />
               </button>
             </span>

@@ -84,7 +84,7 @@ export function LaneMenu({ button, label, items, onClose }: { button: RefObject<
   return createPortal(
     <div
       ref={root}
-      className="lane-menu"
+      className="context-menu lane-menu"
       role="menu"
       aria-label={label}
       style={at ? { left: `${at.left}px`, top: `${at.top}px` } : { visibility: "hidden" }}
@@ -94,11 +94,11 @@ export function LaneMenu({ button, label, items, onClose }: { button: RefObject<
         <button
           key={item.id}
           type="button"
-          data-variant="plain"
-          className={`lane-menu-item${item.danger ? " is-danger" : ""}${item.reason ? " is-refused" : ""}`}
+          className="flyout-item lane-menu-item"
           role={item.checked !== undefined ? "menuitemcheckbox" : "menuitem"}
           aria-checked={item.checked}
           aria-disabled={item.reason ? true : undefined}
+          data-danger={item.danger && !item.reason ? "" : undefined}
           aria-describedby={item.reason ? `lane-menu-${item.id}-why` : undefined}
           data-lane-menu-item={item.id}
           onClick={(event) => {
@@ -109,9 +109,6 @@ export function LaneMenu({ button, label, items, onClose }: { button: RefObject<
             item.run();
           }}
         >
-          <span className="lane-menu-check" aria-hidden="true">
-            {item.checked ? "✓" : ""}
-          </span>
           <span className="lane-menu-text">
             <span className="lane-menu-label">{item.label}</span>
             {item.reason ? (
