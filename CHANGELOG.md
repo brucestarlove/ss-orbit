@@ -1,6 +1,15 @@
 # Changelog
 
-## 2.0.4 (2026-11-27)
+## 2.0.5 (2026-11-29)
+
+Orbit 2.0.5 closes one hole in how Orbit refuses requests from other websites. Update every Orbit you run with `orbit run`, on your own computer or on a server.
+
+### Security
+
+- **A website you visit in Firefox can no longer write to your Orbit.** Orbit refuses requests that other websites make through your browser, since it has no accounts and whoever reaches it is its owner. In Firefox, a page could get past that check by writing part of the address in its encoded form (`/%61pi/` for `/api/`): it could add cards and replace a board, though it could never read one. Orbit now checks the address the request actually reaches. Safari and Chrome weren't affected. Every 2.0 release before this one has the hole.
+  - Orbit keeps a copy of a board from before each replace, in the data folder under `backups/boards/`, so a replaced board can be brought back.
+
+## 2.0.4 (2026-11-28)
 
 Orbit 2.0.4 makes a card's link last and gives the whole app one look. A link to a card opens it wherever it has gone since. Every menu, list and dropdown looks and behaves the same way, and Orbit learns to work inside Starscape's Suite. Orbit 2.0.3 was never published on its own, so 2.0.4 carries its work too: coming from 2.0.0, read both sections.
 

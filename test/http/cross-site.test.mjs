@@ -17,6 +17,7 @@ const EVIL = "https://evil.example";
 
 let child;
 let base;
+let logged = "";
 
 beforeAll(async () => {
   const dataDir = mkdtempSync(join(tmpdir(), "orbit-cross-site-"));
@@ -26,6 +27,8 @@ beforeAll(async () => {
     env: { ...process.env, DATA_DIR: dataDir, ORBIT_UPDATE_CHECK: "0", ORBIT_AUTO_BACKUPS: "0" },
     stdio: ["ignore", "pipe", "pipe"]
   });
+  child.stdout.on("data", (chunk) => { logged += chunk.toString("utf8"); });
+  child.stderr.on("data", (chunk) => { logged += chunk.toString("utf8"); });
   await waitForOutput(child, /Starscape Orbit listening/);
   base = `http://127.0.0.1:${port}`;
 });
@@ -84,6 +87,42 @@ test("a form-style cross-site POST cannot plant a board", async () => {
   assert.ok(!(await boardNames()).includes("Planted"));
 });
 
+// Firefox sends a path's percent-encoding as written, and the router decodes it: /%61pi/... is the API.
+test("a percent-encoded path is refused as the API route it reaches", async () => {
+  for (const path of ["/%61pi/boards", "/%61%70%69/bootstrap", "/%61pi/events/stream", "/a%70i/boards"]) {
+    const res = await fetch(`${base}${path}`, { headers: { "Sec-Fetch-Site": "cross-site", Origin: EVIL } });
+    assert.equal(res.status, 403, path);
+    assert.equal((await res.json()).error, "cross_site_request");
+  }
+  for (const path of ["/%61pi/boards", "/%61pi/cmd"]) {
+    const res = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", "Sec-Fetch-Site": "cross-site", Origin: EVIL },
+      body: JSON.stringify(path.endsWith("cmd") ? { command: 'boards new "Planted by command"' } : { name: "Planted encoded" })
+    });
+    assert.equal(res.status, 403, path);
+  }
+  const names = await boardNames();
+  assert.ok(!names.includes("Planted encoded") && !names.includes("Planted by command"));
+  // A non-browser client still reaches the route the router decodes.
+  assert.equal((await fetch(`${base}/%61pi/boards`)).status, 200);
+});
+
+// The refusal is logged, and a page chooses the path: its encoded control characters must not reach
+// the terminal decoded (an escape sequence there can write the clipboard or forge a log line).
+test("a refused path is logged as it was sent, never decoded into control characters", async () => {
+  const before = logged.length;
+  for (const path of ["/api/x%1B]52;c;aGk=%07", "/%61pi/x%0AOrbit:%20200%20forged"]) {
+    const res = await fetch(`${base}${path}`, { headers: { "Sec-Fetch-Site": "cross-site", Origin: EVIL } });
+    assert.equal(res.status, 403, path);
+  }
+  await new Promise((done) => setTimeout(done, 200));
+  const lines = logged.slice(before);
+  assert.match(lines, /403 cross_site_request/);
+  assert.equal(controlCharacters(lines), 0, JSON.stringify(lines));
+  assert.doesNotMatch(lines, /^Orbit: 200 forged/m);
+});
+
 test("browsers without Fetch Metadata fall back to comparing Origin with the host", async () => {
   const foreign = await fetch(`${base}/api/boards`, { headers: { Origin: EVIL } });
   assert.equal(foreign.status, 403);
@@ -104,6 +143,14 @@ test("the UI refuses to be framed by another site", async () => {
   assert.match(page.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
   assert.equal(page.headers.get("x-frame-options"), "DENY");
 });
+
+/** How many control characters the text holds, tab and line feed aside (a log keeps those). */
+function controlCharacters(text) {
+  return [...text].filter((ch) => {
+    const code = ch.charCodeAt(0);
+    return (code < 32 && code !== 9 && code !== 10) || code === 127;
+  }).length;
+}
 
 function freePort() {
   return new Promise((resolvePromise, rejectPromise) => {

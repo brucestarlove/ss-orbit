@@ -164,9 +164,11 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
   });
 
   app.use("*", async (c, next) => {
-    const path = new URL(c.req.url).pathname;
-    if (path.startsWith("/api/") && isCrossSiteRequest(c.req.raw.headers)) {
-      log(`Orbit: 403 cross_site_request on ${c.req.method} ${path}`);
+    // Decided on the path the router matches (percent-decoded), not the raw one: Firefox sends
+    // /%61pi/... as written, and it routes to /api/... all the same. Logged as sent, still encoded,
+    // so a page can't put control characters on the terminal.
+    if (c.req.path.startsWith("/api/") && isCrossSiteRequest(c.req.raw.headers)) {
+      log(`Orbit: 403 cross_site_request on ${c.req.method} ${new URL(c.req.url).pathname}`);
       return json(403, { error: "cross_site_request", message: "Orbit's API answers only its own pages and non-browser clients." });
     }
     if (c.req.method === "OPTIONS") return new Response(null, { status: 204 });
