@@ -1,13 +1,14 @@
-// The topbar: the logo (the quick menu), Notes For You, search, New Card, the
-// board menu, the theme button, Help and Settings. On a phone Help and
-// Settings show only their icons, so each carries its name.
+// The topbar: the logo (the quick menu), then search, New Card, the board
+// menu, the bell, Settings and Help, and the account menu where a host with
+// accounts gives one. Help is its question mark alone; below 800 px Settings
+// and the rest show only their icons, so each carries its name.
 
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { QuickMenuLogo } from "../quick-menu/QuickMenu.tsx";
 import { useBoard, useOrbit, useUi } from "../orbit/context.tsx";
 import { useUpdateAvailable } from "../settings/update-check.ts";
 import { BoardMenu } from "./BoardMenu.tsx";
-import { NotesPopover, NotesStrip } from "./Notes.tsx";
+import { useNewCardKey } from "./new-card-key.ts";
 import { Search } from "./Search.tsx";
 
 export function Topbar() {
@@ -16,6 +17,7 @@ export function Topbar() {
   const noBoards = useBoard((s) => s.data !== null && s.data.boards.length === 0);
   const creating = useUi((s) => s.popover === "create");
   const update = useUpdateAvailable();
+  useNewCardKey();
 
   // Before any board, the header offers only the board menu (styles.css hides New Card and search).
   useEffect(() => {
@@ -26,10 +28,8 @@ export function Topbar() {
     <header className="topbar">
       <div className="brand" aria-label="Orbit">
         <QuickMenuLogo />
-        <NotesPopover />
       </div>
       <div className="controls">
-        <NotesStrip />
         <span className="topbar-controls-gap" aria-hidden="true" />
         <Search />
         <button
@@ -38,6 +38,7 @@ export function Topbar() {
           className="topbar-btn topbar-ctl-shrink"
           data-variant="cta"
           aria-label="New Card"
+          aria-keyshortcuts="n"
           onClick={(event) => {
             event.stopPropagation();
             if (creating) app.closePopover("create");
@@ -48,34 +49,8 @@ export function Topbar() {
           <span className="topbar-btn-label">New Card</span>
         </button>
         <BoardMenu />
-        {/* ss-ui's sun/moon button: @starlove/ui/prefs flips the theme on its
-            click and says what a press will do. The icons are Orbit's. */}
-        <button id="themeToggle" type="button" className="topbar-btn topbar-ctl-shrink" data-variant="theme" data-theme-toggle aria-label="Switch theme">
-          <svg className="topbar-icon" data-icon="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="5" />
-            <path d="M12 1v2m0 18v2M4.2 4.2l1.4 1.4m12.8 12.8l1.4 1.4M1 12h2m18 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />
-          </svg>
-          <svg className="topbar-icon" data-icon="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-          </svg>
-        </button>
-        <button
-          id="helpBtn"
-          type="button"
-          className="topbar-btn topbar-ctl-shrink"
-          data-variant="translucent"
-          aria-haspopup="dialog"
-          aria-controls="helpDialog"
-          aria-label="Help"
-          onClick={() => app.ui.setState({ helpOpen: true })}
-        >
-          <svg className="topbar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" />
-            <path d="M12 17h.01" />
-          </svg>
-          <span className="topbar-btn-label">Help</span>
-        </button>
+        {/* The build's own constant, so the browser edition's build drops the bell whole. */}
+        {__ORBIT_EDITION__ === "full" ? <Bell /> : null}
         <button
           id="settingsBtn"
           type="button"
@@ -94,7 +69,76 @@ export function Topbar() {
           <span className="topbar-btn-label">Settings</span>
           <span className="topbar-update-dot" title="Update available" hidden={!update} />
         </button>
+        <button
+          id="helpBtn"
+          type="button"
+          className="topbar-btn topbar-ctl-shrink"
+          data-variant="translucent"
+          aria-haspopup="dialog"
+          aria-controls="helpDialog"
+          aria-label="Help"
+          title="Help"
+          onClick={() => app.ui.setState({ helpOpen: true })}
+        >
+          <svg className="topbar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" />
+            <path d="M12 17h.01" />
+          </svg>
+        </button>
+        <AccountMenu />
       </div>
     </header>
+  );
+}
+
+// The account menu shows only where a host signs people in (never in the browser edition) and never
+// before the board paints, so it stays out of the first load.
+const AccountMenuFor = lazy(() => import("../account/AccountMenu.tsx").then((m) => ({ default: m.AccountMenuFor })));
+
+function AccountMenu() {
+  const host = useBoard((s) => s.data?.host ?? null);
+  if (!host) return null;
+  return (
+    <Suspense fallback={<AccountMenuPlaceholder />}>
+      <AccountMenuFor host={host} />
+    </Suspense>
+  );
+}
+
+// The bell: what others did on every board. Only where others write (a computer's or a host's Orbit;
+// in the browser edition nobody else does) and not in another page's frame, whose host shows Orbit's
+// lines in a bell of its own. Its button loads once the board has painted, its panel on first open.
+const BellFor = /* @__PURE__ */ lazy(() => import("../bell/Bell.tsx"));
+
+function Bell() {
+  const loaded = useBoard((s) => s.data !== null);
+  if (window.parent !== window) return null;
+  return loaded ? (
+    <Suspense fallback={<BellPlaceholder />}>
+      <BellFor />
+    </Suspense>
+  ) : (
+    <BellPlaceholder />
+  );
+}
+
+/** Holds the bell's place, the button's size, until it loads: the top bar doesn't move. */
+function BellPlaceholder() {
+  return <span className="topbar-menu bell bell-slot" aria-hidden="true" />;
+}
+
+/** Holds the account button's place while its menu loads, so the top bar doesn't move. */
+function AccountMenuPlaceholder() {
+  return (
+    <div className="topbar-menu account-menu" aria-hidden="true">
+      <button type="button" className="topbar-btn topbar-ctl-shrink" data-variant="translucent" tabIndex={-1} disabled>
+        <svg className="topbar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0116 0" />
+        </svg>
+        <span className="topbar-btn-label">Account</span>
+      </button>
+    </div>
   );
 }

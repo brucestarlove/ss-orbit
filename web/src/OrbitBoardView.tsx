@@ -65,10 +65,6 @@ function EscapeKey() {
         app.ui.setState({ popover: null });
         return;
       }
-      if (ui.popover === "notes") {
-        app.ui.setState({ popover: null });
-        return;
-      }
       if (ui.popover === "quick-menu" || ui.helpOpen || ui.cardMenu) return;
       if (view === "board") return;
       void app.closeDrawer();

@@ -35,6 +35,11 @@ export interface SqliteStoreOptions {
   dataDir: string;
   /** How long a write waits for a lock another process holds, in ms, before refusing with `storage_busy`. Default 5000. */
   busyTimeoutMs?: number;
+  /**
+   * This store is the only writer of the folder (a host that serves it from one process): watchers
+   * hear its own writes as each commits, and nothing polls for another process's. Default false.
+   */
+  soleWriter?: boolean;
   /** Copies kept per board and for the registry. Default 30. */
   backupRetention?: number;
   /** The clock backups are named by and counted against (once per day, UTC). Records never read it. */
@@ -138,6 +143,7 @@ function open(options: SqliteStoreOptions): SqliteStore {
 
   const host: BoardHost = {
     busyMs,
+    soleWriter: options.soleWriter ?? false,
     slugTaken: (slug, exceptId) => regReader.get(REGISTRY.slugTaken, [slug, exceptId]) !== undefined,
     async follow(board: Board): Promise<Follow> {
       const release = await registryLock.acquire();

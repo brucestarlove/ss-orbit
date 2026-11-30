@@ -1,15 +1,16 @@
 // The card's AI Plan / Implementation Record: three long fields, each edited
 // in place on a click or Enter and saved on its own. The plan and the work
-// summary each link a fuller markdown file, opened in the artifact drawer
-// (or, with none linked or one that can't be read, asked for).
+// summary can each link a fuller file, and its button shows only when one is
+// linked: a web link (a file in Nebula) opens in a new tab, or through the
+// host in the Suite's frame; a markdown file kept with the board opens in the
+// artifact drawer.
 
 import type { KeyboardEvent, MouseEvent } from "react";
+import { parseNebulaUrl } from "../../../src/core/nebula-link.ts";
 import { cleanText } from "../lib/format.ts";
 import { useOrbit } from "../orbit/context.tsx";
-import type { OrbitApp } from "../orbit/app.ts";
 import { useInlineEdit } from "../ui/InlineEdit.tsx";
 import { TogglePanel } from "../ui/Panel.tsx";
-import { toast } from "../ui/toast.ts";
 import { openArtifact } from "./artifact.ts";
 import type { CardActions, CardTicket, TicketUpdate } from "./detail.ts";
 
@@ -52,24 +53,6 @@ export function AiRecordPanel({ ticket, patch }: { ticket: CardTicket; patch: Ca
   );
 }
 
-/** Asks for a file's path (Cancel keeps it as it is) and saves it. */
-async function askForPath(field: PathField, currentPath: string, label: string, patch: CardActions["patch"]): Promise<void> {
-  const answer = window.prompt(`Local markdown/text path for ${label} (example: docs/test.md or ./docs/test.md)`, currentPath || "docs/");
-  if (answer === null) return;
-  const next = cleanText(answer).trim();
-  const body: TicketUpdate = {};
-  body[field] = next;
-  if (await patch(body)) toast.success(next ? "Artifact path updated" : "Artifact path cleared");
-}
-
-async function openOrAsk(app: OrbitApp, ticketId: string, field: PathField, currentPath: string, label: string, patch: CardActions["patch"]): Promise<void> {
-  if (!currentPath) {
-    await askForPath(field, currentPath, label, patch);
-    return;
-  }
-  if (!(await openArtifact(app, { ticketId, path: currentPath, title: label }))) await askForPath(field, currentPath, label, patch);
-}
-
 interface InlineTextFieldProps {
   ticket: CardTicket;
   field: TextField;
@@ -97,11 +80,29 @@ function InlineTextField({ ticket, field, label, placeholder, artifact, patch }:
   const shown = edit.shown;
   const hasValue = Boolean(shown.trim());
   const path = artifact ? (ticket[artifact.field] || "").trim() : "";
+  // A web link opens where it lives; any other text names a file kept with the board.
+  const web = path ? parseNebulaUrl(path) : "";
   return (
     <div className="inline-md-field">
       <div className="inline-md-field-head">
         <span className="inline-md-field-label">{label}</span>
-        {artifact ? (
+        {artifact && web ? (
+          <button
+            type="button"
+            className="detail-action-btn"
+            data-variant="ghost"
+            data-artifact-field={artifact.field}
+            title={web}
+            onClick={(event) => {
+              event.stopPropagation();
+              // In the Suite's frame the host opens it (in its own Nebula when it can); alone, a new tab.
+              if (app.host) app.host.open(web);
+              else window.open(web, "_blank", "noopener,noreferrer");
+            }}
+          >
+            {artifact.label}
+          </button>
+        ) : artifact && path ? (
           <button
             type="button"
             className="detail-action-btn"
@@ -112,7 +113,7 @@ function InlineTextField({ ticket, field, label, placeholder, artifact, patch }:
             data-artifact-title={label}
             onClick={(event) => {
               event.stopPropagation();
-              void openOrAsk(app, ticket.id, artifact.field, path, label, patch);
+              void openArtifact(app, { ticketId: ticket.id, path, title: label });
             }}
           >
             {artifact.label}

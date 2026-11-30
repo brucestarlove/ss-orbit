@@ -285,6 +285,24 @@ const MUTANTS: Mutant[] = [
       ["const yieldTurn", 'void strictPath;\nconst checkBlobPath = (path: string): void => {\n  if (path === "" || path.startsWith("/")) throw new OrbitError("invalid_blob_path");\n};\nconst yieldTurn']
     ],
     caughtBy: "refuses paths that leave the board"
+  },
+  {
+    name: "a board record stored before links reads its links as undefined",
+    file: "adapters/memory/board.ts",
+    edits: [["links: board.links?.map((link) => ({ ...link })) ?? null });", "links: board.links?.map((link) => ({ ...link })) }) as Board;"]],
+    caughtBy: "keeps a board's links: null until set, kept by an update without them and by clear() then set, cleared by update({ links: null })"
+  },
+  {
+    name: "a board's links handed out as the stored list itself",
+    file: "adapters/memory/board.ts",
+    edits: [["links: board.links?.map((link) => ({ ...link })) ?? null });", "links: board.links ?? null });"]],
+    caughtBy: "keeps a board's links: null until set, kept by an update without them and by clear() then set, cleared by update({ links: null })"
+  },
+  {
+    name: "a change's actor_id read from the event's actor name alone, never its body",
+    file: "adapters/memory/store.ts",
+    edits: [["const change = changeOf(boardId, event);", "const change = { ...changeOf(boardId, event), actor_id: event.actor };"]],
+    caughtBy: "watch() gives each change its actor_id and actor_type, the event's own words first"
   }
 ];
 

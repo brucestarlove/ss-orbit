@@ -233,11 +233,14 @@ for (const theme of ["light", "dark"]) {
         // Each board's planet takes its colour from the board's id, which is new each run.
         await shot("quick-menu", [quickMenu.locator('[style*="--c:"]')]);
 
+        // The quick menu with the board's notes open in place, under its title bar.
         await fresh(page, url);
-        await page.getByRole("button", { name: /^Show board notes: Water/ }).click();
-        await expect(page.getByRole("dialog", { name: "Notes For You" })).toBeVisible();
+        await page.getByRole("button", { name: "Quick menu", exact: true }).click();
+        await expect(quickMenu).toBeVisible();
+        await quickMenu.getByRole("group", { name: /^Notes For You/ }).click();
+        await expect(quickMenu.getByRole("textbox", { name: /Notes For You/ })).toBeVisible();
         await settle(page);
-        await shot("notes");
+        await shot("quick-menu-notes", [quickMenu.locator('[style*="--c:"]')]);
 
         await fresh(page, url);
         await topbarButton(page, "Help").click();

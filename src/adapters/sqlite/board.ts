@@ -22,7 +22,7 @@ import type { BoardStore, BoardWriter } from "../../store/types.ts";
 import { checkFile, Connection, untilFree } from "./database.ts";
 import type { Params, Row } from "./database.ts";
 import { Lock } from "./lock.ts";
-import { BOARD, EVENT, noWait, reader, toRecord, writer } from "./records.ts";
+import { BOARD, EVENT, noWait, reader, toRecord, valuesOf, writeLinks, writer } from "./records.ts";
 import type { WriteLog } from "./records.ts";
 import { SEARCH_INDEX_VERSION, SEARCH_TABLE } from "./schema.ts";
 
@@ -42,6 +42,8 @@ export interface Follow {
 export interface BoardHost {
   /** How long a write waits for a lock held elsewhere, in ms. */
   readonly busyMs: number;
+  /** No other process writes the folder, so watchers need no poll. */
+  readonly soleWriter: boolean;
   /** Whether a board other than `exceptId` has the slug. */
   slugTaken(slug: string, exceptId: Id): boolean;
   /** Starts updating the board's listing from its record; refuses a slug another board has. */
@@ -61,37 +63,48 @@ function identity(path: string): string | null {
 
 type Listener = (change: BoardChange) => void;
 
-/** The watchers of one board, and the connection that polls for other processes' writes. */
+/**
+ * The watchers of one board, and the connection that polls for other
+ * processes' writes. A store that is its folder's only writer keeps neither
+ * the connection nor the poll: its own commits are all there is to hear.
+ */
 class Watching {
   readonly listeners = new Set<Listener>();
   private readonly files: BoardFiles;
-  private readonly conn: Connection;
-  private readonly timer: NodeJS.Timeout;
+  private readonly conn: Connection | null;
+  private readonly timer: NodeJS.Timeout | null;
   private lastSeq: number;
-  private dataVersion: number;
+  private dataVersion = 0;
 
-  constructor(files: BoardFiles) {
+  constructor(files: BoardFiles, poll: boolean) {
     this.files = files;
-    this.conn = new Connection(files.dbPath, { queryOnly: true });
-    this.lastSeq = Number(this.conn.get("SELECT coalesce(max(seq), 0) AS seq FROM events")?.seq ?? 0);
-    this.dataVersion = this.version();
+    const conn = new Connection(files.dbPath, { queryOnly: true });
+    this.lastSeq = Number(conn.get("SELECT coalesce(max(seq), 0) AS seq FROM events")?.seq ?? 0);
+    if (!poll) {
+      conn.close();
+      this.conn = null;
+      this.timer = null;
+      return;
+    }
+    this.conn = conn;
+    this.dataVersion = this.version(conn);
     this.timer = setInterval(() => {
-      this.poll();
+      this.poll(conn);
     }, POLL_MS);
     this.timer.unref();
   }
 
-  private version(): number {
-    return Number(this.conn.get("PRAGMA data_version")?.data_version ?? 0);
+  private version(conn: Connection): number {
+    return Number(conn.get("PRAGMA data_version")?.data_version ?? 0);
   }
 
-  private poll(): void {
+  private poll(conn: Connection): void {
     if (!this.files.isLive()) return;
     try {
-      const version = this.version();
+      const version = this.version(conn);
       if (version === this.dataVersion) return;
       this.dataVersion = version;
-      this.catchUp(this.conn);
+      this.catchUp(conn);
     } catch {
       // Busy or briefly unreadable: the next poll tries again.
     }
@@ -125,8 +138,8 @@ class Watching {
   }
 
   stop(): void {
-    clearInterval(this.timer);
-    this.conn.close();
+    if (this.timer) clearInterval(this.timer);
+    this.conn?.close();
   }
 }
 
@@ -279,7 +292,10 @@ export class BoardFiles {
     };
     let follow: Follow | null = null;
     try {
-      if (first) c.run(BOARD.insert, BOARD.columns.map((column) => first[column as keyof Board]));
+      if (first) {
+        c.run(BOARD.insert, valuesOf(BOARD.columns, first));
+        if (first.links !== null) writeLinks(c, first.links);
+      }
       const checks = { slugTaken: (slug: string) => this.host.slugTaken(slug, this.id) };
       let result: T;
       try {
@@ -301,7 +317,7 @@ export class BoardFiles {
 
   watch(listener: Listener): () => void {
     this.live();
-    this.watching ??= new Watching(this);
+    this.watching ??= new Watching(this, !this.host.soleWriter);
     const watching = this.watching;
     watching.listeners.add(listener);
     return () => {

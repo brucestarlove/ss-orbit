@@ -9,7 +9,7 @@ import { EditableTextView, useEditableText } from "../ui/EditableText.tsx";
 import { toast } from "../ui/toast.ts";
 import { Section } from "./parts.tsx";
 
-const NOTES_PLACEHOLDER = "Reminders for yourself. Agents can't see these notes.";
+const NOTES_PLACEHOLDER = "Notes for yourself. Agents can't see them.";
 
 export function NotesTab() {
   const app = useOrbit();
@@ -45,7 +45,7 @@ export function NotesTab() {
             noButton
             has={hasNotes}
             fieldName="project_notes"
-            lead={<p className="sheet-lead">Reminders for the people on this board. Agents can't see them.</p>}
+            lead={<p className="sheet-lead">Notes for the people on this board. Agents can't see them.</p>}
             html={hasNotes ? renderPreservedText(shown) : escapeHtml(NOTES_PLACEHOLDER)}
             bodyClassName={`inline-md-field-body preserved-text-body editable-field settings-notes-body${hasNotes ? "" : " is-placeholder"}`}
           />

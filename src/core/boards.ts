@@ -91,7 +91,8 @@ export async function createBoard(c: Ctx, input: NewBoardInput): Promise<Board> 
     agent_instructions: "",
     ai_enabled: aiEnabled ? 1 : 0,
     created_at: at,
-    updated_at: at
+    updated_at: at,
+    links: null
   };
   await c.store.boards.create(board, async (w) => {
     for (const [position, [laneName, role]] of starting.lanes.entries()) {
@@ -178,12 +179,16 @@ export interface BoardUpdate {
   project_notes?: unknown;
   agent_instructions?: unknown;
   ai_enabled?: unknown;
+  /** The board's whole list of links, replacing the one it has; null puts it back to never changed. A person's only. */
+  links?: unknown;
 }
 
 const BOARD_FIELDS = ["name", "repo_url", "default_branch", "project_notes", "agent_instructions"] as const;
 
 /** Changes a board's settings; turning AI on adds the agent lanes. */
 export async function updateBoard(c: BoardCtx, input: BoardUpdate): Promise<Board> {
+  // The links open in people's browsers from their own menu, so an agent that read hostile text can't plant one.
+  if (input.links !== undefined && isAgent(c.actor)) throw new OrbitError("board_links_person_only", { message: "Only a person changes a board's links." });
   const patch: BoardPatch = {};
   const applied: string[] = [];
   for (const field of BOARD_FIELDS) {
@@ -197,6 +202,12 @@ export async function updateBoard(c: BoardCtx, input: BoardUpdate): Promise<Boar
     patch.ai_enabled = input.ai_enabled ? 1 : 0;
     applied.push("ai_enabled");
   }
+  if (input.links !== undefined) {
+    const links = (await import("./links.ts")).strictLinks(input.links, () => c.ids.next());
+    if (links && "fault" in links) throw new OrbitError("invalid_board_links", { message: links.fault });
+    patch.links = links;
+    applied.push("links");
+  }
   if (!applied.length) return c.data.read((r) => r.board.get());
   const after = await c.data.write(async (w) => {
     const board = await w.board.update({ ...patch, updated_at: c.clock.now() });
@@ -208,8 +219,8 @@ export async function updateBoard(c: BoardCtx, input: BoardUpdate): Promise<Boar
   return after;
 }
 
-/** The board as agents may read it: no notes meant for people only. */
-function agentBoard(board: Board): Omit<Board, "project_notes"> {
+/** The board as agents may read it: no notes or links meant for people only. */
+function agentBoard(board: Board): AgentBoard {
   return {
     id: board.id,
     slug: board.slug,
@@ -223,8 +234,11 @@ function agentBoard(board: Board): Omit<Board, "project_notes"> {
   };
 }
 
+/** A board as agents read it. */
+export type AgentBoard = Omit<Board, "project_notes" | "links">;
+
 export interface BoardManual {
-  board: Omit<Board, "project_notes">;
+  board: AgentBoard;
   entries: BoardEntry[];
   /** Where this Orbit runs, for the person's own app; never in an agent's answer. */
   deployment?: { app_root: string; data_dir: string; data_dir_default: boolean; mcp_server_path: string; db_path: string };

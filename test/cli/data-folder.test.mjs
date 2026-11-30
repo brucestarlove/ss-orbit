@@ -6,15 +6,31 @@
 // change nothing.
 
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { folderState, placeOldOrbit } from "../support/old-data.ts";
-import { exited, freePortIn, orbitCommand, orbitEnv, runOrbit, scratch, startOrbit } from "../support/orbit-under-test.mjs";
+import { exited, orbitCommand, orbitEnv, runOrbit, scratch, startOrbit } from "../support/orbit-under-test.mjs";
 
 const boxes = [];
 afterEach(() => {
   for (const box of boxes.splice(0)) box.remove();
 });
+
+/**
+ * A port the system picks free on 127.0.0.1 and lets go of at once: a fixed
+ * range clashes with another checkout's run on the same machine.
+ */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 function box(name) {
   const made = scratch(name);
@@ -64,7 +80,7 @@ describe("on v2's own data folder", () => {
     expect(mcp.stdout).toContain("Relight the lamp");
     expect(mcp.stderr, "orbit mcp on stderr").toBe("");
 
-    const port = await freePortIn(13790, 13799);
+    const port = await freePort();
     const server = await startOrbit({ box: here, port });
     expect((await fetch(`${server.base}/api/health`)).status).toBe(200);
     await server.stop();
@@ -87,7 +103,7 @@ describe("on a folder of older data", () => {
     const mcp = await runOrbit(["mcp"], { box: here, env, input: "" });
     expect(mcp.code).toBe(1);
     expect(mcp.stderr).toContain("orbit migrate");
-    const run = await runOrbit(["run", "--port", String(await freePortIn(13790, 13799))], { box: here, env });
+    const run = await runOrbit(["run", "--port", String(await freePort())], { box: here, env });
     expect(run.code).toBe(1);
     expect(`${run.stdout}${run.stderr}`).toContain("orbit migrate");
 

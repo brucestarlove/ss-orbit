@@ -151,6 +151,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:1>",
+          "links": null,
           "name": "Harbor Lights",
           "project_notes": "The harbor board tracks repairs to three towers.",
           "repo_url": "https://example.com/harbor.git",
@@ -163,6 +164,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:6>",
+          "links": null,
           "name": "Side Quests",
           "project_notes": "",
           "repo_url": "",
@@ -738,6 +740,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:1>",
+          "links": null,
           "name": "Harbor Lights",
           "project_notes": "The harbor board tracks repairs to three towers.",
           "repo_url": "https://example.com/harbor.git",
@@ -750,6 +753,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:6>",
+          "links": null,
           "name": "Side Quests",
           "project_notes": "",
           "repo_url": "",
@@ -1283,6 +1287,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:1>",
+          "links": null,
           "name": "Harbor Lights",
           "project_notes": "",
           "repo_url": "https://example.com/harbor.git",
@@ -1295,6 +1300,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:6>",
+          "links": null,
           "name": "Side Quests",
           "project_notes": "",
           "repo_url": "",
@@ -1428,6 +1434,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:1>",
+          "links": null,
           "name": "Harbor Lights",
           "project_notes": "",
           "repo_url": "https://example.com/harbor.git",
@@ -1440,6 +1447,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:6>",
+          "links": null,
           "name": "Side Quests",
           "project_notes": "",
           "repo_url": "",
@@ -1615,6 +1623,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:1>",
+          "links": null,
           "name": "Harbor Lights",
           "project_notes": "The harbor board tracks repairs to three towers.",
           "repo_url": "https://example.com/harbor.git",
@@ -1627,6 +1636,7 @@
           "created_at": "<time>",
           "default_branch": "main",
           "id": "<id:6>",
+          "links": null,
           "name": "Side Quests",
           "project_notes": "",
           "repo_url": "",
@@ -2591,6 +2601,7 @@
         "created_at": "<time>",
         "default_branch": "main",
         "id": "<id:1>",
+        "links": null,
         "name": "Harbor Lights",
         "project_notes": "The harbor board tracks repairs to three towers.",
         "repo_url": "https://example.com/harbor.git",
@@ -2695,7 +2706,7 @@
       "events": [
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:46>",
           "ticket_id": null,
@@ -2703,7 +2714,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"]}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"],\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:47>",
           "ticket_id": null,
@@ -2711,7 +2722,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:48>",
           "ticket_id": null,
@@ -2719,7 +2730,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:49>",
           "ticket_id": "<id:21>",
@@ -2727,7 +2738,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\"}",
+          "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:50>",
           "ticket_id": "<id:22>",
@@ -2735,7 +2746,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\"}",
+          "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:51>",
           "ticket_id": "<id:27>",
@@ -2743,7 +2754,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:52>",
           "ticket_id": "<id:4>",
@@ -2751,7 +2762,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:53>",
           "ticket_id": "<id:26>",
@@ -2759,7 +2770,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:54>",
           "ticket_id": "<id:20>",
@@ -2767,7 +2778,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:55>",
           "ticket_id": "<id:25>",
@@ -2775,7 +2786,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:56>",
           "ticket_id": "<id:24>",
@@ -2783,7 +2794,7 @@
         },
         {
           "actor": "ferry-intake",
-          "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"ferry-intake\"}",
           "created_at": "<time>",
           "id": "<id:37>",
           "ticket_id": "<id:23>",
@@ -2791,7 +2802,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:57>",
           "ticket_id": "<id:38>",
@@ -2799,7 +2810,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:35>",
           "ticket_id": "<id:19>",
@@ -2807,7 +2818,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\"}",
+          "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:58>",
           "ticket_id": "<id:27>",
@@ -2815,7 +2826,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\"}",
+          "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:59>",
           "ticket_id": "<id:4>",
@@ -2823,7 +2834,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"kind\":\"human_comment\"}",
+          "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:60>",
           "ticket_id": "<id:22>",
@@ -2831,7 +2842,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"kind\":\"agent_note\"}",
+          "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:61>",
           "ticket_id": "<id:22>",
@@ -2839,7 +2850,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"kind\":\"human_comment\"}",
+          "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:62>",
           "ticket_id": "<id:22>",
@@ -2847,7 +2858,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true}",
+          "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:63>",
           "ticket_id": "<id:22>",
@@ -2855,7 +2866,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:64>",
           "ticket_id": null,
@@ -2863,7 +2874,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:65>",
           "ticket_id": "<id:4>",
@@ -2871,7 +2882,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:66>",
           "ticket_id": null,
@@ -2879,7 +2890,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:67>",
           "ticket_id": null,
@@ -2895,7 +2906,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\"}",
+          "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:69>",
           "ticket_id": "<id:4>",
@@ -2903,7 +2914,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Retired buoy list\"}",
+          "body_json": "{\"title\":\"Retired buoy list\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:70>",
           "ticket_id": "<id:38>",
@@ -2911,7 +2922,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\"}",
+          "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:71>",
           "ticket_id": "<id:19>",
@@ -2919,7 +2930,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"kind\":\"agent_note\"}",
+          "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:72>",
           "ticket_id": "<id:19>",
@@ -3441,6 +3452,7 @@
         "created_at": "<time>",
         "default_branch": "main",
         "id": "<id:1>",
+        "links": null,
         "name": "Harbor Lights",
         "project_notes": "The harbor board tracks repairs to three towers.",
         "repo_url": "https://example.com/harbor.git",
@@ -3545,7 +3557,7 @@
       "events": [
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:46>",
           "ticket_id": null,
@@ -3553,7 +3565,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"]}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"],\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:47>",
           "ticket_id": null,
@@ -3561,7 +3573,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:48>",
           "ticket_id": null,
@@ -3569,7 +3581,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:49>",
           "ticket_id": "<id:21>",
@@ -3577,7 +3589,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\"}",
+          "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:50>",
           "ticket_id": "<id:22>",
@@ -3585,7 +3597,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\"}",
+          "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:51>",
           "ticket_id": "<id:27>",
@@ -3593,7 +3605,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:52>",
           "ticket_id": "<id:4>",
@@ -3601,7 +3613,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:53>",
           "ticket_id": "<id:26>",
@@ -3609,7 +3621,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:54>",
           "ticket_id": "<id:20>",
@@ -3617,7 +3629,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:55>",
           "ticket_id": "<id:25>",
@@ -3625,7 +3637,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:56>",
           "ticket_id": "<id:24>",
@@ -3633,7 +3645,7 @@
         },
         {
           "actor": "ferry-intake",
-          "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"ferry-intake\"}",
           "created_at": "<time>",
           "id": "<id:37>",
           "ticket_id": "<id:23>",
@@ -3641,7 +3653,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:57>",
           "ticket_id": "<id:38>",
@@ -3649,7 +3661,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null}",
+          "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:35>",
           "ticket_id": "<id:19>",
@@ -3657,7 +3669,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\"}",
+          "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:58>",
           "ticket_id": "<id:27>",
@@ -3665,7 +3677,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\"}",
+          "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:59>",
           "ticket_id": "<id:4>",
@@ -3673,7 +3685,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"kind\":\"human_comment\"}",
+          "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:60>",
           "ticket_id": "<id:22>",
@@ -3681,7 +3693,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"kind\":\"agent_note\"}",
+          "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:61>",
           "ticket_id": "<id:22>",
@@ -3689,7 +3701,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"kind\":\"human_comment\"}",
+          "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:62>",
           "ticket_id": "<id:22>",
@@ -3697,7 +3709,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true}",
+          "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:63>",
           "ticket_id": "<id:22>",
@@ -3705,7 +3717,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:64>",
           "ticket_id": null,
@@ -3713,7 +3725,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:65>",
           "ticket_id": "<id:4>",
@@ -3721,7 +3733,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:66>",
           "ticket_id": null,
@@ -3729,7 +3741,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+          "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:67>",
           "ticket_id": null,
@@ -3745,7 +3757,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\"}",
+          "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:69>",
           "ticket_id": "<id:4>",
@@ -3753,7 +3765,7 @@
         },
         {
           "actor": "local",
-          "body_json": "{\"title\":\"Retired buoy list\"}",
+          "body_json": "{\"title\":\"Retired buoy list\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
           "created_at": "<time>",
           "id": "<id:70>",
           "ticket_id": "<id:38>",
@@ -3761,7 +3773,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\"}",
+          "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:71>",
           "ticket_id": "<id:19>",
@@ -3769,7 +3781,7 @@
         },
         {
           "actor": "crea",
-          "body_json": "{\"kind\":\"agent_note\"}",
+          "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
           "created_at": "<time>",
           "id": "<id:72>",
           "ticket_id": "<id:19>",
@@ -4294,6 +4306,7 @@
       "created_at": "<time>",
       "default_branch": "main",
       "id": "<id:76>",
+      "links": null,
       "name": "Night Shift",
       "project_notes": "",
       "repo_url": "",
@@ -4320,6 +4333,7 @@
       "created_at": "<time>",
       "default_branch": "main",
       "id": "<id:77>",
+      "links": null,
       "name": "Agent Garden",
       "project_notes": "",
       "repo_url": "",
@@ -4386,6 +4400,7 @@
       "created_at": "<time>",
       "default_branch": "main",
       "id": "<id:78>",
+      "links": null,
       "name": "Old Repo",
       "project_notes": "",
       "repo_url": "",
@@ -4430,6 +4445,7 @@
       "created_at": "<time>",
       "default_branch": "main",
       "id": "<id:76>",
+      "links": null,
       "name": "Night Shift Crew",
       "project_notes": "Overnight checks.",
       "repo_url": "",
@@ -4477,6 +4493,7 @@
       "created_at": "<time>",
       "default_branch": "main",
       "id": "<id:76>",
+      "links": null,
       "name": "Night Shift Crew",
       "project_notes": "Overnight checks.",
       "repo_url": "",
@@ -7359,11 +7376,13 @@
       {
         "actor": "crea",
         "body": {
+          "actor_id": "crea",
+          "actor_type": "agent",
           "agent_id": "crea",
           "from": "AI Ready",
           "to": "In Progress"
         },
-        "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\"}",
+        "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
         "created_at": "<time>",
         "id": "<id:71>",
         "ticket_id": "<id:19>",
@@ -9971,6 +9990,7 @@
             "created_at": "<time>",
             "default_branch": "main",
             "id": "<id:1>",
+            "links": null,
             "name": "Harbor Lights",
             "project_notes": "The harbor board tracks repairs to three towers.",
             "repo_url": "https://example.com/harbor.git",
@@ -10075,7 +10095,7 @@
           "events": [
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:46>",
               "ticket_id": null,
@@ -10083,7 +10103,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"]}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"],\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:47>",
               "ticket_id": null,
@@ -10091,7 +10111,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:48>",
               "ticket_id": null,
@@ -10099,7 +10119,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:49>",
               "ticket_id": "<id:21>",
@@ -10107,7 +10127,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:50>",
               "ticket_id": "<id:22>",
@@ -10115,7 +10135,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:51>",
               "ticket_id": "<id:27>",
@@ -10123,7 +10143,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:52>",
               "ticket_id": "<id:4>",
@@ -10131,7 +10151,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:53>",
               "ticket_id": "<id:26>",
@@ -10139,7 +10159,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:54>",
               "ticket_id": "<id:20>",
@@ -10147,7 +10167,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:55>",
               "ticket_id": "<id:25>",
@@ -10155,7 +10175,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:56>",
               "ticket_id": "<id:24>",
@@ -10163,7 +10183,7 @@
             },
             {
               "actor": "ferry-intake",
-              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"ferry-intake\"}",
               "created_at": "<time>",
               "id": "<id:37>",
               "ticket_id": "<id:23>",
@@ -10171,7 +10191,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:57>",
               "ticket_id": "<id:38>",
@@ -10179,7 +10199,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:35>",
               "ticket_id": "<id:19>",
@@ -10187,7 +10207,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:58>",
               "ticket_id": "<id:27>",
@@ -10195,7 +10215,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:59>",
               "ticket_id": "<id:4>",
@@ -10203,7 +10223,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:60>",
               "ticket_id": "<id:22>",
@@ -10211,7 +10231,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:61>",
               "ticket_id": "<id:22>",
@@ -10219,7 +10239,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:62>",
               "ticket_id": "<id:22>",
@@ -10227,7 +10247,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true}",
+              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:63>",
               "ticket_id": "<id:22>",
@@ -10235,7 +10255,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:64>",
               "ticket_id": null,
@@ -10243,7 +10263,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:65>",
               "ticket_id": "<id:4>",
@@ -10251,7 +10271,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:66>",
               "ticket_id": null,
@@ -10259,7 +10279,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:67>",
               "ticket_id": null,
@@ -10275,7 +10295,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\"}",
+              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:69>",
               "ticket_id": "<id:4>",
@@ -10283,7 +10303,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\"}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:70>",
               "ticket_id": "<id:38>",
@@ -10291,7 +10311,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\"}",
+              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:71>",
               "ticket_id": "<id:19>",
@@ -10299,7 +10319,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:72>",
               "ticket_id": "<id:19>",
@@ -10849,6 +10869,7 @@
             "created_at": "<time>",
             "default_branch": "main",
             "id": "<id:1>",
+            "links": null,
             "name": "Harbor Lights",
             "project_notes": "The harbor board tracks repairs to three towers.",
             "repo_url": "https://example.com/harbor.git",
@@ -10953,7 +10974,7 @@
           "events": [
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:46>",
               "ticket_id": null,
@@ -10961,7 +10982,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"]}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"],\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:47>",
               "ticket_id": null,
@@ -10969,7 +10990,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:48>",
               "ticket_id": null,
@@ -10977,7 +10998,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:49>",
               "ticket_id": "<id:21>",
@@ -10985,7 +11006,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:50>",
               "ticket_id": "<id:22>",
@@ -10993,7 +11014,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:51>",
               "ticket_id": "<id:27>",
@@ -11001,7 +11022,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:52>",
               "ticket_id": "<id:4>",
@@ -11009,7 +11030,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:53>",
               "ticket_id": "<id:26>",
@@ -11017,7 +11038,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:54>",
               "ticket_id": "<id:20>",
@@ -11025,7 +11046,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:55>",
               "ticket_id": "<id:25>",
@@ -11033,7 +11054,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:56>",
               "ticket_id": "<id:24>",
@@ -11041,7 +11062,7 @@
             },
             {
               "actor": "ferry-intake",
-              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"ferry-intake\"}",
               "created_at": "<time>",
               "id": "<id:37>",
               "ticket_id": "<id:23>",
@@ -11049,7 +11070,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:57>",
               "ticket_id": "<id:38>",
@@ -11057,7 +11078,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:35>",
               "ticket_id": "<id:19>",
@@ -11065,7 +11086,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:58>",
               "ticket_id": "<id:27>",
@@ -11073,7 +11094,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:59>",
               "ticket_id": "<id:4>",
@@ -11081,7 +11102,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:60>",
               "ticket_id": "<id:22>",
@@ -11089,7 +11110,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:61>",
               "ticket_id": "<id:22>",
@@ -11097,7 +11118,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:62>",
               "ticket_id": "<id:22>",
@@ -11105,7 +11126,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true}",
+              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:63>",
               "ticket_id": "<id:22>",
@@ -11113,7 +11134,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:64>",
               "ticket_id": null,
@@ -11121,7 +11142,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:65>",
               "ticket_id": "<id:4>",
@@ -11129,7 +11150,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:66>",
               "ticket_id": null,
@@ -11137,7 +11158,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:67>",
               "ticket_id": null,
@@ -11153,7 +11174,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\"}",
+              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:69>",
               "ticket_id": "<id:4>",
@@ -11161,7 +11182,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\"}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:70>",
               "ticket_id": "<id:38>",
@@ -11169,7 +11190,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\"}",
+              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:71>",
               "ticket_id": "<id:19>",
@@ -11177,7 +11198,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:72>",
               "ticket_id": "<id:19>",
@@ -11718,6 +11739,7 @@
             "created_at": "<time>",
             "default_branch": "main",
             "id": "<id:1>",
+            "links": null,
             "name": "Harbor Lights",
             "project_notes": "The harbor board tracks repairs to three towers.",
             "repo_url": "https://example.com/harbor.git",
@@ -11822,7 +11844,7 @@
           "events": [
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:46>",
               "ticket_id": null,
@@ -11830,7 +11852,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"]}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"],\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:47>",
               "ticket_id": null,
@@ -11838,7 +11860,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:48>",
               "ticket_id": null,
@@ -11846,7 +11868,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:49>",
               "ticket_id": "<id:21>",
@@ -11854,7 +11876,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:50>",
               "ticket_id": "<id:22>",
@@ -11862,7 +11884,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:51>",
               "ticket_id": "<id:27>",
@@ -11870,7 +11892,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:52>",
               "ticket_id": "<id:4>",
@@ -11878,7 +11900,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:53>",
               "ticket_id": "<id:26>",
@@ -11886,7 +11908,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:54>",
               "ticket_id": "<id:20>",
@@ -11894,7 +11916,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:55>",
               "ticket_id": "<id:25>",
@@ -11902,7 +11924,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:56>",
               "ticket_id": "<id:24>",
@@ -11910,7 +11932,7 @@
             },
             {
               "actor": "ferry-intake",
-              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"ferry-intake\"}",
               "created_at": "<time>",
               "id": "<id:37>",
               "ticket_id": "<id:23>",
@@ -11918,7 +11940,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:57>",
               "ticket_id": "<id:38>",
@@ -11926,7 +11948,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:35>",
               "ticket_id": "<id:19>",
@@ -11934,7 +11956,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:58>",
               "ticket_id": "<id:27>",
@@ -11942,7 +11964,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:59>",
               "ticket_id": "<id:4>",
@@ -11950,7 +11972,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:60>",
               "ticket_id": "<id:22>",
@@ -11958,7 +11980,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:61>",
               "ticket_id": "<id:22>",
@@ -11966,7 +11988,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:62>",
               "ticket_id": "<id:22>",
@@ -11974,7 +11996,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true}",
+              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:63>",
               "ticket_id": "<id:22>",
@@ -11982,7 +12004,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:64>",
               "ticket_id": null,
@@ -11990,7 +12012,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:65>",
               "ticket_id": "<id:4>",
@@ -11998,7 +12020,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:66>",
               "ticket_id": null,
@@ -12006,7 +12028,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:67>",
               "ticket_id": null,
@@ -12022,7 +12044,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\"}",
+              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:69>",
               "ticket_id": "<id:4>",
@@ -12030,7 +12052,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\"}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:70>",
               "ticket_id": "<id:38>",
@@ -12038,7 +12060,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\"}",
+              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:71>",
               "ticket_id": "<id:19>",
@@ -12046,7 +12068,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:72>",
               "ticket_id": "<id:19>",
@@ -12574,6 +12596,7 @@
             "created_at": "<time>",
             "default_branch": "main",
             "id": "<id:1>",
+            "links": null,
             "name": "Harbor Lights",
             "project_notes": "The harbor board tracks repairs to three towers.",
             "repo_url": "https://example.com/harbor.git",
@@ -12678,7 +12701,7 @@
           "events": [
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"slug\":\"harbor\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:46>",
               "ticket_id": null,
@@ -12686,7 +12709,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"]}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"fields\":[\"repo_url\",\"default_branch\",\"project_notes\",\"agent_instructions\"],\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:47>",
               "ticket_id": null,
@@ -12694,7 +12717,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"state_id\":\"<id:18>\",\"name\":\"Inbox\",\"role\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:48>",
               "ticket_id": null,
@@ -12702,7 +12725,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Relight the north tower\",\"type\":\"epic\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:49>",
               "ticket_id": "<id:21>",
@@ -12710,7 +12733,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Replace the lamp housing\",\"type\":\"feature\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:50>",
               "ticket_id": "<id:22>",
@@ -12718,7 +12741,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\"}",
+              "body_json": "{\"title\":\"Trace the \\\"old\\\" wiring\",\"type\":\"task\",\"parent_ticket_id\":\"<id:21>\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:51>",
               "ticket_id": "<id:27>",
@@ -12726,7 +12749,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Roof leaks in storms\",\"type\":\"bug\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:52>",
               "ticket_id": "<id:4>",
@@ -12734,7 +12757,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Paint the railings\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:53>",
               "ticket_id": "<id:26>",
@@ -12742,7 +12765,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Survey the south pier\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:54>",
               "ticket_id": "<id:20>",
@@ -12750,7 +12773,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Keeper's log template\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:55>",
               "ticket_id": "<id:25>",
@@ -12758,7 +12781,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Fog horn schedule\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:56>",
               "ticket_id": "<id:24>",
@@ -12766,7 +12789,7 @@
             },
             {
               "actor": "ferry-intake",
-              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Report from the ferry crew\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"ferry-intake\"}",
               "created_at": "<time>",
               "id": "<id:37>",
               "ticket_id": "<id:23>",
@@ -12774,7 +12797,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:57>",
               "ticket_id": "<id:38>",
@@ -12782,7 +12805,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null}",
+              "body_json": "{\"title\":\"Check the generator fuel\",\"type\":\"task\",\"parent_ticket_id\":null,\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:35>",
               "ticket_id": "<id:19>",
@@ -12790,7 +12813,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:22>\",\"type\":\"blocks\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:58>",
               "ticket_id": "<id:27>",
@@ -12798,7 +12821,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\"}",
+              "body_json": "{\"target_ticket_id\":\"<id:26>\",\"type\":\"relates_to\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:59>",
               "ticket_id": "<id:4>",
@@ -12806,7 +12829,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:60>",
               "ticket_id": "<id:22>",
@@ -12814,7 +12837,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:61>",
               "ticket_id": "<id:22>",
@@ -12822,7 +12845,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"kind\":\"human_comment\"}",
+              "body_json": "{\"kind\":\"human_comment\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:62>",
               "ticket_id": "<id:22>",
@@ -12830,7 +12853,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true}",
+              "body_json": "{\"comment_id\":\"<id:42>\",\"omitted_for_ai\":true,\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:63>",
               "ticket_id": "<id:22>",
@@ -12838,7 +12861,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:5>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:64>",
               "ticket_id": null,
@@ -12846,7 +12869,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:3>\",\"type\":\"lesson\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:65>",
               "ticket_id": "<id:4>",
@@ -12854,7 +12877,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:66>",
               "ticket_id": null,
@@ -12862,7 +12885,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\"}",
+              "body_json": "{\"board_id\":\"<id:1>\",\"entry_id\":\"<id:2>\",\"type\":\"decision\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:67>",
               "ticket_id": null,
@@ -12878,7 +12901,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\"}",
+              "body_json": "{\"attachment_id\":\"<id:39>\",\"original_name\":\"roof.png\",\"mime_type\":\"image/png\",\"size_bytes\":89,\"sha256\":\"8aa7d6fdaf06b288fcf359ffa83781fe0d9973238f34bc27134f43036d3a3e50\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:69>",
               "ticket_id": "<id:4>",
@@ -12886,7 +12909,7 @@
             },
             {
               "actor": "local",
-              "body_json": "{\"title\":\"Retired buoy list\"}",
+              "body_json": "{\"title\":\"Retired buoy list\",\"actor_type\":\"human\",\"actor_id\":\"local\"}",
               "created_at": "<time>",
               "id": "<id:70>",
               "ticket_id": "<id:38>",
@@ -12894,7 +12917,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\"}",
+              "body_json": "{\"agent_id\":\"crea\",\"from\":\"AI Ready\",\"to\":\"In Progress\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:71>",
               "ticket_id": "<id:19>",
@@ -12902,7 +12925,7 @@
             },
             {
               "actor": "crea",
-              "body_json": "{\"kind\":\"agent_note\"}",
+              "body_json": "{\"kind\":\"agent_note\",\"actor_type\":\"agent\",\"actor_id\":\"crea\"}",
               "created_at": "<time>",
               "id": "<id:72>",
               "ticket_id": "<id:19>",
@@ -14177,8 +14200,12 @@
       {
         "data": {
           "actor": "local",
+          "actor_id": "local",
+          "actor_type": "human",
           "board_id": "<id:1>",
           "data": {
+            "actor_id": "local",
+            "actor_type": "human",
             "parent_ticket_id": null,
             "title": "Streamed card",
             "type": "task"

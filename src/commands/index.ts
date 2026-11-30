@@ -281,8 +281,8 @@ export function commandNamed(word: string): Command | undefined {
   return BY_NAME.get(word.toLowerCase());
 }
 
-/** Refusals whose message says the way out (and carries no path), shown as they are. */
-const SAYS_WHAT_TO_DO = new Set(["board_file_missing", "board_files_busy", "invalid_board_template", "ticket_moved", "move_same_board", "move_target_required", "move_source_changed"]);
+/** Refusals whose message says the way out (and carries no path), shown as they are: a host's own refusal too. */
+const SAYS_WHAT_TO_DO = new Set(["board_file_missing", "board_files_busy", "invalid_board_template", "ticket_moved", "move_same_board", "move_target_required", "move_source_changed", "host_refused"]);
 
 /** What an agent is told when the board lacks a lane its flow needs: the way out is a person's, in Settings. */
 const NEEDS_AGENT_LANES = "A person turns AI on in Settings, AI to add the agents' lanes.";

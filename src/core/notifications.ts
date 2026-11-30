@@ -14,7 +14,8 @@
  *   each within ten minutes of the one before, are one line with a count.
  * - card.moved: a card arrived from another board (`ticket_moved_in`).
  * Lane changes send nothing else. "Someone else" is any actor but the person
- * asking, so a person's own actions are never listed to them.
+ * asking, told apart by type and id (never by name), so a person's own
+ * actions are never listed to them and an agent named like them still is.
  *
  * Seen is one position per person in the Orbit's settings: the newest event
  * time across the boards, the event id breaking ties (each board has its own
@@ -30,6 +31,7 @@ import { isAgent, onBoard } from "./context.ts";
 import type { Ctx } from "./context.ts";
 import { laneText, oneLine } from "./describe.ts";
 import { OrbitError } from "./errors.ts";
+import { eventWho, parseData } from "./model.ts";
 import type { Id, OrbitEvent, RegisteredBoard, State, Ticket } from "./model.ts";
 import { boardHref, boardLink, cardHref, cardLink, eventActor, pageBase, plain } from "./shared.ts";
 import type { NotificationKind, SharedNotification, SharedNotificationList, SharedPlace } from "./shared.ts";
@@ -110,6 +112,16 @@ function parseCursor(value: unknown, nowMs: number): string {
   return given;
 }
 
+/**
+ * True when the person asking made the event, by its recorded type and id (an
+ * older event without them by the asker's name, all it has). Never by name
+ * alone: an agent named like the person is still someone else.
+ */
+function byAsker(c: Ctx, event: OrbitEvent): boolean {
+  const who = eventWho(event, parseData(event.body_json), c.actor);
+  return who.type === c.actor.type && who.id === c.actor.id;
+}
+
 /** What one board's snapshot gives. */
 interface BoardRead {
   board: RegisteredBoard;
@@ -127,7 +139,7 @@ async function readBoard(c: Ctx, board: RegisteredBoard, sinceIso: string): Prom
   return ctx.data.read(async (r) => {
     const events = (await r.events.list({ since: sinceIso })).filter((event) => event.type !== MOVED_HISTORY);
     if (!events.length) return null;
-    const others = events.filter((event) => event.actor !== c.actor.name && SOURCES.has(event.type) && event.ticket_id);
+    const others = events.filter((event) => !byAsker(c, event) && SOURCES.has(event.type) && event.ticket_id);
     const wanted = [...new Set(others.map((event) => event.ticket_id as Id))];
     const [lanes, list] = await Promise.all([r.states.list(), wanted.length ? r.tickets.list({ ids: wanted }) : Promise.resolve([] as Ticket[])]);
     const verdicts = new Map<Id, string[]>();
@@ -183,7 +195,6 @@ function textOf(kind: NotificationKind, who: string, title: string, extra: { que
 /** One board's lines from what its snapshot gave. */
 function linesOf(c: Ctx, read: BoardRead, base: string, boards: ReadonlyMap<Id, RegisteredBoard>): Line[] {
   const { board, events, lanes, tickets } = read;
-  const asker = c.actor.name;
   const laneName = new Map(lanes.map((lane) => [lane.id, lane.name]));
   const roleOf = new Map(lanes.map((lane) => [lane.name, lane.role]));
   const place: SharedPlace = { kind: "board", id: board.id, name: plain(board.name, 120, board.slug), color: boardColour(board.id), link: boardLink(board.slug), href: boardHref(base, board.slug) };
@@ -195,7 +206,7 @@ function linesOf(c: Ctx, read: BoardRead, base: string, boards: ReadonlyMap<Id, 
   events.forEach((event, index) => {
     if (!event.ticket_id) return;
     if (LANE_EVENTS.has(event.type)) lastLane.set(event.ticket_id, index);
-    if (event.type === "comment_created" && event.actor === asker) answered.set(event.ticket_id, index);
+    if (event.type === "comment_created" && byAsker(c, event)) answered.set(event.ticket_id, index);
     if (event.type === MOVED_OUT) forwards.add(event.ticket_id);
   });
 
@@ -232,7 +243,7 @@ function linesOf(c: Ctx, read: BoardRead, base: string, boards: ReadonlyMap<Id, 
 
   const folds = new Map<string, { first: OrbitEvent; last: OrbitEvent; count: number; ticket: Ticket }>();
   events.forEach((event, index) => {
-    if (event.actor === asker || !event.ticket_id || !SOURCES.has(event.type)) return;
+    if (!event.ticket_id || !SOURCES.has(event.type) || byAsker(c, event)) return;
     const ticket = tickets.get(event.ticket_id);
     // A card since deleted opens nothing; a forward's story is told on the board its card went to.
     if (!ticket || forwards.has(ticket.id)) return;
@@ -271,7 +282,8 @@ function linesOf(c: Ctx, read: BoardRead, base: string, boards: ReadonlyMap<Id, 
         break;
       }
       case "comment_created": {
-        const key = `${ticket.id}\n${event.actor}`;
+        const who = eventActor(event, c.actor);
+        const key = `${ticket.id}\n${who.type}\n${who.id}`;
         const open = folds.get(key);
         if (open && Date.parse(event.created_at) - Date.parse(open.last.created_at) <= FOLD_MS) {
           open.last = event;

@@ -24,7 +24,7 @@ beforeAll(async () => {
   const port = await freePort();
   child = spawn(process.execPath, [orbitCli, "run", "--port", String(port)], {
     cwd: repoRoot,
-    env: { ...process.env, DATA_DIR: dataDir, ORBIT_UPDATE_CHECK: "0", ORBIT_AUTO_BACKUPS: "0" },
+    env: { ...process.env, HOME: mkdtempSync(join(tmpdir(), "orbit-cross-site-home-")), DATA_DIR: dataDir, ORBIT_UPDATE_CHECK: "0", ORBIT_AUTO_BACKUPS: "0" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   child.stdout.on("data", (chunk) => { logged += chunk.toString("utf8"); });
@@ -142,6 +142,47 @@ test("the UI refuses to be framed by another site", async () => {
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
   assert.equal(page.headers.get("x-frame-options"), "DENY");
+});
+
+// The web app names its tab on every request (`x-orbit-tab`). That header is a hint for the screen,
+// never a credential: a page on another site that sends it is refused like any other, and no
+// preflight ever grants it, so a browser never lets such a page send it at all.
+test("a cross-site write carrying x-orbit-tab is refused, and no preflight grants the header", async () => {
+  const TAB = "tab_abcdef123456";
+  const own = await fetch(`${base}/api/boards`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin", Origin: base, "x-orbit-tab": TAB },
+    body: JSON.stringify({ name: "Tabbed Own Board" })
+  });
+  assert.equal(own.status, 201, "the app's own page, with its tab, still writes");
+  assert.ok((await boardNames()).includes("Tabbed Own Board"));
+
+  const attempts = [
+    { Origin: EVIL },
+    { "Sec-Fetch-Site": "cross-site", Origin: EVIL },
+    { "Sec-Fetch-Site": "cross-site" }
+  ];
+  for (const [index, headers] of attempts.entries()) {
+    const res = await fetch(`${base}/api/boards`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-orbit-tab": TAB, ...headers },
+      body: JSON.stringify({ name: `Tab planted ${index}` })
+    });
+    assert.equal(res.status, 403, JSON.stringify(headers));
+    assert.equal((await res.json()).error, "cross_site_request");
+  }
+  const names = await boardNames();
+  assert.deepEqual(names.filter((name) => name.startsWith("Tab planted")), []);
+
+  for (const path of ["/api/boards", "/api/cmd"]) {
+    const preflight = await fetch(`${base}${path}`, {
+      method: "OPTIONS",
+      headers: { Origin: EVIL, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,x-orbit-tab" }
+    });
+    assert.equal(preflight.headers.get("access-control-allow-origin"), null, path);
+    assert.equal(preflight.headers.get("access-control-allow-headers"), null, path);
+    assert.ok(preflight.status >= 400, `${path}: ${preflight.status}`);
+  }
 });
 
 /** How many control characters the text holds, tab and line feed aside (a log keeps those). */

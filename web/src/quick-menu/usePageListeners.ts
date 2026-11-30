@@ -1,6 +1,6 @@
 // Quick menu: the page around it while it's open. A press that began and
 // ended outside closes it; Escape cancels a section drag, else closes; Tab
-// and Shift+Tab stay inside the card; a section drag follows the pointer
+// and Shift+Tab stay inside the card, in every browser's Tab order; a section drag follows the pointer
 // anywhere on the page; a resize lays the card out again.
 
 import { useEffect, useEffectEvent } from "react";
@@ -55,6 +55,16 @@ export function usePageListeners({ open, cardRef, opener, close, drag, onDrop, o
   });
 
   const onOutside = useEffectEvent(() => close({ returnFocus: false }));
+  const onTabbedOut = useEffectEvent((e: FocusEvent, back: boolean) => {
+    const card = cardRef.current;
+    if (!card || !(e.target instanceof Node) || !card.contains(e.target)) return;
+    if (e.relatedTarget instanceof Node && card.contains(e.relatedTarget)) return;
+    setTimeout(() => {
+      if (card.contains(document.activeElement)) return;
+      const items = focusables(card);
+      (back ? items.at(-1) : items[0])?.focus();
+    });
+  });
   const onDragMove = useEffectEvent((e: PointerEvent) => drag.move(e));
   const onDragUp = useEffectEvent((e: PointerEvent) => {
     const drop = drag.end(e);
@@ -69,6 +79,8 @@ export function usePageListeners({ open, cardRef, opener, close, drag, onDrop, o
     // fires its click on a common ancestor, outside the card.
     let began = false;
     let ended = false;
+    // The direction of a Tab the trap let through, until its key comes up.
+    let tabbed: "forward" | "back" | null = null;
     const down = (e: PointerEvent): void => {
       began = isInside(e.target);
       ended = false;
@@ -89,11 +101,25 @@ export function usePageListeners({ open, cardRef, opener, close, drag, onDrop, o
       if (wasBegun || wasEnded || isInside(e.target)) return;
       onOutside();
     };
-    const key = (e: KeyboardEvent): void => onKeydown(e);
+    const key = (e: KeyboardEvent): void => {
+      onKeydown(e);
+      tabbed = e.key === "Tab" && !e.defaultPrevented ? (e.shiftKey ? "back" : "forward") : null;
+    };
+    const keyup = (): void => {
+      tabbed = null;
+    };
+    // Where Tab passes over buttons and links (Safari's default), it never
+    // lands on the card's last control, so the wrap above never runs and focus
+    // leaves for the page behind. Pull it back to the far end instead.
+    const left = (e: FocusEvent): void => {
+      if (tabbed) onTabbedOut(e, tabbed === "back");
+    };
     const move = (e: PointerEvent): void => onDragMove(e);
     const drop = (e: PointerEvent): void => onDragUp(e);
     const resize = (): void => resized();
     document.addEventListener("keydown", key, true);
+    document.addEventListener("keyup", keyup, true);
+    document.addEventListener("focusout", left, true);
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointerup", up, true);
     document.addEventListener("pointercancel", reset, true);
@@ -104,6 +130,8 @@ export function usePageListeners({ open, cardRef, opener, close, drag, onDrop, o
     addEventListener("resize", resize);
     return () => {
       document.removeEventListener("keydown", key, true);
+      document.removeEventListener("keyup", keyup, true);
+      document.removeEventListener("focusout", left, true);
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointerup", up, true);
       document.removeEventListener("pointercancel", reset, true);

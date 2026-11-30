@@ -477,9 +477,6 @@ export const MCP_MAIN_APPS = NAMED_APPS.filter((app) => app.group === "main");
 export const MCP_MORE_APPS = NAMED_APPS.filter((app) => app.group === "more");
 export const MCP_OTHER_APP = OTHER_APP;
 
-/** Apps that reach servers only over the internet, said in one line under the picker. */
-export const REMOTE_ONLY_APPS_LINE = "ChatGPT and Claude on the web, Le Chat and other web chat apps only connect to servers on the internet, so they can't reach Orbit yet. Use their desktop app, or an agent on this computer.";
-
 /** The app with this id, or the catch-all. */
 export function mcpApp(id: string): McpApp {
   return MCP_APPS.find((app) => app.id === id) ?? OTHER_APP;

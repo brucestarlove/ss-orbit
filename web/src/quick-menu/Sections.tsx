@@ -5,7 +5,7 @@
 
 import { PinnedBody, RecentBody } from "./Boards.tsx";
 import type { SectionId } from "./config.ts";
-import { Icon } from "./icons.tsx";
+import { RelatedBody } from "./Links.tsx";
 import { useMenu } from "./menu-context.ts";
 import { TITLES } from "./model.ts";
 import { Empty, QM, cssVars } from "./parts.tsx";
@@ -13,20 +13,6 @@ import { SessionsBody } from "./Sessions.tsx";
 import type { MenuView } from "./state.ts";
 
 const HIDDEN_ALL = "Every section is hidden. Choose Edit to show one.";
-
-function NebulaRow() {
-  const { adapter, close } = useMenu();
-  return (
-    <a data-k="nebula-row" className="qm-app-row" href={adapter.nebulaUrl} target="_blank" rel="noopener" data-act="open-nebula" data-fk="nebula-row" onClick={() => close({ returnFocus: false })}>
-      <span className="qm-app-glyph" aria-hidden="true" />
-      <span className="qm-app-text">
-        <span className="qm-app-title">Notes in Nebula</span>
-        <span className="qm-app-meta">Opens Nebula in a new tab</span>
-      </span>
-      <Icon name="out" />
-    </a>
-  );
-}
 
 function SectionBody({ id }: { id: SectionId }) {
   switch (id) {
@@ -37,7 +23,7 @@ function SectionBody({ id }: { id: SectionId }) {
     case "recent":
       return <RecentBody />;
     case "nebula":
-      return <NebulaRow />;
+      return <RelatedBody />;
   }
 }
 
@@ -57,14 +43,15 @@ function sectionMeta(id: SectionId, view: MenuView): string {
     case "recent":
       return "last active first";
     case "nebula":
-      return "notes for your projects";
+      return "open in a new tab";
   }
 }
 
-function SectionNode({ id }: { id: SectionId }) {
+/** `named`: the phone tab above already says this section's name, so its heading is for screen readers only. */
+function SectionNode({ id, named }: { id: SectionId; named?: boolean }) {
   const { view, cardId } = useMenu();
   return (
-    <section data-k={`sec-${id}`} className="qm-sec" data-sec={id} aria-labelledby={`${cardId}-h-${id}`}>
+    <section data-k={`sec-${id}`} className="qm-sec" data-sec={id} data-named={named ? "" : undefined} aria-labelledby={`${cardId}-h-${id}`}>
       <header className="qm-sec-head">
         <h3 className="qm-sec-title" id={`${cardId}-h-${id}`}>
           {TITLES[id]}
@@ -96,10 +83,16 @@ export function ColumnsLayout() {
   );
 }
 
+/** A phone tab's name: its first section's, or Boards when it holds both board sections. */
+function tabTitle(ids: SectionId[]): string {
+  if (ids.includes("pinned") && ids.includes("recent")) return "Boards";
+  return ids[0] ? TITLES[ids[0]] : "";
+}
+
 /** A phone tab. Tabs carry no data-k: they don't fly, the ink does. */
 function Tab({ ids, i }: { ids: SectionId[]; i: number }) {
   const { view, cardId, actions } = useMenu();
-  const title = ids[0] ? TITLES[ids[0]] : "";
+  const title = tabTitle(ids);
   const n = ids.includes("sessions") ? view.waitingCount : 0;
   return (
     <button
@@ -138,8 +131,8 @@ export function TabsLayout() {
         <span className="qm-tab-ink" aria-hidden="true" style={cssVars({ "--n": String(columns.length), "--i": String(tab) })} />
       </div>
       <div key="panel" data-k="panel" className="qm-panel" role="tabpanel" id={`${cardId}-panel`} tabIndex={-1} aria-labelledby={`${cardId}-tab-${tab}`}>
-        {(columns[tab] ?? []).map((id) => (
-          <SectionNode key={`sec-${id}`} id={id} />
+        {(columns[tab] ?? []).map((id, at) => (
+          <SectionNode key={`sec-${id}`} id={id} named={at === 0 && tabTitle(columns[tab] ?? []) === TITLES[id]} />
         ))}
       </div>
     </>

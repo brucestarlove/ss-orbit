@@ -4,16 +4,14 @@
 
 import { isDismissed, pinsOf, readConfig, readDismissed, sectionsOf } from "./config.ts";
 import type { ConfigDoc, ConfigStorage, Dismissal, Section, SectionId } from "./config.ts";
-import { RECENT_COUNT, agentName } from "./model.ts";
-import type { CapturedCard, Layout, MenuBoard, MenuSession } from "./model.ts";
+import { agentName } from "./model.ts";
+import type { Layout, MenuBoard, MenuSession } from "./model.ts";
 
 export interface Toast {
   id: number;
   text: string;
-  /** The session Undo brings back; empty when the toast is about a card. */
+  /** The session Undo brings back. */
   undo: string;
-  /** A card just added: the toast offers to open it instead of Undo. */
-  card?: CapturedCard;
 }
 
 export interface MenuState {
@@ -71,7 +69,7 @@ export interface MenuView {
   waitingCount: number;
   /** The visible sections by column, empty columns left out. */
   columns: SectionId[][];
-  /** The columns as drawn: three, or two (the third under the second) between 640 and 999 px. */
+  /** The columns as drawn: three, or two (the third under the first) between 640 and 999 px. */
   displayColumns: SectionId[][];
   /** The phone tab shown: a tab past the last column (one was hidden) shows the first. */
   tab: number;
@@ -82,16 +80,25 @@ export interface MenuView {
 
 const isBoard = (b: MenuBoard | undefined): b is MenuBoard => b !== undefined;
 
+/** Last active first; boards never opened follow, by name. */
+function byRecent(a: MenuBoard, b: MenuBoard): number {
+  const at = Date.parse(a.lastActiveAt ?? "");
+  const bt = Date.parse(b.lastActiveAt ?? "");
+  const aOpened = Number.isFinite(at);
+  const bOpened = Number.isFinite(bt);
+  if (aOpened && bOpened && at !== bt) return bt - at;
+  if (aOpened !== bOpened) return aOpened ? -1 : 1;
+  return a.name.localeCompare(b.name);
+}
+
 export function viewOf(s: MenuState, layout: Layout, here: Here): MenuView {
   const mode = layout === "phone" ? "phone" : "wide";
   const sections = sectionsOf(s.doc);
   const pinnedSlugs = pinsOf(s.doc, here);
   const isPinned = (board: MenuBoard): boolean => pinnedSlugs.includes(board.slug);
   const pinnedBoards = pinnedSlugs.map((slug) => s.boards.find((b) => b.slug === slug)).filter(isBoard);
-  const recentBoards = s.boards
-    .filter((b) => !isPinned(b))
-    .sort((a, b) => (Date.parse(b.lastActiveAt ?? "") || 0) - (Date.parse(a.lastActiveAt ?? "") || 0))
-    .slice(0, RECENT_COUNT);
+  // Every board that isn't pinned: the menu's column scrolls, so nothing is cut.
+  const recentBoards = s.boards.filter((b) => !isPinned(b)).sort(byRecent);
   const shownSessions = s.sessions.filter((x) => !isDismissed(s.dismissed, x));
 
   const columns: SectionId[][] = [];
@@ -99,7 +106,8 @@ export function viewOf(s: MenuState, layout: Layout, here: Here): MenuView {
   for (const x of sections) if (x.visible) cols[x.column - 1]?.push(x.id);
   for (const c of cols) if (c.length) columns.push(c);
   const [a = [], b = [], c = []] = columns;
-  const displayColumns = mode === "phone" || layout === "three" || columns.length < 3 ? columns : [a, [...b, ...c]];
+  // Two columns: the third goes under the first, since the boards column is the long one.
+  const displayColumns = mode === "phone" || layout === "three" || columns.length < 3 ? columns : [[...a, ...c], b];
 
   const activity = (board: MenuBoard): Activity | null => {
     const on = shownSessions.filter((x) => x.board.id === board.id && x.state !== "finished");

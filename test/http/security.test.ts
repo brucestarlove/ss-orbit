@@ -517,3 +517,98 @@ describe("the agents' lanes", () => {
     expect((await lanesOf("lanes-core")).some((state) => state.id === inProgress)).toBe(false);
   });
 });
+
+// An agent never takes the person's identity: a name or id that would pass for the person's
+// (theirs, or the words answers use for them, in any case) gets `agent` in front, so the event it
+// writes says agent by type, id and name; every other name keeps its id, so its sessions and
+// stored events still match. Pinned on the route (headers and /mcp) and on the in-process client.
+describe("an agent named like the person", () => {
+  const PERSON_WORDS = ["local", "LOCAL", "Local", "owner", "Owner", "human", "HUMAN", "local-owner", "person", "Person", "a person", "A Person"];
+  const idOf = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  let made = 0;
+
+  /** Who the ticket_created event of the card titled `title` on `slug` was written by. */
+  async function creatorOf(slug: string, title: string): Promise<{ actor: string; actor_id: unknown; actor_type: unknown }> {
+    const c = local.orbit.context(localOwnerActor());
+    const row = await c.store.boards.bySlug(slug);
+    if (!row) throw new Error(`no board ${slug}`);
+    const data = await c.store.board(row.id);
+    const events = await data.read(async (r) => {
+      const card = (await r.tickets.list({})).find((ticket) => ticket.title === title);
+      if (!card) throw new Error(`no card ${title}`);
+      return r.events.list({ ticketId: card.id, types: ["ticket_created"] });
+    });
+    expect(events, title).toHaveLength(1);
+    const event = events[0];
+    if (!event) throw new Error("no event");
+    const body = JSON.parse(event.body_json) as Row;
+    return { actor: event.actor, actor_id: body.actor_id, actor_type: body.actor_type };
+  }
+
+  async function viaHeaders(headers: Record<string, string>): Promise<Awaited<ReturnType<typeof creatorOf>>> {
+    const title = `Named card ${++made}`;
+    const answer = await call("POST", "/api/tickets", { headers, body: { board: "who-names", title } });
+    expect(answer.status, answer.text).toBe(201);
+    return creatorOf("who-names", title);
+  }
+
+  /** A stock MCP client on `app`: initialize, then one orbit_write. */
+  async function viaMcp(on: OrbitApp, path: string, headers: Record<string, string> = {}): Promise<Awaited<ReturnType<typeof creatorOf>>> {
+    let session = "";
+    const post = async (message: Row): Promise<Row> => {
+      const response = await on.fetch(new Request(`http://127.0.0.1:13701${path}`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(session ? { "mcp-session-id": session } : {}), ...headers }, body: JSON.stringify(message) }));
+      session = response.headers.get("mcp-session-id") ?? session;
+      const text = await response.text();
+      expect(response.status, text).toBeLessThan(300);
+      return text ? (JSON.parse(text) as Row) : {};
+    };
+    await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "stock", version: "1" } } });
+    await post({ jsonrpc: "2.0", method: "notifications/initialized" });
+    const title = `Mcp card ${++made}`;
+    const reply = await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "orbit_write", arguments: { command: `new "${title}" --board who-names` } } });
+    expect((reply.result as Row | undefined)?.isError, JSON.stringify(reply)).not.toBe(true);
+    return creatorOf("who-names", title);
+  }
+
+  beforeAll(async () => {
+    expect((await call("POST", "/api/boards", { body: { name: "Who names", slug: "who-names" } })).status).toBe(201);
+  });
+
+  it("over HTTP: x-orbit-agent-name or x-orbit-actor-id that would pass for the person gets an agent's own name and id, and other names keep theirs", async () => {
+    expect(await viaHeaders({}), "the person's own write is the control").toEqual({ actor: "local", actor_id: "local", actor_type: "human" });
+    for (const word of PERSON_WORDS) {
+      expect(await viaHeaders({ "x-orbit-agent-name": word }), word).toEqual({ actor: `agent ${word}`, actor_id: idOf(`agent ${word}`), actor_type: "agent" });
+    }
+    expect(await viaHeaders({ "x-orbit-actor-type": "agent", "x-orbit-actor-id": "local" })).toEqual({ actor: "agent", actor_id: "agent-local", actor_type: "agent" });
+    expect(await viaHeaders({ "x-orbit-agent-name": "crea", "x-orbit-actor-id": "Owner" })).toEqual({ actor: "crea", actor_id: "agent-Owner", actor_type: "agent" });
+    expect(await viaHeaders({ "x-orbit-agent-name": "claude" })).toEqual({ actor: "claude", actor_id: "claude", actor_type: "agent" });
+    expect(await viaHeaders({ "x-orbit-agent-name": "Night watch" })).toEqual({ actor: "Night watch", actor_id: "night-watch", actor_type: "agent" });
+    expect(await viaHeaders({ "x-orbit-agent-name": "crea", "x-orbit-actor-id": "crea-7" })).toEqual({ actor: "crea", actor_id: "crea-7", actor_type: "agent" });
+  });
+
+  it("over /mcp: ?agent= or x-orbit-agent-name that would pass for the person gets an agent's own name and id", async () => {
+    const withMcp = createOrbitApp(local.orbit, { version: "test", mcp: { guide: () => "guide" } });
+    try {
+      expect(await viaMcp(withMcp, "/mcp?agent=local")).toEqual({ actor: "agent local", actor_id: "agent-local", actor_type: "agent" });
+      expect(await viaMcp(withMcp, `/mcp?agent=${encodeURIComponent("a person")}`)).toEqual({ actor: "agent a person", actor_id: "agent-a-person", actor_type: "agent" });
+      expect(await viaMcp(withMcp, "/mcp", { "x-orbit-agent-name": "Owner" })).toEqual({ actor: "agent Owner", actor_id: "agent-owner", actor_type: "agent" });
+      expect(await viaMcp(withMcp, "/mcp?agent=claude")).toEqual({ actor: "claude", actor_id: "claude", actor_type: "agent" });
+    } finally {
+      await withMcp.close?.();
+    }
+  });
+
+  it("in process: namedAgentActor (ORBIT_AGENT_NAME's and a host's) gives the same answers, and its writes say so", async () => {
+    for (const word of PERSON_WORDS) {
+      const actor = namedAgentActor(word);
+      expect({ id: actor.id, name: actor.name, type: actor.type }, word).toEqual({ id: idOf(`agent ${word}`), name: `agent ${word}`, type: "agent" });
+    }
+    expect(namedAgentActor("claude")).toMatchObject({ id: "claude", name: "claude" });
+    expect(namedAgentActor("Night watch")).toMatchObject({ id: "night-watch", name: "Night watch" });
+    for (const word of ["local", "Person"]) {
+      const title = `In process ${++made}`;
+      await local.orbit.client(namedAgentActor(word)).tickets.create({ board: "who-names", title });
+      expect(await creatorOf("who-names", title), word).toEqual({ actor: `agent ${word}`, actor_id: idOf(`agent ${word}`), actor_type: "agent" });
+    }
+  });
+});

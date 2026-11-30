@@ -4,7 +4,10 @@
  */
 
 import { z } from "zod";
+import type { BoardLink } from "./model.ts";
 import { EXPORT_FORMAT } from "./snapshots.ts";
+
+import { lenientLinks } from "./links.ts";
 
 // No compiled parsers: zod's probe for them runs `new Function`, which the
 // app page's script policy refuses (and reports) in the browser edition.
@@ -87,5 +90,19 @@ export const SnapshotIn = z.looseObject({
   events: list(EventIn)
 });
 
-export type Snapshot = z.infer<typeof SnapshotIn> & { board: z.infer<typeof BoardIn> };
+/** `board.links` is cleaned once read (`boardOf`): absent when the file has no `links` key, as an older Orbit's export doesn't. */
+export type Snapshot = z.infer<typeof SnapshotIn> & { board: z.infer<typeof BoardIn> & { links?: BoardLink[] | null } };
+
+/**
+ * An export's board, checked, its links cleaned leniently (a bad link
+ * dropped, never the file refused) and left absent when the file has no key.
+ * Here, not in snapshots.ts, so it loads with the import and never with the
+ * board's first paint.
+ */
+export function boardOf(raw: unknown, newId: () => string): Snapshot["board"] | null {
+  const board = BoardIn.safeParse(raw);
+  if (!board.success) return null;
+  const { links, ...rest } = board.data;
+  return Object.hasOwn(board.data, "links") ? { ...rest, links: lenientLinks(links, newId) } : rest;
+}
 

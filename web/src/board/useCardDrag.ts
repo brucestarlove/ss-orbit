@@ -9,6 +9,7 @@
 import { useState } from "react";
 import type { DragEvent } from "react";
 import type { OrbitApp } from "../orbit/app.ts";
+import { showLane } from "./show-lane.ts";
 
 export interface CardDrag {
   start: (event: DragEvent<HTMLElement>, ticketId: string) => void;
@@ -24,6 +25,7 @@ export interface CardDrag {
 export async function moveCard(app: OrbitApp, ticketId: string, stateId: string): Promise<void> {
   const updated = await app.call(() => app.client.tickets.update(ticketId, { state_id: stateId }, app.hint()));
   app.upsertTicket(updated);
+  showLane(updated.state_id);
 }
 
 export function useCardDrag(app: OrbitApp): CardDrag {

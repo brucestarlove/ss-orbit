@@ -1,9 +1,10 @@
 // Per-card "unread updates", kept in this browser (localStorage), so no
 // server change is needed. Each card has the time its person last looked
-// (readAt) and how many changes by someone else came since (count): the card
-// shows a dot for one, a number for more.
+// (readAt) and how many changes made anywhere but this tab came since (count):
+// the card shows a dot for one, a number for more. So the dot shows wherever a
+// change glows, the person's own from another device included.
 //
-// A card is read when its person opens it, when the change is their own, and,
+// A card is read when its person opens it, when the change was made in this tab, and,
 // once per board, when the board is first seen, so a first visit doesn't light
 // up every card.
 

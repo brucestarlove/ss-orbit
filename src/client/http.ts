@@ -24,6 +24,13 @@ export interface HttpClientOptions {
   fetch?: typeof fetch;
   /** x-orbit-agent-name, or a host's own auth. */
   headers?: Record<string, string>;
+  /**
+   * This browser tab's id, sent as `x-orbit-tab` with each request: a
+   * person's events record it and the changes carry it back as `tab`, so the
+   * tab can tell its own writes from everyone else's. 8 to 64 letters,
+   * digits, `-` and `_`; Orbit drops anything else.
+   */
+  tab?: string;
   /** The board a command session starts on (ORBIT_BOARD). */
   board?: string | null;
   /** The caller's orbit.json, read where it runs, sent with each command. */
@@ -35,8 +42,13 @@ export interface HttpClientOptions {
    * browser edition's in-page app) or a server that needs headers.
    */
   images?: "route" | "object";
-  /** The live stream's reconnect delays, in ms: the first, and the most it doubles to. Default 1,000 and 30,000. */
-  reconnect?: { firstMs?: number; maxMs?: number };
+  /**
+   * The live stream's reconnect delays, in ms: the first, and the most it doubles to (default 1,000
+   * and 30,000). Each wait is drawn at random around its delay, from `1 - spread` to `1 + spread`
+   * times it (default 0.5; 0 for exact waits), so the tabs a restart drops don't all come back in
+   * the same instant.
+   */
+  reconnect?: { firstMs?: number; maxMs?: number; spread?: number };
   /** With no byte from the stream for this long (heartbeats included), it reconnects. Default 75,000 (the server's heartbeat is 30,000). */
   staleMs?: number;
 }
@@ -72,6 +84,7 @@ export function createHttpClient(options: HttpClientOptions): OrbitClient {
       if (value !== undefined && value !== null && value !== "" && value !== false) url.searchParams.set(key, typeof value === "string" ? value : JSON.stringify(value));
     }
     const headers: Record<string, string> = { ...options.headers };
+    if (options.tab) headers["x-orbit-tab"] = options.tab;
     let body: RequestInit["body"];
     if (call.raw) {
       headers["Content-Type"] = call.raw.type;
@@ -253,6 +266,8 @@ export function createHttpClient(options: HttpClientOptions): OrbitClient {
         onState: opts.onState ?? (() => undefined),
         firstMs: options.reconnect?.firstMs ?? 1000,
         maxMs: options.reconnect?.maxMs ?? 30_000,
+        spread: Math.min(Math.max(options.reconnect?.spread ?? 0.5, 0), 1),
+        after: opts.after ?? null,
         staleMs: options.staleMs ?? 75_000
       });
       return () => {
@@ -271,6 +286,8 @@ interface Follow {
   onState: (state: StreamState) => void;
   firstMs: number;
   maxMs: number;
+  spread: number;
+  after: string | null;
   staleMs: number;
 }
 
@@ -289,14 +306,14 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 
 /**
  * Follows a board's server-sent event stream until aborted: each change to
- * `listener`, in order. When the stream drops it waits (1 s, doubling to
- * 30 s) and reconnects with `Last-Event-ID`, so the server replays what was
- * missed. Its state goes to `onState`: connecting, then live, then down
+ * `listener`, in order. When the stream drops it waits (about 1 s, doubling
+ * to 30 s, each wait spread at random) and reconnects with `Last-Event-ID`,
+ * so the server replays what was missed; `after` starts it that way. Its state goes to `onState`: connecting, then live, then down
  * while it is lost (and retrying), live again once back. A board that is
  * gone (404) ends it, down.
  */
 async function followChanges(f: Follow): Promise<void> {
-  let lastId: string | null = null;
+  let lastId: string | null = f.after;
   let delay = f.firstMs;
   let state: StreamState | null = null;
   const report = (next: StreamState): void => {
@@ -359,7 +376,7 @@ async function followChanges(f: Follow): Promise<void> {
     }
     if (aborted()) return;
     report("down");
-    await pause(delay, f.signal);
+    await pause(delay * (1 - f.spread + 2 * f.spread * Math.random()), f.signal);
     delay = Math.min(delay * 2, f.maxMs);
   }
 }

@@ -1,7 +1,7 @@
-// Outside clicks on the topbar's flyouts: selecting text by dragging inside
-// the search box, the board menu or Notes For You and letting go outside
-// keeps them open (and the selection); a press that starts outside still
-// closes them; a plain click on the notes still edits them.
+// Outside clicks on the topbar's flyouts and the quick menu: selecting text by
+// dragging inside the search box, the board menu or the menu's notes and
+// letting go outside keeps them open (and the selection); a press that starts
+// outside still closes them; a plain click on the notes still edits them.
 
 import { drag, expect, fresh, test } from "./support/fixtures.mjs";
 
@@ -86,58 +86,61 @@ test.describe("search and the board menu", () => {
   });
 });
 
-test.describe("Notes For You", () => {
-  async function openNotes(page, orbit, boardUrl) {
+test.describe("the quick menu's notes", () => {
+  async function openNotes(page, boardUrl) {
     await fresh(page, boardUrl);
-    await page.getByRole("button", { name: /^Show board notes: Line 1/ }).click();
-    const dialog = page.getByRole("dialog", { name: "Notes For You" });
-    // The notes are text in a named group, which a click or Enter edits.
-    const read = dialog.locator("[data-edit-field=project_notes]");
+    await page.getByRole("button", { name: "Quick menu", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Quick menu" });
+    await expect(dialog).toBeVisible();
+    // The notes are one line in a named group, which a click or Enter opens as a field.
+    const read = dialog.getByRole("group", { name: /^Notes For You/ });
     await expect(read).toBeVisible();
-    return { dialog, read, editor: dialog.getByRole("textbox", { name: "Edit Notes For You" }) };
+    // Let the menu's own opening motion finish before a drag measures it.
+    await page.waitForTimeout(400);
+    return { dialog, read, editor: dialog.getByRole("textbox", { name: /Notes For You/ }) };
   }
 
-  test("dragging to select keeps the popover, the editor and the selection; outside closes; a click edits", async ({ page, orbit, pageErrors }) => {
+  test("dragging to select keeps the menu, the field and the selection; outside closes; a click edits", async ({ page, orbit, pageErrors }) => {
     const board = await orbit.board("Notes check");
     await orbit.notes(board, NOTES);
     const url = orbit.boardUrl(board.slug);
 
-    // Editing: select from the top of the editor and let go below the popover.
-    let { dialog, read, editor } = await openNotes(page, orbit, url);
+    // Editing: select from the top of the field and let go below the menu.
+    let { dialog, read, editor } = await openNotes(page, url);
     await read.click();
     await expect(editor).toBeVisible();
     let box = await editor.boundingBox();
-    let popover = await dialog.boundingBox();
-    await drag(page, { x: box.x + 6, y: box.y + 8 }, { x: box.x + box.width / 2, y: popover.y + popover.height + 80 });
-    await expect(dialog, "editing: a drag let go outside keeps the popover").toBeVisible();
-    await expect(editor, "and the editor").toBeVisible();
+    let menuBox = await dialog.boundingBox();
+    await drag(page, { x: box.x + 6, y: box.y + 8 }, { x: box.x + box.width / 2, y: menuBox.y + menuBox.height + 80 });
+    await expect(dialog, "editing: a drag let go outside keeps the menu").toBeVisible();
+    await expect(editor, "and the field").toBeVisible();
     expect(await selectionIn(editor), "and its selection").toBeGreaterThan(0);
 
     // Reading: select inside the notes and let go inside them.
-    ({ dialog, read, editor } = await openNotes(page, orbit, url));
+    ({ dialog, read, editor } = await openNotes(page, url));
     box = await read.boundingBox();
-    await drag(page, { x: box.x + 4, y: box.y + 6 }, { x: box.x + box.width * 0.6, y: box.y + box.height - 8 });
-    await expect(dialog, "reading: a drag let go inside keeps the popover").toBeVisible();
-    await expect(editor, "and the read view").toHaveCount(0);
+    await drag(page, { x: box.x + 30, y: box.y + box.height / 2 }, { x: box.x + box.width * 0.6, y: box.y + box.height / 2 });
+    await expect(dialog, "reading: a drag let go inside keeps the menu").toBeVisible();
+    await expect(editor, "and the line stays closed").toHaveCount(0);
     expect(await pageSelection(page), "and the selection").toBeGreaterThan(0);
 
-    // Reading: select inside the notes and let go below the popover.
-    ({ dialog, read, editor } = await openNotes(page, orbit, url));
+    // Reading: select inside the notes and let go below the menu.
+    ({ dialog, read, editor } = await openNotes(page, url));
     box = await read.boundingBox();
-    popover = await dialog.boundingBox();
-    await drag(page, { x: box.x + 4, y: box.y + 6 }, { x: box.x + box.width / 2, y: popover.y + popover.height + 80 });
-    await expect(dialog, "reading: a drag let go outside keeps the popover").toBeVisible();
+    menuBox = await dialog.boundingBox();
+    await drag(page, { x: box.x + 30, y: box.y + box.height / 2 }, { x: box.x + box.width / 2, y: menuBox.y + menuBox.height + 80 });
+    await expect(dialog, "reading: a drag let go outside keeps the menu").toBeVisible();
     await expect(editor).toHaveCount(0);
     expect(await pageSelection(page)).toBeGreaterThan(0);
 
     // A press that starts outside still closes it.
-    ({ dialog } = await openNotes(page, orbit, url));
-    popover = await dialog.boundingBox();
-    await page.mouse.click(popover.x + popover.width / 2, popover.y + popover.height + 120);
-    await expect(dialog, "a click outside closes the popover").toBeHidden();
+    ({ dialog } = await openNotes(page, url));
+    menuBox = await dialog.boundingBox();
+    await page.mouse.click(menuBox.x + menuBox.width / 2, menuBox.y + menuBox.height + 120);
+    await expect(dialog, "a click outside closes the menu").toBeHidden();
 
     // A plain click on the notes still starts editing.
-    ({ dialog, read, editor } = await openNotes(page, orbit, url));
+    ({ dialog, read, editor } = await openNotes(page, url));
     await read.click();
     await expect(dialog).toBeVisible();
     await expect(editor, "a plain click on the notes starts editing").toBeVisible();

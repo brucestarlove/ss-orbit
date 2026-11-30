@@ -49,6 +49,22 @@ export interface Runtime {
 
 export interface Ctx extends Runtime {
   readonly actor: Actor;
+  /**
+   * The browser tab a person's write comes from (the web app makes one per
+   * page load), recorded on its events so that tab can tell its own changes
+   * from everyone else's, the person's other devices included. Never identity
+   * and never a permission; an agent's write carries none.
+   */
+  readonly tab?: string;
+}
+
+/**
+ * A tab's id as Orbit keeps it: 8 to 64 letters, digits, `-` and `_`.
+ * Anything else is dropped as if absent, never refused, since a write must
+ * not fail over a hint for the screen.
+ */
+export function cleanTab(value: unknown): string | undefined {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(value) ? value : undefined;
 }
 
 /** A use case on one board: the board as the directory lists it, and its data. */

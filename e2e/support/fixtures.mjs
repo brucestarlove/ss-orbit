@@ -261,8 +261,8 @@ export function boardCard(page, title) {
 }
 
 /**
- * Help or Settings in the topbar, by name. Below about 700 px their words
- * are hidden and the buttons keep their names.
+ * Help or Settings in the topbar, by name. Help is its question mark alone at
+ * every width and Settings loses its word on a phone; both keep their names.
  */
 export function topbarButton(page, name) {
   return page.getByRole("banner").getByRole("button", { name, exact: true });

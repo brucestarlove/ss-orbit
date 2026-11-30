@@ -289,6 +289,24 @@ const MUTANTS: Mutant[] = [
     file: BLOBS,
     edits: [["    checkBlobPath(path);\n    const folder = folderOf(boardId);\n", "    const folder = folderOf(boardId);\n"]],
     caughtBy: "refuses paths that leave the board"
+  },
+  {
+    name: "update({ links: null }) keeps the list it had",
+    file: RECORDS,
+    edits: [["next.links = patch.links !== undefined ? patch.links : linksIn(c);", "next.links = patch.links ?? linksIn(c);"]],
+    caughtBy: "keeps a board's links: null until set, kept by an update without them and by clear() then set, cleared by update({ links: null })"
+  },
+  {
+    name: "a board's links never written to the file, kept only in the write's answer",
+    file: RECORDS,
+    edits: [["  else c.run(\"INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)\", [LINKS_KEY, JSON.stringify(links)]);", "  else void JSON.stringify(links);"]],
+    caughtBy: "keeps a board's links: null until set, kept by an update without them and by clear() then set, cleared by update({ links: null })"
+  },
+  {
+    name: "a change's actor_id read from the event's actor name alone, never its body",
+    file: BOARD,
+    edits: [["listener(changeOf(this.files.id, event));", "listener({ ...changeOf(this.files.id, event), actor_id: event.actor });"]],
+    caughtBy: "watch() gives each change its actor_id and actor_type, the event's own words first"
   }
 ];
 
@@ -320,7 +338,7 @@ async function failing(label: string, mutant: Mutant | null, only?: string): Pro
       for (const id of ["b1", "b2"]) {
         const at = new Date(0).toISOString();
         await store.boards.create(
-          { id, slug: id, name: id, repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at, updated_at: at },
+          { id, slug: id, name: id, repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at, updated_at: at, links: null },
           () => Promise.resolve()
         );
       }

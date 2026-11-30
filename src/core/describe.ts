@@ -5,6 +5,7 @@
  */
 
 import { asText } from "./text.ts";
+import { WHO_KEYS } from "./model.ts";
 
 /**
  * Text as one safe line: control characters and line breaks become spaces,
@@ -71,7 +72,7 @@ export function describeEvent(event: EventLine): string {
     case "comment_created":
       return `noted on ${n}`;
     case "ticket_updated":
-      return `edited ${n} (${Object.keys(body).map((key) => FIELD_WORDS[key] ?? key).join(", ") || "fields"})`;
+      return `edited ${n} (${Object.keys(body).filter((key) => !WHO_KEYS.includes(key)).map((key) => FIELD_WORDS[key] ?? key).join(", ") || "fields"})`;
     case "ticket_archived":
       return `archived ${n}`;
     case "ticket_restored":

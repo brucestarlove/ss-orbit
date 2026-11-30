@@ -4,29 +4,49 @@
  * through @hono/node-server; a host can mount it anywhere `fetch` runs.
  *
  * Every request finds its own actor and board from the request itself; no
- * "active board" is shared between requests. The API has no accounts, so
- * whoever reaches it acts as the owner unless the headers say an agent: the
- * guard refuses what a browser marks as coming from another site, and a page
- * is never framed by another.
+ * "active board" is shared between requests. Orbit has no accounts, so by
+ * default whoever reaches it acts as the owner unless the headers say an
+ * agent, and /mcp is always an agent; a host with accounts passes `resolveActor`, and a request it
+ * resolves to no one is refused (401) everywhere but /api/health and the
+ * app's files. The guard refuses what a browser marks as coming from another
+ * site, and a page is never framed by another.
+ *
+ * Optional, for hosts: `basePath` serves everything under a prefix (`/orbit`),
+ * `host` adds the host's links to the person's bootstrap (an account menu),
+ * and `mcp` turns on MCP over Streamable HTTP at /mcp (../mcp/http.ts).
  */
 
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { actorFromHeaders, localOwnerActor } from "../core/actors.ts";
+import { getPath } from "hono/utils/url";
+import { actorFromHeaders, namedAgentActor } from "../core/actors.ts";
 import { HTTP_STATUS, OrbitError, isOrbitError } from "../core/errors.ts";
 import { DOWNLOAD_TYPE, MAX_IMAGE_BYTES } from "../core/files.ts";
 import type { Actor, BoardChange, Id, OrbitEvent } from "../core/model.ts";
+import type { OrbitHost } from "../core/bootstrap.ts";
 import { changeOf } from "../core/model.ts";
 import { asText, positiveInt } from "../core/text.ts";
 import type { Transport } from "../commands/index.ts";
 import type { CommandInput, Hint, OrbitClient } from "../client/types.ts";
 import type { Orbit } from "../orbit.ts";
+import type { McpHttp, McpHttpOptions } from "../mcp/http.ts";
 
 export const MAX_JSON_BODY_BYTES = 100 * 1024 * 1024;
 
 export interface OrbitAppOptions {
-  /** Who a request acts as. Default: the owner, or the agent its headers name. */
-  resolveActor?: (request: Request) => Actor;
+  /**
+   * Who a request acts as. Default: the owner, or the agent its headers name; on /mcp always an
+   * agent, named by x-orbit-agent-name, else `?agent=<name>`, else "agent".
+   * A host with accounts resolves the request's own credential, and answers
+   * null for a request that carries none: it is refused with 401.
+   */
+  resolveActor?: (request: Request) => Actor | null | Promise<Actor | null>;
+  /** Serve everything under this path (`/orbit`): the API, /mcp, /llms.txt and the app. Default: the root. */
+  basePath?: string;
+  /** The host's links for the person's app (an account menu), added to their bootstrap; never to an agent's. */
+  host?: (request: Request, actor: Actor) => OrbitHost | null | Promise<OrbitHost | null>;
+  /** MCP over Streamable HTTP at /mcp, with the agent guide's text. Off unless given. */
+  mcp?: Omit<McpHttpOptions, "version"> & { version?: string };
   /** The app's files: a response for a page or asset, or null for none. */
   assets?: (request: Request, pathname: string) => Promise<Response | null>;
   /** The package's version, for /llms.txt. */
@@ -133,24 +153,61 @@ const str = (value: unknown): string | null => {
 /** A Web-standard handler: Request in, Response out, so any host can mount it. */
 export interface OrbitApp {
   fetch: (request: Request) => Promise<Response>;
+  /** Closes what the app keeps open between requests (MCP sessions and their idle timer). A host that drops an app calls it, or the timer and sessions stay. */
+  close?: () => Promise<void>;
 }
+
+/** A base path as `/orbit`: one leading slash, none trailing; empty for the root. */
+export function cleanBasePath(value: string | undefined): string {
+  const trimmed = (value ?? "").trim().replace(/^\/+|\/+$/g, "");
+  if (!trimmed) return "";
+  if (!/^[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*$/.test(trimmed) || trimmed.split("/").some((part) => part === "." || part === "..")) throw new Error(`Not a base path: ${value ?? ""}`);
+  return `/${trimmed}`;
+}
+
+/** Routes that answer without an actor: the health check (a load balancer's) and the app's own files. */
+const needsActor = (path: string): boolean => (path.startsWith("/api/") && path !== "/api/health") || path === "/mcp";
 
 export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): OrbitApp {
   const app = new Hono();
   const log = options.log ?? (() => undefined);
-  const resolveActor = options.resolveActor ?? ((request: Request) => actorFromHeaders((name) => request.headers.get(name) ?? undefined));
+  // Without accounts, /mcp is always an agent: an MCP client sends no x-orbit-* headers, so the
+  // header rule would serve it as the person, its hold, notes and questions read as theirs.
+  // `?agent=<name>` names a client that can't set a header.
+  const resolveActor = (request: Request, routed: string): Actor | null | Promise<Actor | null> => {
+    if (options.resolveActor) return options.resolveActor(request);
+    if (routed === "/mcp") return namedAgentActor(request.headers.get("x-orbit-agent-name")?.trim() || new URL(request.url).searchParams.get("agent")?.trim() || "agent");
+    return actorFromHeaders((name) => request.headers.get(name) ?? undefined);
+  };
   const heartbeatMs = options.heartbeatMs ?? 30_000;
+  const basePath = cleanBasePath(options.basePath);
+  // Each request's actor, resolved once from the request the host gave, and that request itself (for `host`).
+  const actors = new WeakMap<Request, Actor>();
+  const originals = new WeakMap<Request, Request>();
+  // Fails closed: a route that acts reads the actor `handle` resolved for this request, and a request
+  // that reached one without it is refused, never served as the owner. `orbit run`'s default
+  // resolver answers for every request, so nothing changes there.
+  const actorOf = (c: Context): Actor => {
+    const actor = actors.get(c.req.raw);
+    if (!actor) throw new OrbitError("unauthorized");
+    return actor;
+  };
+  let mcp: Promise<McpHttp> | null = null;
 
-  const clientFor = (c: Context): OrbitClient => orbit.client(resolveActor(c.req.raw), { transport: "http", shared: true });
+  // The web app names its tab on each request, so a person's events say which tab made them; the
+  // core drops a malformed one and any an agent sends. A header on a same-origin request needs no
+  // preflight, and the cross-site guard has refused a foreign page before this is read.
+  const tabOf = (c: Context): string | null => c.req.header("x-orbit-tab") ?? null;
+  const clientFor = (c: Context): OrbitClient => orbit.client(actorOf(c), { transport: "http", shared: true, tab: tabOf(c) });
   const query = (c: Context, name: string): string | null => c.req.query(name) ?? null;
   /** Where the app's page is mounted: the addresses in answers for other apps start here. */
-  const pageAddress = "/";
+  const pageAddress = `${basePath}/`;
   const queryHint = (c: Context): Hint => ({ board_id: query(c, "board_id"), board: query(c, "board") });
   /** A body's board, else the query's. */
   const bodyHint = (c: Context, body: Body): Hint => ({ board_id: str(body.board_id) ?? query(c, "board_id"), board: str(body.board) ?? query(c, "board") });
   /** The board holding a record (the hinted board first), or the error that says it's missing. */
   async function located(c: Context, kind: "state" | "ticket", id: Id, missing: "state_not_found" | "ticket_not_found"): Promise<void> {
-    const store = orbit.context(resolveActor(c.req.raw)).store;
+    const store = orbit.context(actorOf(c)).store;
     const hint = queryHint(c);
     const hinted = hint.board_id ? await store.boards.get(hint.board_id) : hint.board ? await store.boards.bySlug(hint.board) : null;
     if ((hint.board_id || hint.board) && !hinted) throw new OrbitError("board_not_found");
@@ -167,7 +224,8 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
     // Decided on the path the router matches (percent-decoded), not the raw one: Firefox sends
     // /%61pi/... as written, and it routes to /api/... all the same. Logged as sent, still encoded,
     // so a page can't put control characters on the terminal.
-    if (c.req.path.startsWith("/api/") && isCrossSiteRequest(c.req.raw.headers)) {
+    const path = c.req.path;
+    if ((path.startsWith("/api/") || path === "/mcp") && isCrossSiteRequest(c.req.raw.headers)) {
       log(`Orbit: 403 cross_site_request on ${c.req.method} ${new URL(c.req.url).pathname}`);
       return json(403, { error: "cross_site_request", message: "Orbit's API answers only its own pages and non-browser clients." });
     }
@@ -195,11 +253,16 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
   app.get("/api/version", async (c) => json(200, await clientFor(c).version({ refresh: query(c, "refresh") === "1" })));
   // Replacing Orbit's own code is the person's call, never an agent's, as with the folder picker.
   app.post("/api/update", async (c) => {
-    if (resolveActor(c.req.raw).type === "agent") throw new OrbitError("forbidden");
+    if (actorOf(c).type === "agent") throw new OrbitError("forbidden");
     return json(202, await clientFor(c).update());
   });
 
-  app.get("/api/bootstrap", async (c) => json(200, await clientFor(c).bootstrap(queryHint(c))));
+  app.get("/api/bootstrap", async (c) => {
+    const answer = await clientFor(c).bootstrap(queryHint(c));
+    const actor = actorOf(c);
+    const host = options.host && actor.type !== "agent" ? await options.host(originals.get(c.req.raw) ?? c.req.raw, actor) : null;
+    return json(200, host ? { ...answer, host } : answer);
+  });
   app.get("/api/boards", async (c) => json(200, await clientFor(c).boards.list()));
   app.get("/api/sessions", async (c) => json(200, await clientFor(c).sessions({ since: query(c, "since") ?? undefined })));
 
@@ -212,7 +275,7 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
     const { repoBoardFromRequest } = await import("../commands/index.ts");
     const repo = repoBoardFromRequest(body.repo_board, body.repo_board_problem);
     const board = typeof body.board === "string" && body.board.trim() ? body.board.trim() : null;
-    const client = orbit.client(resolveActor(c.req.raw), { transport, shared: true, board, repo: repo ? { read: () => repo } : null });
+    const client = orbit.client(actorOf(c), { transport, shared: true, board, repo: repo ? { read: () => repo } : null, tab: tabOf(c) });
     const input: CommandInput = { json: Boolean(body.json), readOnly: Boolean(body.read_only) };
     if (Array.isArray(body.argv)) input.argv = body.argv.map((word) => asText(word));
     else input.command = asText(body.command);
@@ -226,7 +289,7 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
   // Opens Finder or Explorer on the server's machine, so the person can choose a folder there.
   // Its answer is a path on that machine, so an agent is refused.
   app.post("/api/system/pick-folder", async (c) => {
-    if (resolveActor(c.req.raw).type === "agent") throw new OrbitError("forbidden");
+    if (actorOf(c).type === "agent") throw new OrbitError("forbidden");
     const result = await orbit.host.pickFolder?.();
     if (!result || result.unsupported) throw new OrbitError("folder_picker_unavailable");
     return json(200, result);
@@ -403,17 +466,25 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
 
   app.get("/api/events/stream", async (c) => {
     const boardId = query(c, "board_id");
-    const rows = await orbit.context(resolveActor(c.req.raw)).store.boards.list();
+    const rows = await orbit.context(actorOf(c)).store.boards.list();
     if (boardId && !rows.some((row) => row.id === boardId)) return json(404, { error: "board_not_found" });
     const after = c.req.header("last-event-id") || query(c, "last_event_id");
-    return eventStream(orbit, boardId ? [boardId] : rows.map((row) => row.id), after ?? null, heartbeatMs, c.req.raw.signal);
+    return eventStream(orbit, actorOf(c), boardId ? [boardId] : rows.map((row) => row.id), after ?? null, heartbeatMs, c.req.raw.signal);
   });
 
   app.all("/api/*", () => json(404, { error: "not_found" }));
 
+  // MCP over Streamable HTTP: the same tools and answers as `orbit mcp`, as this request's actor.
+  app.all("/mcp", async (c) => {
+    const given = options.mcp;
+    if (!given) return json(404, { error: "not_found" });
+    mcp ??= import("../mcp/http.ts").then(({ createMcpHttp }) => createMcpHttp(orbit, { ...given, version: given.version ?? options.version ?? "" }));
+    return (await mcp).handle(c.req.raw, actorOf(c));
+  });
+
   app.on(["GET", "HEAD"], "/llms.txt", async (c) => {
     const { instanceLlmsTxt } = await import("../commands/agent-tools.ts");
-    const text = instanceLlmsTxt({ origin: requestOrigin(c.req.raw.headers), version: options.version ?? "" });
+    const text = instanceLlmsTxt({ origin: `${requestOrigin(c.req.raw.headers)}${basePath}`, version: options.version ?? "" });
     return new Response(c.req.method === "HEAD" ? null : text, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" } });
   });
 
@@ -423,7 +494,46 @@ export function createOrbitApp(orbit: Orbit, options: OrbitAppOptions = {}): Orb
     return found ?? new Response(null, { status: 404 });
   });
 
-  return { fetch: (request) => Promise.resolve(app.fetch(request)) };
+  /**
+   * The handler a host mounts: the base path taken off (a request outside it
+   * is 404; the bare prefix is sent to its folder, where the app's relative
+   * files resolve), the actor resolved once from the request as given, and a
+   * request resolved to no one refused before any route runs.
+   */
+  async function handle(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    let inner = request;
+    if (basePath) {
+      if (url.pathname === basePath) {
+        if (request.method !== "GET" && request.method !== "HEAD") return json(404, { error: "not_found" });
+        return new Response(null, { status: 308, headers: { Location: `${basePath}/${url.search}` } });
+      }
+      if (!url.pathname.startsWith(`${basePath}/`)) return json(404, { error: "not_found" });
+      url.pathname = url.pathname.slice(basePath.length);
+      const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== null;
+      inner = new Request(url, { method: request.method, headers: request.headers, signal: request.signal, ...(hasBody ? { body: request.body, duplex: "half" } : {}) });
+    }
+    // Whether a route acts is read from the path the router will match (percent-decoded), as the
+    // cross-site guard reads it: /%61pi/... is the API.
+    const routed = getPath(inner);
+    if (needsActor(routed) && !isCrossSiteRequest(request.headers)) {
+      const actor = await resolveActor(request, routed);
+      if (!actor) {
+        log(`Orbit: 401 unauthorized on ${request.method} ${url.pathname}`); // as sent, still encoded
+        return json(401, { error: "unauthorized", message: "Sign in, or send an agent token as Authorization: Bearer <token>." }, { "WWW-Authenticate": "Bearer" });
+      }
+      actors.set(inner, actor);
+    }
+    originals.set(inner, request);
+    return app.fetch(inner);
+  }
+
+  return {
+    fetch: handle,
+    close: async () => {
+      if (mcp) await (await mcp).close();
+    }
+  };
 }
 
 /**
@@ -466,7 +576,7 @@ const frame = (change: BoardChange): Uint8Array => encoder.encode(`id: ${change.
  * (the app, MCP, the CLI), as server-sent events. With an event id to
  * resume from, the events after it come first (up to 200).
  */
-function eventStream(orbit: Orbit, boardIds: Id[], after: string | null, heartbeatMs: number, signal: AbortSignal): Response {
+function eventStream(orbit: Orbit, actor: Actor, boardIds: Id[], after: string | null, heartbeatMs: number, signal: AbortSignal): Response {
   const stops: (() => void)[] = [];
   let timer: ReturnType<typeof setInterval> | null = null;
   const stop = (): void => {
@@ -497,7 +607,7 @@ function eventStream(orbit: Orbit, boardIds: Id[], after: string | null, heartbe
       if (after && boardIds.length === 1 && boardIds[0]) {
         const boardId = boardIds[0];
         try {
-          const data = await orbit.context(localOwnerActor()).store.board(boardId);
+          const data = await orbit.context(actor).store.board(boardId);
           const missed: OrbitEvent[] = await data.read((r) => r.events.after(after, 200));
           for (const event of missed) send(changeOf(boardId, event));
         } catch {

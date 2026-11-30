@@ -37,11 +37,11 @@ importers:
         specifier: 0.2.4
         version: 0.2.4(@babel/core@8.0.9)(@babel/runtime@7.29.10)(rolldown@1.2.15)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.25.12))
       '@starlove/ui':
-        specifier: ^3.4.1
-        version: 3.4.1
+        specifier: ^3.4.2
+        version: 3.4.2
       '@starlove/ui-react':
-        specifier: 3.4.1
-        version: 3.4.1(react@19.3.1)(sonner@2.0.8(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: 3.4.2
+        version: 3.4.2(react@19.3.1)(sonner@2.0.8(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
@@ -677,8 +677,8 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@starlove/ui-react@3.4.1':
-    resolution: {integrity: sha512-LdLBgfQ9UtrP3qbvH1JJWO20JU+qEmkBjtL7C0zzthrijyJGeF8IC80DabbgQ+fR3decQ5IkkmE6Cp7YgABF3A==}
+  '@starlove/ui-react@3.4.2':
+    resolution: {integrity: sha512-yrVw/lqN7hJBPu/Cm9jVvVrRda4MUG1mVE+7kEemhuKWYtOxdSyyKXAYScVoCWtqJNr8MuIPdVf+73y0Gp4myA==}
     peerDependencies:
       react: '>=18'
       sonner: '>=1.7'
@@ -686,8 +686,8 @@ packages:
       sonner:
         optional: true
 
-  '@starlove/ui@3.4.1':
-    resolution: {integrity: sha512-rCBsghiagQT5F681E1xG1N21mGwvB0zQJXp+5Yd6Pp4PfXVkcWsi8A1S4tgo4MxUfOALql/FTzGfsaIv526WLg==}
+  '@starlove/ui@3.4.2':
+    resolution: {integrity: sha512-br5k7mjEcEpeFg6AnpVvTP6pKi5TZhjRELcb/NznYIs8YHKecHwAMDZfrMyvoXwRIrLl91qp2FX+jap2rUb0dA==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -2109,14 +2109,14 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@starlove/ui-react@3.4.1(react@19.3.1)(sonner@2.0.8(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
+  '@starlove/ui-react@3.4.2(react@19.3.1)(sonner@2.0.8(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
-      '@starlove/ui': 3.4.1
+      '@starlove/ui': 3.4.2
       react: 19.3.1
     optionalDependencies:
       sonner: 2.0.8(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  '@starlove/ui@3.4.1': {}
+  '@starlove/ui@3.4.2': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:

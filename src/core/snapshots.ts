@@ -77,14 +77,14 @@ export async function exportBoard(c: BoardCtx, options: { includeAttachments?: b
 
 /** The export in `raw`, read and checked: a Trello export becomes one first. */
 async function readSnapshot(c: Ctx, raw: unknown, target: { id?: string; slug?: string }): Promise<Snapshot> {
-  const { BoardIn, SnapshotIn } = await import("./snapshot-schema.ts");
+  const { boardOf, SnapshotIn } = await import("./snapshot-schema.ts");
   const source = looksLikeTrello(raw) ? trelloToSnapshot(raw, target, c.clock, c.ids) : raw;
   const parsed = SnapshotIn.safeParse(source);
   if (!parsed.success) throw new OrbitError("invalid_import_snapshot");
   if (parsed.data.board === undefined || parsed.data.board === null) throw new OrbitError("snapshot_missing_board");
-  const board = BoardIn.safeParse(parsed.data.board);
-  if (!board.success) throw new OrbitError("invalid_import_snapshot");
-  return { ...parsed.data, board: board.data };
+  const board = boardOf(parsed.data.board, () => c.ids.next());
+  if (!board) throw new OrbitError("invalid_import_snapshot");
+  return { ...parsed.data, board };
 }
 
 export interface ImportInput {
@@ -124,7 +124,8 @@ function boardRecord(c: Ctx, snapshot: Snapshot, boardId: Id, slug: string, name
     agent_instructions: b.agent_instructions,
     ai_enabled: b.ai_enabled === 0 ? 0 : 1,
     created_at: b.created_at ?? now,
-    updated_at: b.updated_at ?? now
+    updated_at: b.updated_at ?? now,
+    links: b.links ?? null
   };
 }
 
@@ -346,10 +347,13 @@ export async function importReplacing(c: BoardCtx, input: ImportInput): Promise<
     throw new OrbitError("import_would_delete_hidden_comments", { message });
   }
   await c.store.backups?.board(c.board.id, "pre-import-replace");
+  // A file without the key (an older Orbit's export) says nothing about the links, so the board keeps its own.
+  const keepOwn = !Object.hasOwn(snapshot.board, "links");
   const board = boardRecord(c, snapshot, c.board.id, c.board.slug, snapshot.board.name || c.board.name);
   const own = (snapshot.board as { id?: unknown }).id === c.board.id;
   const cross = await plannedCrossLinks(c, snapshot, board.id, own);
   await c.data.write(async (w) => {
+    if (keepOwn) board.links = (await w.board.get()).links;
     await w.clear();
     await w.board.set(board);
     await writeRecords(w, c, snapshot, board.id);

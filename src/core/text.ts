@@ -43,6 +43,17 @@ export function cleanName(value: unknown): string {
     .trim();
 }
 
+/**
+ * A name an actor gives itself, as one clean line: `cleanName`, with the
+ * bidi controls taken out first (U+061C, U+200E, U+200F, U+202A to U+202E,
+ * U+2066 to U+2069), which could flip how the name and the text after it
+ * read on screen. A person's own text (a card's title, a lane's name) keeps
+ * its rules, since a right-to-left writer may need those marks.
+ */
+export function cleanActorName(value: unknown): string {
+  return cleanName(asText(value ?? "").replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ""));
+}
+
 /** A string with something in it, trimmed; otherwise `missing_<field>`. */
 export function requiredString(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim() === "") throw new OrbitError(`missing_${field}` as ErrorCode);

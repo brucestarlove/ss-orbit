@@ -27,8 +27,30 @@ export interface BootstrapTicket extends TicketView {
   waiting_on?: CrossCard[];
 }
 
+/**
+ * What a host with accounts adds to the person's app (never to an agent's):
+ * who is signed in, and its own links, shown as an account menu. Absent on a
+ * computer and in the browser edition. Every link is the host's own address.
+ */
+export interface OrbitHost {
+  /** The signed-in person as the host names them, and a short line under it (their plan). */
+  account: { name: string; detail?: string };
+  /** The host's account page (agent tokens, your data). */
+  account_url?: string;
+  /** Where to get more room (the plan's upgrade). */
+  upgrade_url?: string;
+  /** The host's help. */
+  help_url?: string;
+  /** The host's own home (the Suite's home page): where the quick menu's Suite link goes, in this tab. */
+  home_url?: string;
+  /** Signing out: a form posted to `url` with these fields (a CSRF token). */
+  sign_out?: { url: string; fields?: Record<string, string> };
+}
+
 export interface Bootstrap {
   actor: PublicActor;
+  /** The host's account and links (OrbitHost); only for a person, only where a host gives them. */
+  host?: OrbitHost;
   active_board_id?: Id;
   /**
    * Where the board's data is, for the person's own app; empty for an agent.
@@ -55,7 +77,8 @@ function summary(row: RegisteredBoard): Board {
     agent_instructions: "",
     ai_enabled: 0,
     created_at: row.created_at,
-    updated_at: row.updated_at
+    updated_at: row.updated_at,
+    links: null
   };
 }
 

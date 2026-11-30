@@ -29,10 +29,11 @@ import type { ConfigStorage } from "./config.ts";
 import { EditLayout } from "./EditLayout.tsx";
 import { Icon } from "./icons.tsx";
 import { MenuContext } from "./menu-context.ts";
-import { NewCard } from "./NewCard.tsx";
 import type { Menu } from "./menu-context.ts";
 import type { QuickMenuAdapter } from "./model.ts";
 import { QM, cssVars } from "./parts.tsx";
+import { SuiteLink } from "./SuiteLink.tsx";
+import { ThemeButton } from "./ThemeButton.tsx";
 import { ColumnsLayout, TabsLayout } from "./Sections.tsx";
 import { defaultStorage, initialState, viewOf } from "./state.ts";
 import type { MenuState, Update } from "./state.ts";
@@ -109,7 +110,6 @@ export function QuickMenuCard({ adapter, open, onClose, opener, ...rest }: Quick
         aria-labelledby={`${cardId}-title`}
         hidden={!shown}
         data-mode={view.mode}
-        data-focus-field={adapter.capture?.focusField ? "" : undefined}
         style={top}
         onClickCapture={swipe.clickCapture}
       >
@@ -121,11 +121,13 @@ export function QuickMenuCard({ adapter, open, onClose, opener, ...rest }: Quick
                 Quick menu
               </h2>
               <p className="qm-here-name">
-                <span className="qm-here-board">{board?.name || "No board open"}</span> <span className="qm-here-place">{adapter.placeLabel}</span>
+                <span className="qm-here-board">{board?.name || "No board open"}</span>
               </p>
             </div>
           </div>
           <div className="qm-head-actions">
+            <SuiteLink />
+            <ThemeButton announce={announce} />
             <button {...QM} className="qm-text-btn" data-act="edit" data-fk="edit" aria-pressed={s.editing} onClick={actions.toggleEdit}>
               {s.editing ? "Done" : "Edit"}
             </button>
@@ -134,17 +136,13 @@ export function QuickMenuCard({ adapter, open, onClose, opener, ...rest }: Quick
             </button>
           </div>
         </div>
-        {adapter.capture ? <NewCard capture={adapter.capture} /> : null}
+        {adapter.headRow}
         <div className="qm-main">{s.editing ? <EditLayout /> : view.mode === "phone" ? <TabsLayout /> : <ColumnsLayout />}</div>
         <div className="qm-toast-slot">
           {s.toast && (
             <div key="toast" data-k="toast" className="qm-toast">
               <span className="qm-toast-text">{s.toast.text}</span>
-              {s.toast.card ? (
-                <button {...QM} className="qm-link-btn" data-act="open-card" data-fk="open-card" onClick={() => actions.openCaptured(s.toast?.card)}>
-                  Open
-                </button>
-              ) : s.toast.undo ? (
+              {s.toast.undo ? (
                 <button {...QM} className="qm-link-btn" data-act="undo" data-fk="undo" onClick={actions.undo}>
                   Undo
                 </button>

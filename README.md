@@ -196,7 +196,9 @@ WantedBy=multi-user.target
 
 Then run `systemctl enable --now orbit` and check it with `curl http://127.0.0.1:13701/api/health`. Its logs are in `journalctl -u orbit`. Boards live in `/var/lib/orbit`: back up that whole folder.
 
-Orbit listens on 127.0.0.1 only. Reach it through a private tunnel, never a public address: `ssh -N -L 13701:127.0.0.1:13701 you@server`, then open `http://localhost:13701`; or, on a tailnet, `tailscale serve --bg --https=13701 http://127.0.0.1:13701` (never Funnel). Agents on the server talk to it over HTTP: `ORBIT_MODE=remote ORBIT_API_URL=http://127.0.0.1:13701 orbit mcp`, or the same variables for the `orbit` command.
+Orbit listens on 127.0.0.1 only. Reach it through a private tunnel, never a public address: `ssh -N -L 13701:127.0.0.1:13701 you@server`, then open `http://localhost:13701`; or, on a tailnet, `tailscale serve --bg --https=13701 http://127.0.0.1:13701` (never Funnel). Agents on the server talk to it over HTTP: `ORBIT_MODE=remote ORBIT_API_URL=http://127.0.0.1:13701 orbit mcp`, or the same variables for the `orbit` command. An app that takes a remote MCP server connects to `http://127.0.0.1:13701/mcp?agent=<your name>`, which names it on the board ([MCP setup](docs/MCP_SETUP.md) has the rest).
+
+Behind a reverse proxy that serves Orbit under a path and keeps that path in the request (`https://example.com/orbit/...` reaching Orbit as `/orbit/...`), set `ORBIT_BASE_PATH=/orbit`: the app, the API, `/mcp` and `llms.txt` all answer under it, and anything outside it answers 404. A proxy that strips the path needs nothing: the web app finds its API from the page's own address.
 
 To update Orbit, run `npm install -g @starlove/orbit@latest`, then `systemctl restart orbit`. Take Node's security releases as they come, the same way you installed Node, then restart the service.
 

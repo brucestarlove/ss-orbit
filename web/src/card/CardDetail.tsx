@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
+import { showLane } from "../board/show-lane.ts";
 import { DrawerShell } from "../drawer/Drawer.tsx";
 import { canonicalTicketType, cleanText, formatDateDetail, priorityKeyFor, priorityLabel, stateClassFor, ticketLabel, typeLabelLong } from "../lib/format.ts";
 import { markRead } from "../lib/unread.ts";
@@ -40,6 +41,9 @@ export function CardDetail({ ticketId }: { ticketId: string }) {
   // Bumped to read the drawer's parts again after a write that doesn't change the card itself.
   const [reads, setReads] = useState(0);
   const loaded = useRef(false);
+  // On a phone the board rests on one lane: opening a card, or moving it here, brings its lane into view.
+  const laneId = fromBoard?.state_id;
+  useEffect(() => showLane(laneId ?? ""), [laneId]);
 
   useEffect(() => {
     // The board comes first: until it's read, there's no board to ask about the card.

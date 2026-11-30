@@ -22,7 +22,8 @@ const board = {
   agent_instructions: "",
   ai_enabled: 1 as const,
   created_at: "2026-01-01T00:00:00.000Z",
-  updated_at: "2026-01-01T00:00:00.000Z"
+  updated_at: "2026-01-01T00:00:00.000Z",
+  links: null
 };
 const lane = { id: "s1", board_id: "b1", name: "Todo", position: 0, is_default: 1 as const, role: null, created_at: board.created_at };
 const card = (id: string) => ({

@@ -46,6 +46,20 @@ export interface Board {
   ai_enabled: Flag;
   created_at: Timestamp;
   updated_at: Timestamp;
+  /**
+   * The links people keep on the board (the quick menu's Related Links), in
+   * their order; null while they were never changed, which the app shows as
+   * its default list. Only a person changes them (`src/core/links.ts` says
+   * what a list may hold).
+   */
+  links: BoardLink[] | null;
+}
+
+/** One of a board's links: a name and an http or https address. */
+export interface BoardLink {
+  id: string;
+  name: string;
+  url: string;
 }
 
 /**
@@ -263,25 +277,57 @@ export interface BoardChange {
   type: OrbitEvent["type"];
   ticket_id: Id | null;
   board_id: Id;
+  /** The actor's name. */
   actor: string;
+  /** Who made it, by id and type: what tells two actors with one name apart. */
+  actor_id: string;
+  actor_type: "human" | "agent";
+  /** The tab a person's write came from, when the web app sent one; a tab skips its own. */
+  tab?: string;
   data: Record<string, unknown>;
   timestamp: Timestamp;
 }
 
+/** The keys every event's data carries about who made it, beside what the event itself says. */
+export const WHO_KEYS: readonly string[] = ["actor_type", "actor_id", "tab"];
+
+/**
+ * Who made an event, by type and id, as `record()` writes them. An event
+ * without them (from an older Orbit) reads as a person when it is by `local`
+ * (Orbit's own owner), by the asker (matched by name, all an old event has),
+ * or a person's comment, and as an agent otherwise, its name standing for its
+ * id.
+ */
+export function eventWho(event: Pick<OrbitEvent, "actor" | "type">, data: Record<string, unknown>, asker?: { id: string; name: string }): { type: "human" | "agent"; id: string } {
+  const isAsker = asker !== undefined && event.actor === asker.name;
+  let type: "human" | "agent" = "agent";
+  if (data.actor_type === "human" || data.actor_type === "agent") type = data.actor_type;
+  else if (isAsker || event.actor === "local" || (event.type === "comment_created" && data.kind === "human_comment")) type = "human";
+  const id = typeof data.actor_id === "string" && data.actor_id ? data.actor_id : isAsker ? asker.id : event.actor;
+  return { type, id };
+}
+
 /** The change a stored event announces. Unreadable data announces as `{}`. */
 export function changeOf(boardId: Id, event: OrbitEvent): BoardChange {
-  return {
+  const data = parseData(event.body_json);
+  const who = eventWho(event, data);
+  const change: BoardChange = {
     id: event.id,
     type: event.type,
     ticket_id: event.ticket_id,
     board_id: boardId,
     actor: event.actor,
-    data: parseData(event.body_json),
+    actor_id: who.id,
+    actor_type: who.type,
+    data,
     timestamp: event.created_at
   };
+  if (typeof data.tab === "string" && data.tab) change.tab = data.tab;
+  return change;
 }
 
-function parseData(json: string): Record<string, unknown> {
+/** An event's data: its JSON body as an object, `{}` when it isn't one. */
+export function parseData(json: string): Record<string, unknown> {
   try {
     const value: unknown = JSON.parse(json || "{}");
     return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};

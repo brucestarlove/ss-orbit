@@ -13,7 +13,7 @@ import { OrbitError } from "../../core/errors.ts";
 import { changeOf } from "../../core/model.ts";
 import type { BoardChange, Id, RegisteredBoard } from "../../core/model.ts";
 import type { BoardDirectory, BoardStore, BoardWriter, OrbitStore } from "../../store/types.ts";
-import { byCodePoint, emptyTables, reader, writer } from "./board.ts";
+import { byCodePoint, copyBoard, emptyTables, reader, writer } from "./board.ts";
 import type { Tables, WriteLog } from "./board.ts";
 
 const yieldTurn = (): Promise<void> => Promise.resolve();
@@ -172,7 +172,7 @@ function directory(data: MemoryData): BoardDirectory {
         if (data.entry(board.id) || data.tables.has(board.id)) throw new OrbitError("duplicate_id");
         if (data.slugTaken(board.slug, board.id)) throw new OrbitError("board_slug_taken");
         const base = emptyTables();
-        base.board = { ...board };
+        base.board = copyBoard(board);
         const { draft, log } = await runWrite(data, board.id, base, seed);
         const entry: RegisteredBoard = {
           id: board.id,

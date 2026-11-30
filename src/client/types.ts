@@ -82,6 +82,11 @@ export type StreamState = "connecting" | "live" | "down";
 export interface ChangesOptions {
   /** Told each time the stream's state changes. In process, it is live at once and stays so. */
   onState?: (state: StreamState) => void;
+  /**
+   * The id of the last change already heard: where the changes are replayed
+   * (a server's stream), what came after it arrives first. Ignored elsewhere.
+   */
+  after?: string | null;
 }
 
 /**

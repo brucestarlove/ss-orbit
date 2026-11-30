@@ -144,6 +144,7 @@ function boardRecord(id: Id, slug: string, over: Partial<Board> = {}): Board {
     ai_enabled: 1,
     created_at: at(0),
     updated_at: at(0),
+    links: null,
     ...over
   };
 }
@@ -1091,6 +1092,55 @@ export const storeConformanceCases: ConformanceCase[] = [
     }
   },
 
+  // A board's links
+
+  {
+    name: "keeps a board's links: null until set, kept by an update without them and by clear() then set, cleared by update({ links: null })",
+    async run(harness) {
+      await usingTwo(harness, async (store, other) => {
+        const { board } = await makeBoard(store, "harbor", "b1");
+        const far = await other.board("b1");
+        const linksHere = (): Promise<unknown> => board.read(async (r) => (await r.board.get()).links);
+        const linksThere = (): Promise<unknown> => far.read(async (r) => (await r.board.get()).links);
+        const list = [
+          { id: "l1", name: "Docs", url: "https://example.com/docs" },
+          { id: "l2", name: "Chart", url: "http://example.org/chart?a=1" }
+        ];
+        const second = { id: "l2", name: "Chart", url: "http://example.org/chart?a=1" };
+        assertEqual(await linksHere(), null, "a new board's links");
+        // A record from before boards had links, as an older caller hands it in.
+        const older: Partial<Board> = boardRecord("b1", "harbor", { name: "Older" });
+        delete older.links;
+        await board.write((w) => w.board.set(older as Board));
+        assertEqual(await linksThere(), null, "a record without links reads null");
+        await board.write((w) => w.board.set(boardRecord("b1", "harbor", { links: list.map((link) => ({ ...link })) })));
+        assertEqual(await linksThere(), list, "a list set, through another store");
+        const updated = await board.write((w) => w.board.update({ name: "Harbor Lights", updated_at: at(10) }));
+        assertEqual(updated.links, list, "update() without links answers the list");
+        assertEqual(await linksThere(), list, "an update without links leaves them, through another store");
+        const read = await board.read((r) => r.board.get());
+        if (read.links?.[0]) read.links[0].name = "Changed";
+        read.links?.push({ id: "l9", name: "Extra", url: "https://example.net/" });
+        assertEqual(await linksHere(), list, "a read's list is a copy: changing it changes nothing stored");
+        await board.write(async (w) => {
+          await w.clear();
+          await w.board.set(boardRecord("b1", "harbor", { links: [{ ...second }] }));
+        });
+        assertEqual(await linksThere(), [second], "clear() then set keeps the new record's list");
+        await board.write(async (w) => {
+          await w.clear();
+          await w.board.set(boardRecord("b1", "harbor"));
+        });
+        assertEqual(await linksThere(), null, "clear() then set of a record with none leaves nothing of the old list");
+        await board.write((w) => w.board.update({ links: list.map((link) => ({ ...link })) }));
+        assertEqual(await linksThere(), list, "update({ links }) alone, through another store");
+        const cleared = await board.write((w) => w.board.update({ links: null }));
+        assertEqual(cleared.links, null, "update({ links: null }) answers null");
+        assertEqual([await linksHere(), await linksThere()], [null, null], "update({ links: null }) clears them, through both stores");
+      });
+    }
+  },
+
   // Cross-board relations
 
   {
@@ -1433,8 +1483,8 @@ export const storeConformanceCases: ConformanceCase[] = [
         await otherBoard.write((w) => w.events.append(eventRecord("elsewhere", null)));
         await eventually(() => mine.length >= 3 && theirs.length >= 3, "both stores hear all three");
         assertEqual(mine.slice(0, 2), [
-          { id: "e1", type: "ticket_created", ticket_id: "t1", board_id: "b1", actor: "crea", data: { title: "One" }, timestamp: at(1) },
-          { id: "e2", type: "board_updated", ticket_id: null, board_id: "b1", actor: "local", data: {}, timestamp: at(2) }
+          { id: "e1", type: "ticket_created", ticket_id: "t1", board_id: "b1", actor: "crea", actor_id: "crea", actor_type: "agent", data: { title: "One" }, timestamp: at(1) },
+          { id: "e2", type: "board_updated", ticket_id: null, board_id: "b1", actor: "local", actor_id: "local", actor_type: "human", data: {}, timestamp: at(2) }
         ], "the changes, data parsed (unreadable data as {})");
         assertEqual(mine.map((change) => change.id), ["e1", "e2", "e3"], "this store hears its writes and the other store's, in order");
         assertEqual(theirs, ["e1", "e2", "e3"], "the other store hears them too");
@@ -1444,6 +1494,40 @@ export const storeConformanceCases: ConformanceCase[] = [
         await pause(50);
         assertEqual(mine.length, 3, "nothing after unsubscribing");
         assertEqual(theirs, ["e1", "e2", "e3", "e4"], "never another board's events, never twice");
+        stopTheirs();
+      });
+    }
+  },
+  {
+    name: "watch() gives each change its actor_id and actor_type, the event's own words first",
+    async run(harness) {
+      await usingTwo(harness, async (here, there) => {
+        const { board, todo } = await makeBoard(here, "harbor", "b1");
+        const farBoard = await there.board("b1");
+        const mine: BoardChange[] = [];
+        const theirs: BoardChange[] = [];
+        const stopMine = board.watch((change) => mine.push(change));
+        const stopTheirs = farBoard.watch((change) => theirs.push(change));
+        await board.write(async (w) => {
+          await w.tickets.create(newTicket("t1", "b1", todo));
+          // As record() writes them: the actor's id and type in the body, which win over the name's reading.
+          await w.events.append(eventRecord("e1", "t1", { type: "ticket_updated", actor: "Robin", body_json: '{"fields":["title"],"actor_id":"person-7","actor_type":"human"}', created_at: at(1) }));
+          await w.events.append(eventRecord("e2", null, { type: "board_updated", actor: "local", body_json: '{"actor_id":"agent-3","actor_type":"agent"}', created_at: at(2) }));
+          // Older events without them: a person's comment reads as a person, any other name as an agent.
+          await w.events.append(eventRecord("e3", "t1", { type: "comment_created", actor: "Robin", body_json: '{"kind":"human_comment"}', created_at: at(3) }));
+          await w.events.append(eventRecord("e4", "t1", { type: "ticket_moved", actor: "Mira", body_json: "{}", created_at: at(4) }));
+        });
+        await eventually(() => mine.length >= 4 && theirs.length >= 4, "both stores hear all four");
+        const who = (changes: BoardChange[]): unknown => changes.map(({ id, actor, actor_id, actor_type }) => ({ id, actor, actor_id, actor_type }));
+        const expected = [
+          { id: "e1", actor: "Robin", actor_id: "person-7", actor_type: "human" },
+          { id: "e2", actor: "local", actor_id: "agent-3", actor_type: "agent" },
+          { id: "e3", actor: "Robin", actor_id: "Robin", actor_type: "human" },
+          { id: "e4", actor: "Mira", actor_id: "Mira", actor_type: "agent" }
+        ];
+        assertEqual(who(mine), expected, "who made each change, through this store");
+        assertEqual(who(theirs), expected, "who made each change, through another store");
+        stopMine();
         stopTheirs();
       });
     }

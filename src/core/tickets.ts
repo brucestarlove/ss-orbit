@@ -358,21 +358,37 @@ export async function setCommentHidden(c: BoardCtx, ticketId: Id, commentId: Id,
 /** One event of a card's history, its data parsed as `body`. */
 export type HistoryEntry = OrbitEvent & { body: unknown };
 
+/** A change of a card's title, as its history tells it: `body` holds `from` (null when no earlier title is on record) and `to`. */
+export const TITLE_CHANGED = "title_changed";
+
 /**
- * A card's moves between lanes, oldest first: moves, takes that moved it (into
- * In Progress), asks and finishes, each event's data parsed as `body`.
+ * A card's moves between lanes and changes of title, oldest first: moves,
+ * takes that moved it (into In Progress), asks and finishes, each event's data
+ * parsed as `body`. A change of title is read from the card's edits, its
+ * earlier title being the one the event before it left, so cards edited before
+ * history showed titles tell theirs too.
  */
 export async function ticketHistory(c: BoardCtx, ticketId: Id): Promise<HistoryEntry[]> {
   const lanes = ["state_changed", "agent_claimed", "checkpoint_requested", "agent_completed"];
   return c.data.read(async (r) => {
     await ticketOn(r, ticketId);
-    const events = await r.events.list({ ticketId, types: [...lanes, MOVED_IN, MOVED_HISTORY] });
-    // A moved card's history from its earlier board reads as it was there.
+    const events = await r.events.list({ ticketId, types: [...lanes, MOVED_IN, MOVED_HISTORY, "ticket_created", "ticket_updated"] });
+    let title: string | null = null;
     const entries = events.flatMap((event): HistoryEntry[] => {
-      if (event.type !== MOVED_HISTORY) return [{ ...event, body: JSON.parse(event.body_json) as unknown }];
-      const kept = bodyOf(event.body_json);
-      const type = asText(kept.type);
-      return lanes.includes(type) ? [{ ...event, type, body: kept.body ?? {} }] : [];
+      // A moved card's history from its earlier board reads as it was there.
+      const kept = event.type === MOVED_HISTORY ? bodyOf(event.body_json) : null;
+      const type = kept ? asText(kept.type) : event.type;
+      const body: unknown = kept ? (kept.body ?? {}) : JSON.parse(event.body_json);
+      if (type === "ticket_created" || type === "ticket_updated") {
+        const data = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+        const to = data.title;
+        if (typeof to !== "string" || !to) return [];
+        const from = title;
+        title = to;
+        if (type === "ticket_created" || from === to) return [];
+        return [{ ...event, type: TITLE_CHANGED, body: { from, to, actor_type: data.actor_type, actor_id: data.actor_id } }];
+      }
+      return kept && !lanes.includes(type) ? [] : [{ ...event, type, body }];
     });
     // A take that left the card where it was (a takeover in place) moved nothing.
     return entries.filter((entry) => entry.type !== "agent_claimed" || movedLanes(entry.body));

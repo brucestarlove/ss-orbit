@@ -12,6 +12,11 @@
  * - additive changes stay version 1; a breaking change is version 2;
  * - an app that meets a version newer than it knows shows its defaults and
  *   never writes, so it can't clobber the newer copy.
+ *
+ * Section ids are stored names, never titles: `pinned` is shown as Pinned
+ * Boards, `recent` as Recent Boards, and `nebula` as Related Links. The links
+ * section began as one fixed Nebula row, and every saved arrangement already
+ * names it `nebula`, so the id stays and only the words changed.
  */
 
 export const CONFIG_KEY = "starscape.quickMenu.config";
@@ -53,8 +58,22 @@ export interface Dismissal {
 /** localStorage, or anything with its two methods; null when there is none. */
 export type ConfigStorage = Pick<Storage, "getItem" | "setItem"> | null;
 
-/** The sections this app shows, in 2.0's default arrangement (`sections: null`). */
+/** The sections this app shows in its default arrangement (`sections: null`). */
 const DEFAULT_SECTIONS: readonly Section[] = [
+  { id: "sessions", visible: true, column: 1 },
+  { id: "pinned", visible: true, column: 2 },
+  { id: "recent", visible: true, column: 2 },
+  { id: "nebula", visible: true, column: 3 }
+];
+
+/**
+ * The default before the boards moved to one column. A saved arrangement
+ * that is exactly this, written by an earlier build that saved its default
+ * whole, was never the person's own choice, so it shows as today's default.
+ * Any other saved arrangement is theirs, and sections it lacks take their
+ * place from this list, as they always did.
+ */
+const EARLIER_DEFAULT: readonly Section[] = [
   { id: "sessions", visible: true, column: 1 },
   { id: "pinned", visible: true, column: 2 },
   { id: "nebula", visible: true, column: 2 },
@@ -65,6 +84,17 @@ const isKnown = (value: unknown): value is SectionId => DEFAULT_SECTIONS.some((s
 const isColumn = (value: unknown): value is Column => value === 1 || value === 2 || value === 3;
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const asArray = (value: unknown): unknown[] | null => (Array.isArray(value) ? (value as unknown[]) : null);
+
+/** Exactly the earlier default: its four ids in order, its columns, all visible, and no other field or entry. */
+function isEarlierDefault(stored: unknown[]): boolean {
+  if (stored.length !== EARLIER_DEFAULT.length) return false;
+  return EARLIER_DEFAULT.every((want, i) => {
+    const entry = stored[i];
+    if (!isObject(entry)) return false;
+    const keys = Object.keys(entry);
+    return keys.length === 3 && entry.id === want.id && entry.visible === true && entry.column === want.column;
+  });
+}
 
 export function defaultSections(): Section[] {
   return DEFAULT_SECTIONS.map((s) => ({ ...s }));
@@ -129,10 +159,12 @@ export function updateConfig(storage: ConfigStorage, change: (doc: ConfigDoc) =>
 /**
  * The sections to show, in order: the stored arrangement's known sections
  * (each a copy, unknown fields kept), then any known section it lacks, with
- * its default. Unknown ids stay in the document and aren't shown.
+ * its default. Unknown ids stay in the document and aren't shown. The
+ * earlier default, stored whole, shows as today's; nothing is rewritten
+ * until the person changes the arrangement.
  */
 export function sectionsOf(doc: ConfigDoc): Section[] {
-  if (!Array.isArray(doc.sections)) return defaultSections();
+  if (!Array.isArray(doc.sections) || isEarlierDefault(doc.sections)) return defaultSections();
   const seen = new Set<SectionId>();
   const out: Section[] = [];
   for (const entry of doc.sections) {
@@ -140,10 +172,10 @@ export function sectionsOf(doc: ConfigDoc): Section[] {
     const id = entry.id;
     if (!isKnown(id) || seen.has(id)) continue;
     seen.add(id);
-    const fallback = DEFAULT_SECTIONS.find((s) => s.id === id)?.column ?? 1;
+    const fallback = EARLIER_DEFAULT.find((s) => s.id === id)?.column ?? 1;
     out.push({ ...entry, id, visible: entry.visible !== false, column: isColumn(entry.column) ? entry.column : fallback });
   }
-  for (const s of DEFAULT_SECTIONS) if (!seen.has(s.id)) out.push({ ...s });
+  for (const s of EARLIER_DEFAULT) if (!seen.has(s.id)) out.push({ ...s });
   return out;
 }
 

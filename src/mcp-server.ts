@@ -1,31 +1,25 @@
 /**
- * `orbit mcp`: the board commands for an MCP app over stdio, on the MCP SDK's
- * low-level Server. Two tools take a command line (orbit_read refuses
- * anything that writes), and the guide is a resource. Local mode runs Orbit
- * in this process on the data folder; remote mode (ORBIT_MODE=remote) sends
- * each command to ORBIT_API_URL. Either way the repo's orbit.json is read
- * where the server runs, or in the folder `--cwd` names.
+ * `orbit mcp`: the board commands for an MCP app over stdio (the server is
+ * ./mcp/server.ts, shared with the HTTP app's /mcp). Local mode runs Orbit in
+ * this process on the data folder; remote mode (ORBIT_MODE=remote) sends each
+ * command to ORBIT_API_URL, with ORBIT_API_TOKEN as its Bearer token when the
+ * Orbit there has accounts. Either way the repo's orbit.json is read where
+ * the server runs, or in the folder `--cwd` names.
  */
 
 import "./quiet-sqlite-warning.ts";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { ProtocolError, ProtocolErrorCode, ResourceNotFoundError, Server } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { namedAgentActor } from "./core/actors.ts";
-import { ORBIT_COMMAND_INSTRUCTIONS, commandTools } from "./commands/agent-tools.ts";
 import type { OrbitClient } from "./client/types.ts";
-import { readEnv } from "./node/env.ts";
+import { createMcpServer } from "./mcp/server.ts";
+import { readEnv, remoteFetch, remoteHeaders, remoteUrlProblem } from "./node/env.ts";
 import { PACKAGE_ROOT, openLocalOrbit, packageVersion } from "./node/local.ts";
 import { readRepoBoard, repoSourceAt } from "./node/repo-board.ts";
 
-const GUIDE = {
-  uri: "orbit://guide",
-  name: "orbit-guide",
-  title: "Orbit agent guide",
-  description: "How to work Orbit cards, fields, blockers, Journal, and the HTTP API.",
-  mimeType: "text/markdown"
-};
+/** The agent guide, as the MCP resource serves it. */
+export const readAgentGuide = (): string => readFileSync(join(PACKAGE_ROOT, "docs", "AGENT_GUIDE.md"), "utf8");
 
 /** Where to read the repo's orbit.json: where `orbit mcp` runs, or the folder `--cwd <dir>` names. */
 function repoDir(args: string[]): string {
@@ -43,10 +37,13 @@ async function openClient(): Promise<{ client: OrbitClient; close: () => Promise
   const dir = repoDir(process.argv.slice(2));
   if (env.mode === "remote") {
     if (!env.apiUrl) throw new Error("ORBIT_MODE=remote requires ORBIT_API_URL.");
+    const problem = remoteUrlProblem(env);
+    if (problem) throw new Error(problem);
     const { createHttpClient } = await import("./client/http.ts");
     const client = createHttpClient({
       baseUrl: env.apiUrl,
-      headers: { "x-orbit-actor-type": "agent", "x-orbit-agent-name": env.agentName },
+      fetch: remoteFetch(env.apiUrl),
+      headers: remoteHeaders(env),
       board: env.board,
       repo: () => readRepoBoard(dir)
     });
@@ -69,39 +66,7 @@ export async function runMcpServer(): Promise<void> {
     }
   }
   const { client, close } = await openClient();
-  const tools = commandTools();
-  let guide: string | null = null;
-  const guideText = (): string => (guide ??= readFileSync(join(PACKAGE_ROOT, "docs", "AGENT_GUIDE.md"), "utf8"));
-
-  // The low-level Server keeps the tool list, descriptions, schemas and instructions exactly as Orbit writes them (the fixtures pin them).
-  // eslint-disable-next-line @typescript-eslint/no-deprecated
-  const server = new Server({ name: "starscape-orbit", title: "Starscape Orbit", version: packageVersion() }, { capabilities: { tools: {}, resources: {} }, instructions: ORBIT_COMMAND_INSTRUCTIONS });
-
-  server.setRequestHandler("tools/list", () => ({ tools: tools.map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, annotations })) }));
-
-  server.setRequestHandler("tools/call", async (request) => {
-    const { name, arguments: args = {} } = request.params;
-    const tool = tools.find((candidate) => candidate.name === name);
-    if (!tool) throw new ProtocolError(ProtocolErrorCode.MethodNotFound, `Unknown tool: ${name}`);
-    const command = args.command;
-    if (typeof command !== "string" || !command.trim()) {
-      return { content: [{ type: "text" as const, text: `${tool.name} needs a command, e.g. ${tool.name === "orbit_read" ? "view" : "take"}. help lists them all.` }], isError: true };
-    }
-    try {
-      const reply = await client.command({ command, ...(typeof args.text === "string" ? { text: args.text } : {}), readOnly: tool.name === "orbit_read" });
-      return { content: [{ type: "text" as const, text: reply.text }], ...(reply.ok ? {} : { isError: true }) };
-    } catch (error) {
-      return { content: [{ type: "text" as const, text: error instanceof Error && error.message ? error.message : "Tool call failed." }], isError: true };
-    }
-  });
-
-  server.setRequestHandler("resources/list", () => ({ resources: [GUIDE] }));
-  server.setRequestHandler("resources/templates/list", () => ({ resourceTemplates: [] }));
-  server.setRequestHandler("resources/read", (request) => {
-    const { uri } = request.params;
-    if (uri !== GUIDE.uri) throw new ResourceNotFoundError(uri, `Resource not found: ${uri}`);
-    return { contents: [{ uri, mimeType: GUIDE.mimeType, text: guideText() }] };
-  });
+  const server = createMcpServer(client, { version: packageVersion(), guide: readAgentGuide });
 
   let stopping = false;
   const shutdown = (): void => {

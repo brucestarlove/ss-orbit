@@ -1,5 +1,5 @@
-// The card's record: its Status History (each move between lanes, who made
-// it and when) and its Comments, with the box that adds one. Agents' notes
+// The card's record: its Status History (each move between lanes and each
+// change of title, who made it and when) and its Comments, with the box that adds one. Agents' notes
 // can be kept out of what agents read ("AI Ignore") on a board with agents.
 
 import { useState } from "react";
@@ -22,15 +22,18 @@ export function StatusHistoryPanel({ history }: { history: HistoryEntry[] }) {
         {history.length ? (
           history.map((event) => {
             const body = isRecord(event.body) ? event.body : {};
+            const renamed = event.type === "title_changed";
             const from = text(body.from) || "?";
             const to = text(body.to) || text(body.state) || text(body.next_state) || "?";
+            // A change of title says so; its earlier title is missing when the card's record holds none.
+            const route = renamed ? (text(body.from) ? `Title: ${from} → ${to}` : `Title: ${to}`) : `${from} → ${to}`;
             // A take is always an agent's; its event names the agent's id as agent_id.
             const claimed = event.type === "agent_claimed";
             const by = formatActorLabel({ actor: event.actor, actorType: text(body.actor_type) || (claimed ? "agent" : "human"), actorId: claimed ? body.agent_id : body.actor_id });
             return (
               <div key={event.id} className="comment status-change">
                 <div className="comment-meta">
-                  <span className="status-route">{`${from} → ${to}`}</span>{" "}
+                  <span className="status-route">{route}</span>{" "}
                   <span>{`${by} · ${formatDate(event.created_at)}`}</span>
                 </div>
               </div>
@@ -103,7 +106,7 @@ function CommentRow({ comment, aiEnabled, onToggleAi }: { comment: Comment; aiEn
   const omitted = Boolean(comment.omitted_for_ai);
   const kind = comment.kind === "human_comment" ? "" : comment.kind.replace(/_/g, " ");
   return (
-    <div className={`comment ${comment.kind === "checkpoint" ? "checkpoint" : ""} ${aiEnabled && omitted ? "is-ai-omitted" : ""}`}>
+    <div className={`comment ${comment.kind === "checkpoint" ? "checkpoint" : ""} ${aiEnabled && omitted ? "is-ai-omitted" : ""}`} data-comment-id={comment.id}>
       <div className="comment-head">
         <div className="comment-head-main">
           <div className="comment-head-title">

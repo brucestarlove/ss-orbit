@@ -4,6 +4,8 @@
  * to go somewhere, and the app (Orbit today, Nebula later) supplies them.
  */
 
+import type { ReactNode } from "react";
+
 /** A board as the menu lists it. */
 export interface MenuBoard {
   id: string;
@@ -27,34 +29,35 @@ export interface MenuSession {
   at: string;
 }
 
-/** A card the New card row added: where it is, and its reference (`<slug>#<n>`). */
-export interface CapturedCard {
+/** A link as the menu lists it. */
+export interface MenuLink {
   id: string;
-  boardId: string;
-  boardSlug: string;
-  ref: string;
+  name: string;
+  url: string;
 }
 
-/** What the New card row needs of an app that can add cards; an app that can't leaves it out and the row isn't drawn. */
-export interface QuickMenuCapture {
-  /** The next time the menu opens, focus goes to the title field (a shortcut opened it). */
-  focusField: boolean;
-  /** The board cards go to when no other is chosen: the person's capture board, or null (none, or its board is gone). */
-  getBoard(): Promise<string | null>;
-  /** Chooses the capture board, or none. */
-  setBoard(boardId: string | null): Promise<void>;
-  add(title: string, boardId: string): Promise<CapturedCard>;
-  /** Goes to the card in this tab. */
-  open(card: CapturedCard): void;
+/** The links of the board in view, from the app. */
+export interface QuickMenuLinks {
+  /** The list as it stands now; null when no board is in view. */
+  items: MenuLink[] | null;
+  /** Saves the whole list. Rejects with words the editor can show. */
+  save(next: MenuLink[]): Promise<void>;
 }
 
 export interface QuickMenuAdapter {
   /** The app and place its pins belong to ("orbit", "this-computer"). */
   app: string;
   place: string;
-  /** The place in words ("This computer", or the server's name). */
-  placeLabel: string;
+  /** Nebula's address: the default link, and the host whose links wear Nebula's glyph. */
   nebulaUrl: string;
+  /**
+   * The title bar's Suite link. `home`: the host's own home, where the link goes in this tab;
+   * without one it opens Starscape's Suite in a new tab. `viaHost`: in another page's frame, hands
+   * the address to that page and says whether it took it.
+   */
+  suite?: { home?: string; viaHost?: (url: string) => boolean };
+  /** The links of the board in view (Related Links). Left out: the section has none to show. */
+  links?: QuickMenuLinks;
   /** The board on screen, or null. */
   currentBoardId: string | null;
   listBoards(): Promise<MenuBoard[]>;
@@ -65,13 +68,13 @@ export interface QuickMenuAdapter {
   /** Goes there in this tab. */
   openBoard(board: MenuBoard): void;
   openSession(session: MenuSession): void;
-  capture?: QuickMenuCapture;
+  /** A row the app draws under the title bar (Orbit's board notes). The menu keeps it mounted: a refresh, a resize or a moved section never remounts it. */
+  headRow?: ReactNode;
 }
 
-export const TITLES = { sessions: "Sessions", pinned: "Pinned", recent: "Recent", nebula: "Nebula" } as const;
+export const TITLES = { sessions: "Sessions", pinned: "Pinned Boards", recent: "Recent Boards", nebula: "Related Links" } as const;
 export const STATE_WORDS = { waiting: "Waiting for you", working: "Working now", finished: "Finished" } as const;
 export const GROUPS = ["waiting", "working", "finished"] as const;
-export const RECENT_COUNT = 5;
 export const REFRESH_MS = 30_000;
 export const UNDO_MS = 5_000;
 export const FIRST_LOAD_WAIT_MS = 600;

@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { ChangeEvent, SubmitEvent, ReactNode } from "react";
 import type { ImportResult } from "../../../src/core/snapshots.ts";
 import type { Board } from "../../../src/core/model.ts";
+import { edition } from "../config.ts";
 import { backUpAllBoards, importNotes } from "../lib/board-export.ts";
 import type { OrbitApp } from "../orbit/app.ts";
 import { useOrbit } from "../orbit/context.tsx";
@@ -123,6 +124,13 @@ function ImportButton({ id, label, onFile, disabled: off, danger: red }: { id: s
   );
 }
 
+/** Where this board is kept, in words: this browser, this computer, or the server by its name. */
+function keptWhere(hostname: string): string {
+  if (edition === "preview") return "Kept in this browser.";
+  const loopback = hostname === "" || hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "[::1]" || hostname === "::1" || /^127(\.\d{1,3}){3}$/.test(hostname);
+  return loopback ? "Kept on this computer." : `Kept on ${hostname}.`;
+}
+
 function BoardRename({ board }: { board: Board }) {
   const app = useOrbit();
   // What the person typed; null shows the board's name as Orbit has it.
@@ -159,6 +167,9 @@ function BoardRename({ board }: { board: Board }) {
           Rename board
         </button>
       </form>
+      <p className="sheet-note" id="boardKeptWhere">
+        {keptWhere(location.hostname)}
+      </p>
     </Section>
   );
 }

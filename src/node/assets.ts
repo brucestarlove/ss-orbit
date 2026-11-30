@@ -7,7 +7,7 @@
 
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { extname, resolve, sep } from "node:path";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -37,6 +37,7 @@ function pagePolicy(root: string): string {
 
 export function folderAssets(root: string): (request: Request, pathname: string) => Promise<Response | null> {
   const policy = pagePolicy(root);
+  const base = resolve(root);
   async function serve(request: Request, pathname: string): Promise<Response> {
     const path = assetPath(pathname);
     let decoded: string;
@@ -45,8 +46,9 @@ export function folderAssets(root: string): (request: Request, pathname: string)
     } catch {
       return new Response(null, { status: 404 });
     }
-    const file = resolve(root, `.${decoded}`);
-    if (!file.startsWith(root)) return new Response(null, { status: 403 });
+    const file = resolve(base, `.${decoded}`);
+    // Inside the folder itself, not a sibling whose name starts with its own (full and full-old).
+    if (file !== base && !file.startsWith(base + sep)) return new Response(null, { status: 403 });
     try {
       const data = await readFile(file);
       return new Response(request.method === "HEAD" ? null : (data as Uint8Array<ArrayBuffer>), {

@@ -169,6 +169,18 @@ const MUTANTS: Mutant[] = [
     file: BLOBS,
     edits: [["      checkBlobPath(path);\n      const copy = bytes.slice();", "      const copy = bytes.slice();"]],
     caughtBy: "refuses paths that leave the board"
+  },
+  {
+    name: "a write that changes only the board's links isn't saved",
+    file: TABLES,
+    edits: [["Object.hasOwn(b, key) && Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));", "Object.hasOwn(b, key) && (key === \"links\" || Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])));"]],
+    caughtBy: "keeps a board's links: null until set, kept by an update without them and by clear() then set, cleared by update({ links: null })"
+  },
+  {
+    name: "a change's actor_id read from the event's actor name alone, never its body",
+    file: STORE,
+    edits: [["const change = changeOf(boardId, event);", "const change = { ...changeOf(boardId, event), actor_id: event.actor };"]],
+    caughtBy: "watch() gives each change its actor_id and actor_type, the event's own words first"
   }
 ];
 

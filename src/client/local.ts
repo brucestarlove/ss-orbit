@@ -21,7 +21,6 @@ import { boardHoldingCrossLink, linkAcrossBoards, unlinkAcrossBoards } from "../
 import { followForward, withMoves } from "../core/forwards.ts";
 import { searchTickets } from "../core/search.ts";
 import { searchAllBoards } from "../core/search-all.ts";
-import { listSessions } from "../core/sessions.ts";
 import { importAsNewBoard, importReplacing, exportBoard, refuseAgentReplace } from "../core/snapshots.ts";
 import { createState, deleteState, reorderStates, updateState } from "../core/states.ts";
 import { asText } from "../core/text.ts";
@@ -107,7 +106,8 @@ export function createLocalClient(c: Ctx, options: LocalClientOptions): OrbitCli
       return started ? Promise.resolve(started) : Promise.reject(new OrbitError("not_found"));
     },
     bootstrap: (hint = {}) => bootstrap(c, { board_id: hint.board_id ?? null, board: hint.board ?? null }),
-    sessions: (opts = {}) => listSessions(c, opts),
+    // Agents' sessions are for the quick menu, opened after the board is up: they load then.
+    sessions: async (opts = {}) => (await import("../core/sessions.ts")).listSessions(c, opts),
     command: async (input) => {
       const [s, { runCommand }] = await Promise.all([commandSession(), commands()]);
       if (input.transport) s.transport = input.transport;

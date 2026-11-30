@@ -5,6 +5,7 @@
  * so the same code runs on a server, in a CLI and in a browser tab.
  */
 
+import { cleanTab, isAgent } from "./core/context.ts";
 import type { Clock, Ctx, Deployment, Ids } from "./core/context.ts";
 import type { Actor, BoardChange, Id } from "./core/model.ts";
 import { createLocalClient } from "./client/local.ts";
@@ -32,6 +33,13 @@ export interface ClientSession {
   shared?: boolean;
   board?: string | null;
   repo?: RepoSource | null;
+  /**
+   * The browser tab this client writes for (8 to 64 letters, digits, `-`
+   * and `_`; anything else is dropped). A person's events record it and the
+   * changes carry it back as `tab`, so a tab can skip what it wrote itself.
+   * Ignored for an agent.
+   */
+  tab?: string | null;
 }
 
 export interface Orbit {
@@ -78,7 +86,11 @@ export function createOrbit(options: OrbitOptions): Orbit {
   }
 
   return {
-    client: (actor, session = {}) => createLocalClient(context(actor), { ...session, watch, host }),
+    client: (actor, session = {}) => {
+      const { tab: given, ...rest } = session;
+      const tab = isAgent(actor) ? undefined : cleanTab(given);
+      return createLocalClient(tab ? { ...context(actor), tab } : context(actor), { ...rest, watch, host });
+    },
     context,
     watch,
     deployment,

@@ -55,7 +55,7 @@ const heard: BoardChange[] = [];
 async function openTab(name: string): Promise<void> {
   tab = await openIndexedDbStore({ name });
   if (!(await tab.boards.get("b1"))) {
-    await tab.boards.create({ id: "b1", slug: "harbor", name: "Harbor", repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at(0), updated_at: at(0) }, (w) =>
+    await tab.boards.create({ id: "b1", slug: "harbor", name: "Harbor", repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at(0), updated_at: at(0), links: null }, (w) =>
       w.states.insert({ id: "todo", board_id: "b1", name: "Todo", position: 0, is_default: 1, role: null, created_at: at(0) })
     );
   }

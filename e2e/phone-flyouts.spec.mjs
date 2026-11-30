@@ -1,6 +1,6 @@
 // On a phone every topbar flyout and menu opens inside the screen: the board
-// menu (its list, New and Export), New Card, search, Notes For You, a card's
-// menu, Help and Settings, at 320, 360, 390 and 430 wide. (The board menu once
+// menu (its list, New and Export), New Card, search, the quick menu with its
+// notes open, a card's menu, Help and Settings, at 320, 360, 390 and 430 wide. (The board menu once
 // opened 215 px off the left edge at 390.)
 
 import { chooseTheme, drawer, expect, fitsWidth, fresh, test, topbarButton } from "./support/fixtures.mjs";
@@ -51,11 +51,12 @@ for (const { width, theme } of WIDTHS) {
       }
 
       await fresh(page, url);
-      const notes = page.getByRole("button", { name: /^Show board notes/ });
-      if (await notes.isVisible()) {
-        await notes.click();
-        await inside("Notes For You", page.getByRole("dialog", { name: "Notes For You" }));
-      }
+      const quick = page.getByRole("dialog", { name: "Quick menu" });
+      await page.getByRole("button", { name: "Quick menu", exact: true }).click();
+      await inside("the quick menu", quick);
+      await quick.getByRole("group", { name: /^Notes For You/ }).click();
+      await expect(quick.getByRole("textbox", { name: /Notes For You/ })).toBeVisible();
+      await inside("the notes field", quick.getByRole("textbox", { name: /Notes For You/ }));
 
       // The board scrolls sideways on a phone: bring the card in, then open its menu.
       // A redraw just after load can close a menu opened too early: settle, and try twice.

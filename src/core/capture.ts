@@ -1,8 +1,9 @@
 /**
  * Quick capture: a person's capture board, and a way to drop a card on it.
  *
- * The capture board is where a card goes when its maker names no board (the
- * quick menu's New card row, a taskbar widget in the Suite). It is a person's
+ * The capture board is where a card goes when its maker names no board (a
+ * quick add from outside the board, such as a taskbar widget in the Suite).
+ * No screen of Orbit's sets it yet: `setCaptureBoard` is the way. It is a person's
  * choice, kept in the Orbit's settings as a board id, and has nothing to do
  * with the board an agent's commands default to (`boards use`, ORBIT_BOARD,
  * a repo's orbit.json): choosing one never moves the other.
@@ -75,7 +76,7 @@ export async function addCapturedCard(c: Ctx, input: CaptureInput): Promise<Capt
   const row = ident ? await findBoard(c, ident) : await captureRow(c);
   if (!row) {
     if (ident) throw new OrbitError("board_not_found");
-    throw new OrbitError("capture_board_not_set", { message: "No capture board is set. Name a board, or choose one in the quick menu." });
+    throw new OrbitError("capture_board_not_set", { message: "No capture board is set. Name a board." });
   }
   const create: { title: string; description?: unknown } = { title };
   if (input.description !== undefined && input.description !== null) create.description = input.description;

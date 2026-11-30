@@ -11,6 +11,7 @@
  */
 
 import { oneLine } from "./describe.ts";
+import { eventWho } from "./model.ts";
 import type { Id, OrbitEvent } from "./model.ts";
 
 /** Who did something. */
@@ -156,17 +157,10 @@ function dataOf(json: string): Record<string, unknown> {
 }
 
 /**
- * Who made an event. A write records only the actor's name, and some also
- * their type and id. The person asking is human; so is `local`, Orbit's own
- * owner. Anyone else is an agent unless the event says otherwise: an agent is
- * always marked as one.
+ * Who made an event, in the shared shape: its recorded type and id, with
+ * `eventWho`'s reading for an older event that lacks them.
  */
 export function eventActor(event: Pick<OrbitEvent, "actor" | "type" | "body_json">, asker?: { id: string; name: string }): SharedActor {
-  const body = dataOf(event.body_json);
-  const isAsker = asker !== undefined && event.actor === asker.name;
-  let type: SharedActor["type"] = "agent";
-  if (body.actor_type === "human" || body.actor_type === "agent") type = body.actor_type;
-  else if (isAsker || event.actor === "local" || (event.type === "comment_created" && body.kind === "human_comment")) type = "human";
-  const id = typeof body.actor_id === "string" && body.actor_id ? body.actor_id : isAsker ? asker.id : event.actor;
+  const { type, id } = eventWho(event, dataOf(event.body_json), asker);
   return { type, id: plain(id, 200, "unknown"), name: plain(event.actor, 120, "unknown") };
 }

@@ -101,7 +101,7 @@ describe("a board another store removes", () => {
     await there.client.boards.remove("harbor", { confirm_slug: "harbor" });
     await expect(board.read((r) => r.tickets.list()), "a read through the board opened before").rejects.toMatchObject({ code: "board_not_found" });
     await expect(here.board(id)).rejects.toMatchObject({ code: "board_not_found" });
-    const record = { id, slug: "harbor", name: "Harbor again", repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1 as const, created_at: new Date(0).toISOString(), updated_at: new Date(0).toISOString() };
+    const record = { id, slug: "harbor", name: "Harbor again", repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1 as const, created_at: new Date(0).toISOString(), updated_at: new Date(0).toISOString(), links: null };
     await there.store.boards.create(record, () => Promise.resolve());
     await expect(board.read((r) => r.tickets.list()), "the old handle stays gone").rejects.toMatchObject({ code: "board_not_found" });
     expect(await (await here.board(id)).read((r) => r.tickets.list()), "the board made again, empty").toEqual([]);
@@ -195,7 +195,7 @@ describe("a board's folder", () => {
     writeFileSync(join(dataDir, "boards", "side", "notes.txt"), "someone's file");
     const side = await client.boards.create({ name: "Side", slug: "side" });
     expect(await dbPathOf(store, side.id), "a folder that isn't empty").toBe(join(dataDir, "boards", "side-2", "board.db"));
-    const record = { id: "never", slug: "never", name: "Never", repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1 as const, created_at: new Date(0).toISOString(), updated_at: new Date(0).toISOString() };
+    const record = { id: "never", slug: "never", name: "Never", repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1 as const, created_at: new Date(0).toISOString(), updated_at: new Date(0).toISOString(), links: null };
     await expect(store.boards.create(record, () => Promise.reject(new Error("first write failed")))).rejects.toThrow("first write failed");
     expect(existsSync(join(dataDir, "boards", "never")), "no folder for a board that wasn't made").toBe(false);
     await store.close();

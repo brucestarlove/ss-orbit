@@ -1,5 +1,5 @@
 // The quick menu (the logo's menu): agents' sessions across every board,
-// pinned and recent boards, Nebula. Seeded with seven boards and sessions
+// pinned and recent boards, the links of the board in view. Seeded with seven boards and sessions
 // written by named agents over HTTP (as MCP clients write) and through the
 // `orbit` bin (another process): two waiting for a person (an ask, a finish
 // into Review), three working, one finished (a person moved the card on).
@@ -16,8 +16,8 @@ const PHONE = { width: 390, height: 844 };
 async function seed(orbit) {
   for (const name of BOARDS) await orbit.board(name);
   const as = (agent, command, text) => orbit.cmd(command, { text, agent });
-  // Oldest first, so Recent (last active first, five shown) reads Lantern Garden, Paper Comet,
-  // Tidepool Radio, Quiet Kiln, Moss Atlas.
+  // Oldest first, so Recent Boards (every unpinned board, last active first) reads Lantern Garden,
+  // Paper Comet, Tidepool Radio, Quiet Kiln, Moss Atlas, then the two never opened by name.
   await as("juniper", "new Tide table copy --board harbor-lights");
   await as("juniper", "note harbor-lights#1", "First draft of the tide table is in.");
   await as("wren", "new Import the trail list --board moss-atlas");
@@ -153,10 +153,13 @@ for (const [vp, viewport] of [["desktop", DESKTOP], ["phone", PHONE]]) {
         const tabs = menu(page).getByRole("tab");
         if (vp === "desktop") {
           await expect(tabs, "three columns, no tabs").toHaveCount(0);
-          const xs = await Promise.all(["Sessions", "Pinned", "Recent"].map(async (name) => Math.round((await section(page, name).boundingBox()).x)));
-          expect(new Set(xs).size, `Sessions, Pinned and Recent side by side: ${xs}`).toBe(3);
+          // Pinned Boards and Recent Boards share the middle column.
+          const xs = await Promise.all(["Sessions", "Pinned Boards", "Related Links"].map(async (name) => Math.round((await section(page, name).boundingBox()).x)));
+          expect(new Set(xs).size, `Sessions, the boards and Related Links side by side: ${xs}`).toBe(3);
+          const [pinnedAt, recentAt] = await Promise.all(["Pinned Boards", "Recent Boards"].map(async (name) => Math.round((await section(page, name).boundingBox()).x)));
+          expect(recentAt, "Recent Boards stands in Pinned Boards' column").toBe(pinnedAt);
           await expect(section(page, "Sessions").getByRole("heading", { level: 4 }), "sessions in all three groups, in order").toHaveText([/^Waiting for you/, /^Working now/, /^Finished/]);
-          const recent = section(page, "Recent");
+          const recent = section(page, "Recent Boards");
           for (const words of ["wren working", "juniper waiting", "pilot working"]) await expect(recent, "rows say liveness in words").toContainText(words);
         } else {
           await expect(tabs, "one column with a tab per column").toHaveCount(3);
@@ -192,26 +195,19 @@ test.describe("desktop", () => {
     await logo(page).click();
     await expect(menu(page), "the logo toggles it closed").toBeHidden();
 
-    // The logo and the notes strip open different things.
-    const notesButton = page.getByRole("button", { name: /^Show board notes/ });
-    await notesButton.click();
-    await expect(page.getByRole("dialog", { name: "Notes For You" }), "the notes strip opens Notes For You").toBeVisible();
-    await expect(menu(page), "not the menu").toBeHidden();
-    await expect(notesButton).toHaveAttribute("aria-expanded", "true");
     await logo(page).click();
-    await expect(menu(page), "the logo opens the menu").toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Notes For You" }), "and Notes For You closes").toBeHidden();
+    await expect(menu(page), "the logo opens it again").toBeVisible();
     await settle(page);
 
-    // Pin from Recent, then unpin; focus travels with the row.
-    const pinned = section(page, "Pinned").getByRole("listitem");
+    // Pin from Recent Boards, then unpin; focus travels with the row.
+    const pinned = section(page, "Pinned Boards").getByRole("listitem");
     await expect(pinned).toHaveCount(0);
-    await section(page, "Recent").getByRole("button", { name: "Pin Moss Atlas" }).click();
+    await section(page, "Recent Boards").getByRole("button", { name: "Pin Moss Atlas" }).click();
     await settle(page);
-    await expect(pinned, "pin moves Moss Atlas from Recent into Pinned").toHaveCount(1);
-    await expect(section(page, "Pinned")).toContainText("Moss Atlas");
-    await expect(section(page, "Recent").getByRole("link", { name: /^Moss Atlas/ })).toHaveCount(0);
-    const pin = section(page, "Pinned").getByRole("button", { name: /Moss Atlas/ });
+    await expect(pinned, "pin moves Moss Atlas from Recent Boards into Pinned Boards").toHaveCount(1);
+    await expect(section(page, "Pinned Boards")).toContainText("Moss Atlas");
+    await expect(section(page, "Recent Boards").getByRole("link", { name: /^Moss Atlas/ })).toHaveCount(0);
+    const pin = section(page, "Pinned Boards").getByRole("button", { name: /Moss Atlas/ });
     await expect(pin, "focus travels with the row's pin").toBeFocused();
     await expect(pin, "the pin button says it is pressed").toHaveAttribute("aria-pressed", "true");
     const cfg = await config(page);
@@ -220,8 +216,8 @@ test.describe("desktop", () => {
     await page.keyboard.press("Enter");
     await settle(page);
     await expect(pinned, "unpin from the keyboard").toHaveCount(0);
-    const recentPin = section(page, "Recent").getByRole("button", { name: "Pin Moss Atlas" });
-    await expect(recentPin, "moves it back to Recent, focus on its pin").toBeFocused();
+    const recentPin = section(page, "Recent Boards").getByRole("button", { name: "Pin Moss Atlas" });
+    await expect(recentPin, "moves it back to Recent Boards, focus on its pin").toBeFocused();
 
     // Dismiss with the x, then Undo; then Show them again.
     const rows = section(page, "Sessions").getByRole("listitem");
@@ -229,8 +225,7 @@ test.describe("desktop", () => {
     const moth = sessionRow(page, "moth", "Quiet Kiln");
     const x = moth.getByRole("button", { name: "Dismiss moth on Quiet Kiln" });
     await moth.hover();
-    await page.waitForTimeout(250);
-    expect(Number(await x.evaluate((el) => getComputedStyle(el).opacity)), "the x shows on hover").toBeGreaterThan(0.5);
+    await expect.poll(async () => Number(await x.evaluate((el) => getComputedStyle(el).opacity)), { message: "the x shows on hover" }).toBeGreaterThan(0.5);
     await x.click();
     await settle(page);
     await expect(rows, "x dismisses the session and the list closes the gap").toHaveCount(before - 1);
@@ -253,8 +248,8 @@ test.describe("desktop", () => {
     await expect(rows, "Show them again brings every dismissed session back").toHaveCount(before);
     await expect(section(page, "Sessions")).not.toContainText("dismissed in this browser");
 
-    // A drag that starts inside and ends outside keeps the menu open. The New card row takes
-    // room from the columns, so the Sessions column has scrolled by now: start from its top.
+    // A drag that starts inside and ends outside keeps the menu open. Focus moving through the
+    // rows has scrolled the Sessions column by now: start from its top.
     await page.evaluate(() => document.querySelectorAll(".qm-col").forEach((col) => { col.scrollTop = 0; }));
     const meta = await section(page, "Sessions").getByText(/^\d+ waiting/).boundingBox();
     await page.mouse.move(meta.x + 2, meta.y + meta.height / 2);
@@ -273,13 +268,18 @@ test.describe("desktop", () => {
     await menu(page).getByRole("button", { name: "Edit" }).click();
     await settle(page);
     const control = (name) => menu(page).getByRole("button", { name, exact: true });
-    await expect(control("Move Pinned up"), "edit arrows are disabled exactly at the ends").toBeDisabled();
-    await expect(control("Move Pinned down")).toBeEnabled();
-    await expect(control("Move Nebula up")).toBeEnabled();
-    await expect(control("Move Nebula down")).toBeDisabled();
+    // The default: Sessions | Pinned Boards over Recent Boards | Related Links alone.
+    await expect(control("Move Pinned Boards up"), "edit arrows are disabled exactly at the ends").toBeDisabled();
+    await expect(control("Move Pinned Boards down")).toBeEnabled();
+    await expect(control("Move Recent Boards up")).toBeEnabled();
+    await expect(control("Move Recent Boards down")).toBeDisabled();
+    await expect(control("Move Related Links up"), "alone in its column: neither way").toBeDisabled();
+    await expect(control("Move Related Links down")).toBeDisabled();
     await expect(control("Move Sessions to the column on the left")).toBeDisabled();
-    await expect(control("Move Recent to the column on the right")).toBeDisabled();
-    await expect(control("Move Recent to the column on the left")).toBeEnabled();
+    await expect(control("Move Related Links to the column on the right")).toBeDisabled();
+    await expect(control("Move Related Links to the column on the left")).toBeEnabled();
+    await expect(control("Move Recent Boards to the column on the right")).toBeEnabled();
+    await expect(control("Move Recent Boards to the column on the left")).toBeEnabled();
     const switches = menu(page).getByRole("switch");
     await expect(switches, "each section has a switch").toHaveCount(4);
     for (const s of await switches.all()) await expect(s, "on").toBeChecked();
@@ -307,21 +307,21 @@ test.describe("desktop", () => {
     expect((await config(page))?.sections?.find((s) => s.id === "recent")?.column, "a section dragged past the card's edge drops at the last place shown").toBe(1);
     await expect(menu(page), "and the menu stays open").toBeVisible();
 
-    // Keyboard: move down, hide with the switch.
+    // Keyboard: move down, hide with the switch. Sessions landed under Related Links in column 3.
     const orderBefore = ((await config(page))?.sections || []).map((s) => s.id).join();
-    await control("Move Pinned down").focus();
+    await control("Move Related Links down").focus();
     await page.keyboard.press("Enter");
     await settle(page);
     expect(((await config(page))?.sections || []).map((s) => s.id).join(), "Move down from the keyboard reorders").not.toBe(orderBefore);
-    expect(await focusedName(page), "focus stays on a move control").toMatch(/^Move Pinned/);
-    const showNebula = menu(page).getByRole("switch", { name: "Show Nebula" });
-    await showNebula.focus();
+    expect(await focusedName(page), "focus stays on a move control").toMatch(/^Move Related Links/);
+    const showLinks = menu(page).getByRole("switch", { name: "Show Related Links" });
+    await showLinks.focus();
     await page.keyboard.press("Space");
     await settle(page);
-    await expect(showNebula, "the switch hides Nebula").not.toBeChecked();
+    await expect(showLinks, "the switch hides Related Links").not.toBeChecked();
     await menu(page).getByRole("button", { name: "Done" }).click();
     await settle(page);
-    await expect(section(page, "Nebula"), "hidden sections stay out of the menu").toHaveCount(0);
+    await expect(section(page, "Related Links"), "hidden sections stay out of the menu").toHaveCount(0);
 
     // Focus trap, Escape, Enter on the logo.
     for (let i = 0; i < 40; i++) await page.keyboard.press("Tab");
@@ -342,7 +342,7 @@ test.describe("desktop", () => {
 
     // Motion: animations under full motion, none under reduce.
     await openMenu(page);
-    const firstPin = section(page, "Recent").getByRole("button", { name: /^Pin / }).first();
+    const firstPin = section(page, "Recent Boards").getByRole("button", { name: /^Pin / }).first();
     const pinName = await firstPin.getAttribute("aria-label");
     await page.evaluate(() => document.documentElement.setAttribute("data-motion", "full"));
     const full = await animationsFrom(page, () => firstPin.evaluate((b) => b.click()));
@@ -406,7 +406,7 @@ test.describe("desktop", () => {
     const look = async (locator) => locator.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, shadow: getComputedStyle(el).boxShadow }));
     expect((await look(menu(page))).bg, "the night card").toBe("rgb(22, 33, 62)");
     expect((await look(menu(page).getByRole("button", { name: "Edit" }))).bg, "buttons keep the menu's own bare look").toBe("rgba(0, 0, 0, 0)");
-    const pinLook = await look(section(page, "Recent").getByRole("button", { name: /^Pin / }).first());
+    const pinLook = await look(section(page, "Recent Boards").getByRole("button", { name: /^Pin / }).first());
     expect(pinLook).toEqual({ bg: "rgba(0, 0, 0, 0)", shadow: "none" });
     expect((await contrast(page)).low, "every text meets AA").toEqual([]);
     expect(errors).toEqual([]);
@@ -440,8 +440,8 @@ test.describe("desktop", () => {
     await fresh(page, orbit.boardUrl("lantern-garden"));
     await openMenu(page);
     const regions = await menu(page).getByRole("region").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") || el.querySelector("h3")?.textContent));
-    expect(regions, "a newer config: the menu shows its defaults").toEqual(["Sessions", "Pinned", "Nebula", "Recent"]);
-    await section(page, "Recent").getByRole("button", { name: /^Pin / }).first().click();
+    expect(regions, "a newer config: the menu shows its defaults, in column order").toEqual(["Sessions", "Pinned Boards", "Recent Boards", "Related Links"]);
+    await section(page, "Recent Boards").getByRole("button", { name: /^Pin / }).first().click();
     await settle(page);
     expect(await page.evaluate((key) => localStorage.getItem(key), CONFIG), "and never writes over it").toBe(newer);
 
@@ -449,7 +449,7 @@ test.describe("desktop", () => {
     await page.evaluate(([key, v]) => localStorage.setItem(key, v), [CONFIG, kept]);
     await fresh(page, orbit.boardUrl("lantern-garden"));
     await openMenu(page);
-    await section(page, "Recent").getByRole("button", { name: /^Pin / }).first().click();
+    await section(page, "Recent Boards").getByRole("button", { name: /^Pin / }).first().click();
     await settle(page);
     const merged = await config(page);
     expect(merged.theme, "version 1 written back keeps fields it doesn't know").toBe("nebula-only");
@@ -508,7 +508,9 @@ test.describe("phone", () => {
     await tab(1).tap();
     await settle(page);
     const panel = menu(page).getByRole("tabpanel");
-    await expect(panel.getByRole("region", { name: "Pinned" }), "a tab swaps the panel in place").toHaveCount(1);
+    // The second tab holds both board sections.
+    await expect(panel.getByRole("region", { name: "Pinned Boards" }), "a tab swaps the panel in place").toHaveCount(1);
+    await expect(panel.getByRole("region", { name: "Recent Boards" })).toHaveCount(1);
     await expect(panel.getByRole("region", { name: "Sessions" })).toHaveCount(0);
     await page.keyboard.press("ArrowRight");
     await settle(page);
@@ -524,10 +526,14 @@ test.describe("phone", () => {
     const heights = await menu(page).getByRole("button").evaluateAll((els) => els.filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().height));
     expect(heights.length).toBeGreaterThan(10);
     expect(Math.round(Math.min(...heights)), "every control is at least 44 px tall").toBeGreaterThanOrEqual(44);
-    await menu(page).getByRole("button", { name: "Move Nebula to the tab on the left" }).tap();
+    const linksColumn = async () => (await config(page))?.sections?.find((s) => s.id === "nebula")?.column;
+    await menu(page).getByRole("button", { name: "Move Related Links to the tab on the left" }).tap();
     await settle(page);
-    expect((await config(page))?.sections?.find((s) => s.id === "nebula")?.column, "Nebula moves to the tab on the left").toBe(1);
-    await menu(page).getByRole("switch", { name: "Show Recent" }).tap();
+    expect(await linksColumn(), "Related Links moves to the tab on the left").toBe(2);
+    await menu(page).getByRole("button", { name: "Move Related Links to the tab on the right" }).tap();
+    await settle(page);
+    expect(await linksColumn(), "and back").toBe(3);
+    await menu(page).getByRole("switch", { name: "Show Related Links" }).tap();
     await settle(page);
     await menu(page).getByRole("button", { name: "Done" }).tap();
     await settle(page);
@@ -549,9 +555,14 @@ for (const [vp, viewport] of [["desktop", DESKTOP], ["phone", PHONE]]) {
       await openMenu(page);
       await expect(menu(page), "Sessions says what will appear and when").toContainText("No boards yet, so no agents either. When an agent writes on one of your boards, its session shows here for two hours.");
       if (vp === "desktop") {
-        await expect(menu(page), "Pinned says how boards arrive").toContainText("Nothing pinned yet. Create a board, then pin it here.");
-        await expect(menu(page), "and Recent").toContainText("No boards yet. Create one from the Board menu and it shows here, last active first.");
+        await expect(section(page, "Pinned Boards").getByRole("listitem"), "Pinned Boards has no board to list").toHaveCount(0);
+        await expect(section(page, "Pinned Boards").locator("[data-k=empty-pinned]"), "and says how boards arrive").toBeVisible();
+        await expect(section(page, "Recent Boards").getByRole("listitem")).toHaveCount(0);
+        await expect(section(page, "Recent Boards").locator("[data-k=empty-recent]"), "and Recent Boards says when they will").toBeVisible();
+        await expect(section(page, "Related Links").locator("[data-act=open-link]"), "with no board in view, Related Links lists no link").toHaveCount(0);
+        await expect(section(page, "Related Links").locator("[data-k=empty-links-board]"), "and says to open a board").toBeVisible();
       }
+      await expect(menu(page).locator(".qm-notes"), "with no board in view, there is no notes row").toHaveCount(0);
       expect(await focusInMenu(page), "focus is inside").toBe(true);
       expect((await contrast(page)).low, "AA").toEqual([]);
       expect(errors).toEqual([]);
@@ -564,11 +575,13 @@ test("with one board and no sessions: all quiet, how to pin, the board marked He
   await fresh(page, orbit.boardUrl("lantern-garden"));
   await openMenu(page);
   await expect(menu(page), "Sessions is quiet, and says when it fills").toContainText("All quiet. No agent has written on your boards in the last two hours.");
-  await expect(menu(page), "Pinned says how to pin").toContainText("Nothing pinned yet. Pin a board in Recent with its pin, and it stays here.");
-  const recent = section(page, "Recent");
+  await expect(section(page, "Pinned Boards").locator("[data-k=empty-pinned]"), "Pinned Boards says how to pin").toBeVisible();
+  const recent = section(page, "Recent Boards");
   await expect(recent.getByRole("listitem"), "Recent shows the board").toHaveCount(1);
   await expect(recent.getByRole("link", { name: /^Lantern GardenHere/ }), "marked Here").toBeVisible();
   await recent.getByRole("button", { name: "Pin Lantern Garden" }).click();
   await settle(page);
-  await expect(menu(page), "everything pinned: Recent says so").toContainText("Every board is pinned.");
+  await expect(recent.getByRole("listitem"), "everything pinned: Recent Boards lists nothing").toHaveCount(0);
+  await expect(recent.locator("[data-k=empty-recent]"), "and says so").toBeVisible();
+  await expect(section(page, "Pinned Boards").getByRole("listitem")).toHaveCount(1);
 });

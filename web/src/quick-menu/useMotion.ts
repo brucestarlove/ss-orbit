@@ -103,8 +103,9 @@ export function useMotion({ cardRef, backdropRef, ghostsRef, open, shown, announ
     if (target && open) {
       let el = findFk(card, target);
       if (el && isDisabled(el)) el = null;
-      // An arrow that became disabled hands focus to its row's next arrow.
-      if (!el && work.kept && /^m[udlr]-/.test(work.kept)) el = card.querySelector<HTMLElement>(`.qm-edit-item[data-sec="${CSS.escape(work.kept.slice(3))}"] .qm-icon-btn:not([disabled])`);
+      // An arrow that became disabled hands focus to its row's next arrow, never to the row's
+      // pencil: a second Enter would open the links editor where the person meant to move again.
+      if (!el && work.kept && /^m[udlr]-/.test(work.kept)) el = card.querySelector<HTMLElement>(`.qm-edit-item[data-sec="${CSS.escape(work.kept.slice(3))}"] [data-act^="move-"]:not([disabled])`);
       if (!el && work.fallback) el = findFk(card, work.fallback);
       if (!el && work.kept && work.kept === target) el = firstFocusable(card);
       if (el && el !== document.activeElement) el.focus({ preventScroll: true });

@@ -16,6 +16,7 @@ import { SectionPanel } from "../ui/Panel.tsx";
 import { toast } from "../ui/toast.ts";
 import { TicketTypeahead, resolveTicketFromLabel } from "../ui/Typeahead.tsx";
 import type { CardActions, CardTicket, CrossRow, RelationRow } from "./detail.ts";
+import { relationEyebrow } from "./relation-words.ts";
 
 /** A pick field's text, its input, and its Clear button's work. */
 function usePickField() {
@@ -271,7 +272,7 @@ export function RelatedPanel({ ticket, relations, crossBoard, refresh }: { ticke
           items={relations.map((relation) => ({
             key: relation.id,
             card: relation.other_ticket,
-            eyebrow: `${relation.type.replace(/_/g, " ")} ${relation.direction === "incoming" ? "from" : "to"}`,
+            eyebrow: relationEyebrow(relation),
             detach: { label: "Remove relation", onDetach: () => void detach(relation.id) }
           }))}
         />

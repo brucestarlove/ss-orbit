@@ -9,19 +9,19 @@ export const findFk = (card: Element, fk: string): HTMLElement | null => card.qu
 
 export const isDisabled = (el: Element): boolean => el instanceof HTMLButtonElement && el.disabled;
 
+/** What Tab stops on: links, buttons and fields that can be typed in or chosen from (the links' editor, the notes). */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /** The card's focusable controls in page order, leaving out ghosts and anything hidden. */
 export function focusables(card: Element): HTMLElement[] {
-  return [...card.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
+  return [...card.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (el) => !el.closest(".qm-ghosts") && el.getClientRects().length > 0 && !el.closest("[hidden]")
   );
 }
 
-/** The title field when a shortcut opened the menu, else the first session waiting for you, else the selected tab, else the first row, else Close. */
+/** The first session waiting for you, else the selected tab, else the first row, else Close. */
 export function firstFocusable(card: Element): HTMLElement | null {
   const main = card.querySelector(".qm-main");
-  // A shortcut for a new card opened the menu: its title field comes first.
-  const field = card.hasAttribute("data-focus-field") ? card.querySelector<HTMLElement>(".qm-new-title") : null;
-  if (field && !field.closest("[hidden]") && !(field instanceof HTMLInputElement && field.disabled)) return field;
   return (
     card.querySelector<HTMLElement>('.qm-ses[data-state="waiting"] .qm-ses-main') ??
     card.querySelector<HTMLElement>('.qm-main [role="tab"][aria-selected="true"]') ??

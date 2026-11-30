@@ -13,7 +13,7 @@ import type { DropTarget } from "./dom.ts";
 import { firstFocusable } from "./dom.ts";
 import type { Exit } from "./flip.ts";
 import { TITLES, UNDO_MS, agentName } from "./model.ts";
-import type { CapturedCard, MenuBoard, MenuSession, QuickMenuAdapter } from "./model.ts";
+import type { MenuBoard, MenuSession, QuickMenuAdapter } from "./model.ts";
 import type { Here, MenuState, MenuView, Update } from "./state.ts";
 import type { Motion } from "./useMotion.ts";
 
@@ -31,9 +31,6 @@ export interface MenuActions {
   dropSection: (id: SectionId, target: DropTarget) => void;
   openBoard: (e: ReactMouseEvent<HTMLAnchorElement>, board: MenuBoard) => void;
   openSession: (e: ReactMouseEvent<HTMLAnchorElement>, session: MenuSession) => void;
-  /** Says a card was added (with a way to open it), or, with no card, says a refusal in the same place. */
-  said: (text: string, card?: CapturedCard) => void;
-  openCaptured: (card: CapturedCard | undefined) => void;
 }
 
 interface ActionOptions {
@@ -169,18 +166,5 @@ export function useMenuActions({ s, view, update, storage, here, adapter, open, 
     adapter.openSession(session);
   }
 
-  function said(text: string, card?: CapturedCard): void {
-    toastSeq.current += 1;
-    render();
-    update({ toast: card ? { id: toastSeq.current, text, undo: "", card } : { id: toastSeq.current, text, undo: "" } });
-    announce(text);
-  }
-
-  function openCaptured(card: CapturedCard | undefined): void {
-    if (!card) return;
-    close({ returnFocus: false });
-    adapter.capture?.open(card);
-  }
-
-  return { dismiss, undo, restore, pin, toggleEdit, selectTab, onTabKey, moveSection, toggleVisible, dropSection, openBoard, openSession, said, openCaptured };
+  return { dismiss, undo, restore, pin, toggleEdit, selectTab, onTabKey, moveSection, toggleVisible, dropSection, openBoard, openSession };
 }

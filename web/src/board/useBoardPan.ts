@@ -5,6 +5,7 @@
 
 import { useEffect } from "react";
 import type { RefObject } from "react";
+import { snaps } from "./show-lane.ts";
 
 const DRAG_THRESHOLD = 4;
 const LINE_SCROLL_PX = 16;
@@ -26,7 +27,8 @@ export function useBoardPan(ref: RefObject<HTMLElement | null>): void {
     board.addEventListener(
       "wheel",
       (event) => {
-        if (event.defaultPrevented || event.ctrlKey) return;
+        // Where the board snaps to lanes, the browser's own wheel moves it a lane at a time; a step made here would be snapped back.
+        if (event.defaultPrevented || event.ctrlKey || snaps(board)) return;
         const sideways = event.deltaX || (event.shiftKey ? event.deltaY : 0);
         if (!sideways) return;
         if (!(Math.abs(sideways) >= Math.abs(event.deltaY) || event.shiftKey) || board.scrollWidth <= board.clientWidth) return;

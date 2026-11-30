@@ -9,10 +9,12 @@
 
 import type { SQLInputValue } from "node:sqlite";
 import { OrbitError } from "../../core/errors.ts";
+import { storedLinks } from "../../core/links.ts";
 import type {
   Attachment,
   Board,
   BoardEntry,
+  BoardLink,
   Comment,
   CrossBoardRelation,
   Id,
@@ -49,6 +51,7 @@ function kind<T>(table: string, fields: readonly (keyof T & string)[]): Kind<T> 
   };
 }
 
+/** The board's columns. Its links are no column: they are kept in `meta` (schema.ts says why). */
 export const BOARD = kind<Board>("board", ["id", "slug", "name", "repo_url", "default_branch", "project_notes", "agent_instructions", "ai_enabled", "created_at", "updated_at"]);
 const STATE = kind<State>("states", ["id", "board_id", "name", "position", "is_default", "role", "created_at"]);
 const LABEL = kind<Label>("labels", ["id", "board_id", "name", "color", "created_at"]);
@@ -81,7 +84,7 @@ function copyOf<T>(of: Kind<T>, record: T, boardId: Id): T {
 }
 
 /** The values of `columns` in `record`, in order, for a statement's parameters. */
-function valuesOf(columns: readonly string[], record: object): SQLInputValue[] {
+export function valuesOf(columns: readonly string[], record: object): SQLInputValue[] {
   return columns.map((column) => (record as Record<string, SQLInputValue>)[column] as SQLInputValue);
 }
 
@@ -100,6 +103,29 @@ const BOARD_PATCH = updatable(BOARD, ["id", "created_at"]);
 const NEW_TICKET = TICKET.columns.filter((column) => column !== "number");
 
 const json = (ids: readonly Id[]): string => JSON.stringify(ids);
+
+/** The board's links, as JSON in the file's `meta` table: no row while they were never changed. */
+const LINKS_KEY = "links";
+
+/** The board's links as the file holds them; a value that isn't a list (or isn't JSON) reads as null and stays where it is. */
+function linksIn(c: Connection): BoardLink[] | null {
+  const value = c.get("SELECT value FROM meta WHERE key = ?", [LINKS_KEY])?.value;
+  if (typeof value !== "string") return null;
+  try {
+    return storedLinks(JSON.parse(value));
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the board's links in the write's transaction: null removes the row. */
+export function writeLinks(c: Connection, links: readonly BoardLink[] | null): void {
+  if (links === null) c.run("DELETE FROM meta WHERE key = ?", [LINKS_KEY]);
+  else c.run("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", [LINKS_KEY, JSON.stringify(links)]);
+}
+
+/** The board's record from its row and its links, each link a copy. */
+const boardOf = (record: Board, links: readonly BoardLink[] | null): Board => ({ ...record, links: links ? links.map((link) => ({ ...link })) : null });
 const IN_IDS = "(SELECT value FROM json_each(?))";
 const BY_TIME = "ORDER BY created_at, seq";
 
@@ -164,7 +190,7 @@ const SQL = {
   unindex: "DELETE FROM search WHERE rowid = (SELECT number FROM tickets WHERE id = ?)",
   clear: [
     "search", "ticket_labels", "relations", "cross_board_relations", "comments", "review_verdicts", "attachments", "board_entries", "events", "tickets", "labels", "states", "board"
-  ].map((table) => `DELETE FROM ${table};`).join(" ")
+  ].map((table) => `DELETE FROM ${table};`).join(" ") + ` DELETE FROM meta WHERE key = '${LINKS_KEY}';`
 } as const;
 
 /** What a reader or writer works over. */
@@ -191,7 +217,7 @@ export function reader({ c, boardId, before }: Over): BoardReader {
         await before();
         const board = one(BOARD, SQL.board, []);
         if (!board) throw new OrbitError("board_not_found");
-        return board;
+        return boardOf(board, linksIn(c));
       }
     },
     states: {
@@ -410,11 +436,14 @@ export function writer(over: Over, log: WriteLog, checks: WriteChecks): BoardWri
   const removed = (sql: string, id: Id, missing: ConstructorParameters<typeof OrbitError>[0]): void => {
     if (c.run(sql, [id]).changes === 0) throw new OrbitError(missing);
   };
-  const setBoard = (board: Board): void => {
+  /** Writes the board's row, and its links when `withLinks` (an update that leaves them be never touches their row). */
+  const setBoard = (board: Board, withLinks: boolean): Board => {
     onBoard(board.id);
     if (checks.slugTaken(board.slug)) throw new OrbitError("board_slug_taken");
     c.run(SQL.setBoard, valuesOf(BOARD.columns, board));
-    log.board = copyOf(BOARD, board, boardId);
+    if (withLinks) writeLinks(c, board.links ?? null);
+    log.board = boardOf(copyOf(BOARD, board, boardId), board.links ?? null);
+    return boardOf(log.board, log.board.links);
   };
   const update = <T>(of: Kind<T>, id: Id, patch: object, allowed: ReadonlySet<string>, missing: ConstructorParameters<typeof OrbitError>[0]): T => {
     const changes = patched(patch, allowed);
@@ -435,7 +464,7 @@ export function writer(over: Over, log: WriteLog, checks: WriteChecks): BoardWri
       ...read.board,
       async set(board) {
         await before();
-        setBoard(board);
+        setBoard(board, true);
       },
       async update(patch) {
         await before();
@@ -443,8 +472,8 @@ export function writer(over: Over, log: WriteLog, checks: WriteChecks): BoardWri
         if (!current) throw new OrbitError("board_not_found");
         const next = toRecord(BOARD, current, boardId);
         Object.assign(next, Object.fromEntries(patched(patch, BOARD_PATCH)));
-        setBoard(next);
-        return copyOf(BOARD, next, boardId);
+        next.links = patch.links !== undefined ? patch.links : linksIn(c);
+        return setBoard(next, patch.links !== undefined);
       }
     },
     states: {

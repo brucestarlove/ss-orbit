@@ -28,7 +28,7 @@ Where the code lives:
 ## In thirty seconds
 
 ```text
-transports  HTTP (Hono, SSE)   MCP (stdio)   CLI   in-page (the browser edition: app.fetch)
+transports  HTTP (Hono, SSE)   MCP (stdio, HTTP)   CLI   in-page (the browser edition: app.fetch)
                  \                |            |        /
 commands    the command language: one grammar table, its parser, its answers
                                    |
@@ -223,6 +223,46 @@ language's `card`, the archive (`moved_to`), and cross-board links from other bo
 (`readBoards` in `src/core/cross-board.ts` reads the boards a forward names). The move writes only
 the two boards it is about.
 
+### A board's links
+
+A board keeps a short list of links for the people who use it (the quick menu's Related Links):
+`Board.links`, an array of `{ id, name, url }` in their order, or `null` while it was never changed,
+which the app shows as its default list. A new board, Trello's, the first board and the browser
+edition's sample board start at `null`. `src/core/links.ts` says what a list may hold: at most 24
+links, each a name of 1 to 60 characters and an `http:` or `https:` address of at most 2,000
+(trimmed, parsed by `new URL()`, kept as typed), with an id of 1 to 64 of `[A-Za-z0-9_-]`, unique in
+the list. It loads only when a list is checked, so the board's first paint never pays for it.
+
+- **Who changes them:** a person, through `boards.update(board, { links })` (`PATCH
+  /api/boards/:id`), which replaces the whole list; `links: null` puts the board back to never
+  changed. A link without a usable id gets a new one. Anything wrong is refused whole with
+  `invalid_board_links` (400), its message naming the link's position and its fault. An agent is
+  refused first, before the list is read, with `board_links_person_only` (403), whatever the
+  transport, the in-process client included: the links open in people's browsers from their own
+  menu, so an agent that read hostile text must not be able to plant one. The change is recorded as
+  `board_updated` with `links` among its fields, so other pages hear it on the live stream.
+- **Where they are kept:** memory and IndexedDB keep them on the board's record; a record stored
+  before boards had links reads as `null`. SQLite keeps them as one JSON value in the board file's
+  own `meta` table, under the key `links` (no row while they were never changed), written in the
+  same transaction as the rest of the board's change; a value that isn't a JSON list reads as `null`
+  and is left where it is, and a read keeps only the links that still pass every check. The `board`
+  table, `BOARD_SCHEMA` and `SCHEMA_VERSION` didn't change, on purpose: an older Orbit still opens
+  the folder, never touches that row (its replace clears tables, not `meta`; its rename rewrites
+  the `board` row alone), and simply doesn't show the links. No version moved in IndexedDB either,
+  and an older browser edition's change of a board's settings keeps the field, since its writer
+  copies the record whole; its replace of a board from a file builds the record afresh and drops
+  them there (the board reads as never changed). A column can take them in the next change of schema.
+- **What carries them:** a board's export writes `board.links`. An import as a new board (a
+  duplicate is the import of a board's own export) or keeping the board's id takes them cleaned
+  leniently: a bad link is dropped and the rest kept, never a reason to refuse the file, and a file
+  without the key gives `null`. A replace takes the file's links when it has the key and keeps the
+  board's own when it hasn't, since an older Orbit's export says nothing about them. SQLite's daily,
+  pre-delete and pre-replace copies are copies of the board's file, so they carry the links.
+- **Who reads them:** a person's reads of a board (the bootstrap's board, a board's update answer,
+  its export). The board as agents are given it without `project_notes` (`agentBoard`, the board's
+  context and manual) is given without `links` too, and no answer of the command language names
+  them.
+
 ## Writing an adapter
 
 An adapter is a function that returns an `OrbitStore`, and usually a `BlobStore`. The memory adapter
@@ -245,7 +285,7 @@ opens the store, as `openSqliteStore({ dataDir })` and `createMemoryStore()` do.
 ### The conformance suite
 
 `src/store/conformance.ts` is the behaviour every adapter must show, written once with no test
-framework: 41 cases for `OrbitStore` (`storeConformanceCases`), 3 for `BlobStore`
+framework: 43 cases for `OrbitStore` (`storeConformanceCases`), 3 for `BlobStore`
 (`blobConformanceCases`). Each case
 gets a fresh harness whose `open()` gives a store over the harness's data; calling `open()` again gives
 a second store over the same data, the way a second process would see it. That is how the cases
@@ -302,7 +342,7 @@ that uses it tests the core, not the wrapper.
 ### Adapter notes
 
 - **SQLite (`node:sqlite`, `src/adapters/sqlite/`).** `openSqliteStore({ dataDir, busyTimeoutMs?,
-  backupRetention?, now? })` resolves to a `SqliteStore`: the store, with `backups` and, as its
+  backupRetention?, now?, soleWriter? })` resolves to a `SqliteStore`: the store, with `backups` and, as its
   `blobs`, the blob store of the same folder. The schema is one file, `schema.ts`, to be
   read top to bottom: `registry.db` lists the boards and holds the settings, and each board's
   records are in `boards/<folder>/board.db` (the folder named once, by the slug the board was made
@@ -310,7 +350,8 @@ that uses it tests the core, not the wrapper.
   `user_version`. A folder whose files lack them (Orbit 1.x, and the JavaScript 2.0 before this
   build: the same tables, no version) is refused with `data_needs_migration` before anything in it
   is opened, so its bytes stay as they were until a migration brings it over (below). A file of a
-  newer schema is refused with `data_from_newer_orbit`.
+  newer schema is refused with `data_from_newer_orbit`. A board file's `meta` table holds the
+  search index's version and the board's links ("A board's links", above).
   - **Writes:** one writer connection per board behind an async queue, and `BEGIN IMMEDIATE`
     between processes. `node:sqlite` is synchronous, so SQLite's busy handler would sleep on the
     server's only thread: `busy_timeout` is 0, and a lock held elsewhere is retried on a timer (1 ms,
@@ -323,7 +364,10 @@ that uses it tests the core, not the wrapper.
   - **`watch()`:** a store's own writes reach its watchers as each commits. Other processes' writes
     are found by polling `PRAGMA data_version` every 100 ms, only on boards that have watchers, then
     reading the events appended since the last one heard (an `AUTOINCREMENT` sequence, so it never
-    goes back). The server's live stream then hears what MCP and the CLI write.
+    goes back). The server's live stream then hears what MCP and the CLI write. A host that is
+    its folder's only writer (one process serving many people's folders) opens the store with
+    `soleWriter: true`: no poll and no connection kept for it, since its own commits are all
+    there is to hear.
   - **Search:** FTS5 with the `unicode61` tokenizer (`_` a token character, accents folded), each
     query word a prefix and every word required; a query with no words is matched with
     `LIKE ... ESCAPE`. A document's rowid is its card's number. The index's shape has its own
@@ -484,7 +528,7 @@ the workspace's root has one of its own with a Reload button.
 
 ## Errors
 
-`src/core/errors.ts` has `OrbitError`: a `code` and a `kind`. `ERROR_CODES` lists all 115 codes
+`src/core/errors.ts` has `OrbitError`: a `code` and a `kind`. `ERROR_CODES` lists all 119 codes
 with their kinds: the ones Orbit's answers use (`invalid_state`, `board_not_found`,
 `invalid_relation_type`, `attachment_type_mismatch`, `ticket_moved`...), the 11 the storage port adds
 (`duplicate_id`, `ticket_number_taken`, `state_name_taken`, `label_name_taken`,
@@ -495,8 +539,8 @@ with their kinds: the ones Orbit's answers use (`invalid_state`, `board_not_foun
 | Kind | HTTP | For example |
 | --- | ---: | --- |
 | `invalid` | 400 | `invalid_state`, `missing_title` |
-| `unauthorized` | 401 | (hosts with accounts) |
-| `forbidden` | 403 | `cross_site_request`, `all_boards_search_for_people_only` |
+| `unauthorized` | 401 | `unauthorized` (a host's `resolveActor` found no one) |
+| `forbidden` | 403 | `cross_site_request`, `all_boards_search_for_people_only`, `board_links_person_only`, `host_refused` (a host's own rule, such as an allowance used up) |
 | `not_found` | 404 | `ticket_not_found`, `board_not_found` |
 | `method_not_allowed` | 405 | `method_not_allowed` (HTTP only) |
 | `conflict` | 409 | `board_slug_taken`, `state_has_tickets` |
@@ -508,7 +552,10 @@ with their kinds: the ones Orbit's answers use (`invalid_state`, `board_not_foun
 
 `test/core/errors.test.ts` checks every error answer the contract fixtures record against the
 table, so a code's status can't move unnoticed. `message` is the code unless a clearer sentence was
-given, which is what the command language and MCP show. Anything thrown that isn't an `OrbitError`
+given, which is what the command language and MCP show. `host_refused` is for a host that wraps
+Orbit's store or blobs with a rule of its own (hosting's board and file allowances): its message is
+the host's sentence and says the way out, so every transport shows it as it is, the command
+language and MCP included. Anything thrown that isn't an `OrbitError`
 is a fault: HTTP answers 500 `internal_error`, and no answer carries a database's own message. A
 lane named like another answers 409 `state_name_taken`; a write while another process holds the
 board's lock answers 503 `storage_busy` after its deadline.
@@ -671,7 +718,7 @@ export interface HttpClientOptions {
   board?: string | null;              // the board a command session starts on (ORBIT_BOARD)
   repo?: () => RepoChoice | null;     // the caller's orbit.json, sent with each command
   images?: "route" | "object";        // attachments.url(): the server's address, or an object URL
-  reconnect?: { firstMs?: number; maxMs?: number }; // the live stream's backoff: 1 s doubling to 30 s
+  reconnect?: { firstMs?: number; maxMs?: number; spread?: number }; // the live stream's backoff: 1 s doubling to 30 s, each wait spread at random (0.5: half to one and a half times)
   staleMs?: number;                   // reconnect after this long without a byte (75 s)
 }
 ```
@@ -711,7 +758,7 @@ export interface OrbitClient {
   searchAll(query: SearchAllInput): Promise<SearchAllAnswer>; // every board, for people; agents are refused
   // sessions, states, comments, artifacts, verdicts, entries, relations, agent
   /** A board's committed changes: watch() in process, the event stream over HTTP (reconnecting by itself). */
-  changes(board: Id, listener: (change: BoardChange) => void, options?: { onState?: (state: StreamState) => void }): () => void;
+  changes(board: Id, listener: (change: BoardChange) => void, options?: { onState?: (state: StreamState) => void; after?: string | null }): () => void;
 }
 ```
 
@@ -724,9 +771,12 @@ Three things the web app needs beyond the routes' answers:
   revokes. Call it when an image is shown and `release()` when it goes. An attachment Orbit won't
   show (`download_only`) comes as `application/octet-stream`, for a download link.
 - **The live stream's state.** `changes()` over HTTP reports `connecting`, then `live`; `down` when
-  the stream drops (or goes 75 s without a byte, heartbeats included), while it retries after 1 s,
-  doubling to 30 s; `live` again once back. It resumes with `Last-Event-ID`, so the server replays
-  what was missed (up to 200 events). A board that is gone (404) ends it, `down`. In process it is
+  the stream drops (or goes 75 s without a byte, heartbeats included), while it retries after about
+  1 s, doubling to 30 s, each wait drawn at random around its delay so the tabs a restart drops
+  come back spread out; `live` again once back. It resumes with `Last-Event-ID`, so the server
+  replays what was missed (up to 200 events); `after` starts a stream that way. The web app's full
+  edition lets its stream go once its tab has been hidden 5 minutes and, shown again, follows from
+  the last change it heard and reads the board once. A board that is gone (404) ends it, `down`. In process it is
   `live` at once.
 - **Version and update.** `version()` and `update()` answer from the host given to `createOrbit`
   (`HostServices`): `orbit run`'s check against GitHub and self-update; in the browser edition the
@@ -745,10 +795,13 @@ client act on the computer Orbit runs on, or serve the app itself: `POST /api/sy
 export function createOrbitApp(orbit: Orbit, options?: OrbitAppOptions): OrbitApp;
 
 export interface OrbitAppOptions {
-  /** Who a request acts as. Default: the owner, or the agent its headers name. */
-  resolveActor?: (request: Request) => Actor;
+  /** Who a request acts as. Default: the owner, or the agent its headers name; /mcp always an agent. null: no one (401). */
+  resolveActor?: (request: Request) => Actor | null | Promise<Actor | null>;
   /** The app's files: a response for a page or asset, or null for none. */
   assets?: (request: Request, pathname: string) => Promise<Response | null>;
+  basePath?: string;              // serve everything under a prefix (`/orbit`); default the root
+  host?: (request: Request, actor: Actor) => OrbitHost | null | Promise<OrbitHost | null>; // the account menu's links
+  mcp?: { guide: () => string | Promise<string>; idleMs?: number; maxSessions?: number; maxSessionsPerActor?: number; version?: string }; // /mcp, off unless given
   version?: string;               // the package's version, for /llms.txt
   log?: (line: string) => void;   // one line per expected refusal (a 4xx) and per fault
   heartbeatMs?: number;           // how often the event stream says it's alive
@@ -757,13 +810,21 @@ export interface OrbitAppOptions {
 /** A Web-standard handler: Request in, Response out, so any host can mount it. */
 export interface OrbitApp {
   fetch: (request: Request) => Promise<Response>;
+  close?: () => Promise<void>;    // ends the MCP sessions it keeps and their timer; a host calls it to drop the app
 }
 ```
 
 It is a Hono app inside, but its signature is the Web standard, so `orbit run` (through
 `@hono/node-server`, in `src/node/serve.ts`), a Cloudflare Worker, a host's own server and the
 browser edition in its page all mount it the same way, and Hono's next major is an internal
-change. `resolveActor` is where accounts plug in; Orbit builds none. The request guard is its first
+change. `resolveActor` is where accounts plug in; Orbit builds none. It runs once per request, on
+the request as the host gave it, before any route; it may be async (a session looked up in a
+database), and a host that answers `null` for a request with no credential has it refused with 401
+`unauthorized` and `WWW-Authenticate: Bearer` on every `/api/*` route but `/api/health`, and on
+`/mcp`. Every route that acts reads the actor resolved for its request and nothing else: a route
+reached without one answers 401 `unauthorized`, never acting as the owner, so a route added later
+outside `/api/` fails closed too. The app's own files never need an actor; a host that wants the page signed in checks before
+it calls the app. The request guard is its first
 middleware (`isCrossSiteRequest`): a browser request from another site (`Sec-Fetch-Site` other than
 same-origin or none, or an `Origin` naming a host other than the request's `Host` or
 `X-Forwarded-Host`) is refused with 403 `cross_site_request` before any route runs. Programs send
@@ -772,12 +833,14 @@ code in one place, and an error that isn't one answers 500 `internal_error` with
 
 ### Quick capture
 
-A person's capture board is where a card goes when its maker names no board: the quick menu's New
-card row today, a taskbar widget in the Suite later. `src/core/capture.ts` keeps it in the Orbit's
-settings (`store.settings`) under the key `capture_board`, holding a board's id; empty means none.
-It is separate from the board an agent's commands default to (`boards use`, `ORBIT_BOARD`, a repo's
-`orbit.json`, the `default_board` setting): setting one never moves the other, and agents'
-board resolution doesn't read it.
+A person's capture board is where a card goes when its maker names no board: a taskbar widget in
+the Suite later, a vague "add this" from an agent once the command language reads it. **It has no
+screen for now:** nobody uses it yet, so the web app neither shows nor sets it, and the quick menu
+adds no cards. `src/core/capture.ts` keeps it in the Orbit's settings
+(`store.settings`) under the key `capture_board`, holding a board's id; empty means none. It is
+separate from the board an agent's commands default to (`boards use`, `ORBIT_BOARD`, a repo's
+`orbit.json`, the `default_board` setting): setting one never moves the other, and agents' board
+resolution doesn't read it.
 
 ```ts
 client.capture.get(): Promise<{ board: { id, slug, name } | null }>
@@ -788,24 +851,71 @@ client.capture.add({ title, description?, board? }): Promise<{ ticket: TicketVie
 - **Reading** answers none when nothing is set or the board is gone (a deleted board is not looked
   for again, and `deleteBoard` doesn't know about the setting).
 - **Setting** is a person's call. An agent is refused first, in the core, before anything is read:
-  `capture_board_person_only` (403), over HTTP and through the in-process client alike.
+  `capture_board_person_only` (403), over HTTP and through the in-process client alike. One board
+  holds it, so choosing a board takes it from the one that had it, and choosing none clears it.
 - **A To do and Done board** a person makes (the template `todo-done`, whose `capture` is true) becomes
   the capture board when none is set (`createBoard` in `src/core/boards.ts`). A board an agent makes
   never does, and one already chosen is never replaced.
-- **One toast per captured card:** the quick menu tells the app the title it is adding
-  (`announceOwnCard`), and the board's live "Card created" toast stays quiet for that card.
 - **Adding** puts the card on the board named (id or slug), else the capture board, in that board's
   default lane, through `createTicket`. The answer carries the card, its board's slug and its
   reference (`<slug>#<n>`). With no board named and none set it is refused with
-  `capture_board_not_set` (400); the web app always names a board. An agent may add (its `new`
-  command is the usual way), which never moves the person's choice.
+  `capture_board_not_set` (400). An agent may add
+  (its `new` command is the usual way), which never moves the person's choice. Nothing in the web
+  app calls `client.capture.add` now; it stays, with `POST /api/capture`, for a quick add from
+  outside.
 - **Routes:** `GET /api/capture/board`, `PUT /api/capture/board` (`{ "board": "<slug or id>" }`, or
   `{ "board": null }` for none; a body without the key is refused, so nothing clears by accident) and
   `POST /api/capture` (201).
-- **The quick menu** (`web/src/quick-menu/NewCard.tsx`) draws the row only when its adapter has a
-  `capture` part (`QuickMenuCapture`, `model.ts`), so another app that takes the menu isn't forced to
-  have one. The row is no part of the saved arrangement (`config.ts` is untouched). The `n` key opens
-  the menu with the title field focused when focus is not in a text field and no dialog is open.
+
+### The quick menu's sections and links
+
+`web/src/quick-menu/` draws the menu the logo opens; it knows no app (`model.ts`'s adapter gives it
+boards, sessions, the links of the board in view and ways to go somewhere). A board row says what is
+happening on the board (an agent waiting or working, else when it was last active), never where the
+board is kept: Settings, Data says that. Its sections are `sessions`, `pinned`, `recent` and
+`nebula`, shown as Sessions, Pinned Boards, Recent Boards and Related Links. **A section's id is a
+stored name, not its title:** `nebula` began as one fixed Nebula row and every saved arrangement
+already names it, so the id stays and the words changed. `TITLES` in `model.ts` holds the words.
+
+- **The config** is one JSON document in the browser's storage (`starscape.quickMenu.config`,
+  version 1, `config.ts`), which holds only the arrangement and the pins. `config.ts` states the
+  rules every reader keeps: unknown fields and entries stay where they stand, additive changes stay
+  version 1, and a newer version is shown as defaults and never written. A `links` list an earlier
+  build stored there stays where it stands, unread. `sections: null` means the default: Sessions in
+  column 1, Pinned Boards then Recent Boards in column 2, Related Links in column 3.
+- **The earlier default** (Pinned and Nebula in column 2, Recent in column 3) is shown as today's
+  default when a stored arrangement is exactly that: its four ids in that order, those columns, all
+  visible, no other field on an entry and no other entry. Nothing is rewritten until the person
+  changes the arrangement. Every other stored arrangement is theirs and shows as it did, and a
+  section it lacks takes its place from the earlier default.
+- **Recent Boards** lists every board that isn't pinned (`viewOf` in `state.ts`): last active first,
+  then boards never opened, by name. The columns scroll and the title bar stays. Between 640 and 999 px
+  the third column goes under the first; on a phone each column is a tab, named for its first
+  section, or Boards when it holds both board sections.
+- **Related Links are the board's** ("A board's links", above), so every device and every person on
+  that Orbit sees them. They reach the menu as the adapter's `links` (`{ items, save }`), built in
+  `QuickMenu.tsx` from the board in view: `items` is `board.links`, or the one default link while
+  that is `null` (Notes in Nebula, at the adapter's Nebula address, `https://nebula.starscape.app/app`;
+  an ordinary link a person can rename, repoint or remove), or `null` with no board in view, when the
+  section says to open one. `save(next)` replaces the whole list through `boards.update` and shows the
+  board the server answered with (`app.upsertBoard`); it rejects with the server's words. Another
+  page's change arrives as the board's update on the live stream, as its notes do. `links.ts` (no
+  DOM, no app imports) holds the checks the editor makes before sending (`cleanLink`: trimmed,
+  `https://` added when there is no scheme, `http` and `https` only, the same limits as the core's)
+  and what a row shows. A link's mark comes from its address's host alone (`markOf`): Nebula's glyph
+  for any address on the Nebula host, the name of a known site (`data-brand` on its row, so its icon
+  can drop in from ss-ui's brand marks), else a planet dot in the colour `boardColour` gives that
+  host. No request is ever made to a link's site.
+- **Where links are edited:** in Edit, the pencil on the Related Links item opens a card per link
+  (`LinkEditor.tsx`), keyed by the board in view; with no board in view the pencil is off. Each
+  change is a request: they are sent one after another, each applied to the list the one before it
+  left, so a removal and its Undo, or two quick saves, are never lost or reordered. A card's Save
+  says it is working while its save is on its way and takes no second press; a refusal keeps what
+  was typed and says why under the card. A change from another page redraws the other cards and
+  leaves a card with a draft or focus alone; if that card's link was removed there, the card stays
+  and says so, and its Save puts the link back.
+- **Focus:** the menu's focus trap (`dom.ts`, `focusables`) walks links, buttons and the fields that
+  can be typed in (the links' editor, the notes), so Tab and Shift+Tab never leave the menu.
 
 ### The Suite's shapes
 
@@ -866,7 +976,70 @@ client.notifications.seen({ cursor }): Promise<{ starscape: 1, app: "orbit", cur
   `{ "cursor": "<a list's cursor>" }`. Over HTTP `base` is the route's `pageAddress`; in process a host
   passes it to `list`.
 - **Errors:** `notifications_for_people_only` (403), `invalid_notification_cursor` (400).
-- The browser edition has both calls through its in-process client; no screen shows them yet.
+- The browser edition has both calls through its in-process client; its screen shows no bell (below).
+
+**The bell** (`web/src/bell/`) is the person's view of that list, the control after the board menu in the top bar.
+- **Where:** a computer's or a host's Orbit, opened directly. Not in the browser edition, where nobody
+  else writes: `Topbar.tsx` renders it only when `__ORBIT_EDITION__` is `"full"`, so that build drops
+  it whole. Not in another page's frame (`window.parent !== window`): the Suite's own bell lists
+  Orbit's lines with every other app's, reading the same seen position.
+- **The badge** counts the lines that wait on the person (gold, capped at "9+"); with none waiting
+  and some unread it shows the cards' purple unread dot; otherwise nothing. The button's name says
+  both counts exactly. Gold means "waiting on you" across the app (the quick menu's Sessions too).
+- **When it reads:** `list({ limit: 1 })` for the counts once the board has painted, one second after
+  each read of the board the live stream causes (a burst is one read, one request at a time), when
+  the tab is shown again and when the panel opens; never on a timer, since a list reads every
+  board's recent events. A change on the board in view shows within about a second and a half; one
+  on another board shows when the bell opens, the board changes or the tab comes back.
+- **The panel** loads on first open: a flyout on a desktop, a sheet over the page on a phone (placed
+  in the body, since the top bar's blur would hold a fixed sheet inside the bar). Waiting lines
+  first (paging back until it holds as many as `waiting` counts), then new, then earlier. Opening it
+  calls `seen` with the list's cursor; lines new at opening keep their look while it stays open.
+
+### Under a path: `basePath`
+
+`basePath: "/orbit"` serves the whole app under that prefix: `/orbit/api/...`, `/orbit/mcp`,
+`/orbit/llms.txt` (whose suggested commands name the prefix) and the page at `/orbit/`. The bare
+prefix answers 308 to its folder, and anything outside it 404. The web app finds its API from the
+page itself (`pageBase` in `web/src/clients/http.ts`: the page's folder), and its files are
+relative (Vite's `base: "./"`), so the same build works at the root, under a host's prefix, and
+behind a reverse proxy that strips a path. `orbit run` takes `ORBIT_BASE_PATH` for a proxy that
+keeps the path; its `/app` alias (older links) covers the API as well as the files.
+
+### The host's links: `host`
+
+A host with accounts passes `host(request, actor)`, answering an `OrbitHost`
+(`src/core/bootstrap.ts`): who is signed in (`account.name`, `account.detail`), and its own account
+page, upgrade, help and sign-out (a form posted with the host's fields, its CSRF token). The
+bootstrap carries it as `host`, for a person only, never for an agent, and the web app shows it as
+the account menu (`web/src/account/AccountMenu.tsx`) at the end of the top bar. Without it there is
+no menu: on a computer and in the browser edition nothing changes.
+
+### MCP over HTTP: `/mcp`
+
+With `mcp: { guide }` the app answers MCP's Streamable HTTP at `/mcp` (`src/mcp/http.ts`): the same
+server as `orbit mcp` over stdio (`src/mcp/server.ts`, so the tools, the instructions and every
+answer are the contract fixtures'), JSON answers, one MCP session per connection. A session holds
+the command session (`boards use`), as one `orbit mcp` process does, and starts on the board
+`/mcp?board=<slug>` names. It belongs to the actor that opened it: a request naming it acts as that
+actor only when its own credential resolves to the same one, and anyone else is told 404 (the spec's
+"start a new session"). A session keeps the actor it opened with (its client is built at
+`initialize`), so a host that narrows an actor's rights closes that actor's sessions. Sessions idle
+30 minutes are closed, checked every minute whether or not requests come in. Past
+`maxSessionsPerActor` (20) an actor's own least recently used session closes, so one actor's
+sessions never push out another's; past `maxSessions` (200, over everyone) the least recently used
+goes first, as a backstop. Without a host's `resolveActor` (`orbit run`), a request to `/mcp` is
+always an agent, named by `x-orbit-agent-name`, else `/mcp?agent=<name>`, else "agent": an MCP
+client sends no `x-orbit-*` headers, and served as the person its hold, notes and questions would
+read as theirs. The cross-site guard covers `/mcp` too. `orbit run` turns it on; the browser edition
+doesn't. An agent outside the computer can also use `orbit mcp` or the CLI in remote mode with
+`ORBIT_API_TOKEN`, sent as `Authorization: Bearer`, for a host with accounts. With a token set they
+refuse a plain `http:` `ORBIT_API_URL` unless it is this computer (127.0.0.1, `::1`, `localhost`) or
+a tailnet (`*.ts.net`, `100.64.0.0/10`), and they never follow a redirect: the answer names the
+address it pointed to (`remoteUrlProblem` and `remoteFetch` in `src/node/env.ts`). The web app's
+client is unchanged. A tailnet address is private only while Tailscale is connected (`100.64.0.0/10`
+is also carriers' shared address space, and a `ts.net` name resolves through whatever DNS answers),
+so a server reached over the internet takes its `https:` address (`tailscale serve`).
 
 ### Changes, typed
 
@@ -879,11 +1052,63 @@ interface BoardChange {
   type: OrbitEvent["type"];    // ticket_created, state_changed, agent_claimed, ...
   ticket_id: Id | null;
   board_id: Id;
-  actor: string;
+  actor: string;               // the actor's name
+  actor_id: string;            // who, by id and type: what tells two actors with one name apart
+  actor_type: "human" | "agent";
+  tab?: string;                // the browser tab a person's write came from, when it sent one
   data: Record<string, unknown>;
   timestamp: Timestamp;
 }
 ```
+
+**Who made an event.** `record()` (`src/core/history.ts`), which every write's event goes through,
+puts `actor_type` and `actor_id` in the event's body beside what the write records, the actor's
+own values winning over any a caller set. The body is free-form JSON, so nothing migrates: an
+older event without them reads through `eventWho` (`src/core/model.ts`), as a person when it is by
+`local`, by the person asking (matched by name, all it has) or a person's comment, and as an agent
+otherwise, its name standing for its id. `BoardChange` reads them the same way, so the stream
+answers for old events too, and `changes --json` gives each change both. The text answers don't
+change: an edit's list of fields leaves the who keys out (`WHO_KEYS`).
+
+**The tab's id.** The web app makes one random id per page load (`web/src/lib/tab.ts`, 32 hex
+characters from `crypto.getRandomValues`, which works outside a secure context) and sends it as
+`x-orbit-tab` on every request, the browser edition's in-page client included, since its tabs share
+one IndexedDB. A host that makes an in-process client passes it as `orbit.client(actor, { tab })`.
+Only 8 to 64 letters, digits, `-` and `_` are kept (`cleanTab`); anything else is dropped as if
+absent, never refused. A person's events record it as `tab`, an agent's never do, and the change
+carries it back, so a tab can tell its own writes from everyone else's, the person's other tabs
+and devices included. It is no identity and decides nothing: notifications, search's
+`format=starscape` answer and every text answer leave it out. A custom header on a same-origin
+request needs no preflight, and the cross-site guard refuses a foreign page before it is read.
+
+**An agent never takes the person's identity.** An agent's name or id from `/mcp?agent=`,
+`x-orbit-agent-name`, `x-orbit-actor-name`, `x-orbit-actor-id` or `ORBIT_AGENT_NAME` is cleaned
+first (`cleanActorName`: `cleanName`'s one line, with the bidi controls U+061C, U+200E, U+200F,
+U+202A to U+202E and U+2066 to U+2069 removed), then one that would pass for the person (`local`,
+`local-owner`, `owner`, `human`, `person`, `a person`, in any case) gets `agent` in front: the name
+`local` becomes `agent local` and its id `agent-local`. Every other agent keeps its id, so its
+sessions and stored events still match. "Someone else" (notifications) is decided by the event's
+type and id, never by name, so on a host where a person and an agent shares a name, the agent is
+still someone else. The web app's unread dot follows the glow instead: any change this tab didn't
+make leaves one, the person's own from another tab or device included.
+
+**Changes that glow.** When a change arrives that this tab didn't make (its `tab` isn't this tab's
+id: the person's other tab or device, another person, an agent), the web app lights what shows it
+once. `OrbitApp.glow` (`web/src/orbit/app.ts`) makes the decision: a change that touches a card as
+its person sees it (the unread dot's list, less a comment's AI omission), not within 2 s of the
+stream opening (a first load, a board switch, a reconnect's replay of up to 200 events) or of the
+tab coming back, glows on its card and, when that card is open, on the parts the change names
+(`title`, `description`, `priority`, `type` from an edit's fields, the lane for a move, `comment`
+for a new comment). It hands them to `web/src/board/glow.ts`, which loads on demand, and the glow
+goes on after the board's read that the same change caused has landed: an attribute React doesn't
+own (`data-glow`), so the redraw keeps it and a card moved to another lane glows in its new place.
+A part of the open card glows once its new value shows (the drawer reads after the board), and a
+new comment is a row (`.comment[data-comment-id]`) that wasn't there when the change arrived. Only
+what is on screen glows (inside the window and every box around it that clips), at most twelve at
+once; a card off screen keeps only its unread dot. The look is at the end of `public/styles.css`:
+a halo and one sweep of the arc ring over 1.5 s, still for two seconds under reduced motion, none
+under `data-shot`. The glow touches no text, so a half-typed comment or edit never loses a
+character to it. The browser edition glows a change from its other tabs the same way.
 
 ### The board view
 
@@ -904,6 +1129,47 @@ through `lane-actions.ts` to the same `states` routes Settings uses (a move is o
 every lane, hidden AI Ready included). A name being typed (`LaneNameInput.tsx`) keeps its draft in the
 field, so a live change redraws around it. The menu, the name field, a lane named in place and the
 New board form load when first used, which keeps the browser edition's first load within its budget.
+
+### The top bar, and the board's notes in the quick menu
+
+The top bar (`web/src/topbar/Topbar.tsx`) draws, from the left: the logo (the quick menu), then the
+search, New Card, the board menu, the bell (the full edition only, never in a frame), Settings, Help
+(its question mark alone, named Help for a screen reader) and, where a host gives one, the account
+menu. From 801 px up the search is the one control that gives way: it is 33rem wide at most (528 px,
+twice ss-ui's size) and narrows before any other control leaves the window, since every other
+control keeps its size (`topbar-ctl-shrink`, `.topbar-menu`). At 800 px and under the `.controls`
+box dissolves (`display: contents`) and the bar wraps: the logo, the search, then New Card and the
+board menu on the left of one row and the bell (or Settings, where there is no bell), Settings and
+Help on its right (an auto margin on the first of them). The theme button is in the quick menu's
+title bar (`quick-menu/ThemeButton.tsx`), not here.
+
+N opens New Card: `useNewCardKey` (`topbar/new-card-key.ts`, called by `Topbar`, so the shortcut is
+live before the menu ever loads) calls `app.openCreate("")` for a bare N while nothing is being typed
+and no Help, card menu, dialog or lightbox is in front. A quick menu that is open gives way, since one
+popover is open at a time. `aria-keyshortcuts="n"` is on the New Card button.
+
+The quick menu knows no app, so the board's notes reach it as a slot of the adapter: `headRow`, a
+`ReactNode` the menu draws under its title bar in every layout and never remounts. Orbit fills it
+with `quick-menu/BoardNotes.tsx` (a chunk that loads with the menu, with a stand-in holding its
+height) when a board is in view, and with nothing otherwise. Closed, the notes are one line cut off
+with an ellipsis; a click, Enter or Space opens the line as a text field exactly as tall as its text
+(`field-sizing: content` where a browser has it, a measure of `scrollHeight` where it doesn't), which
+scrolls inside past 40% of the window. A blur or Cmd/Ctrl+Enter saves (`boards.update` with
+`project_notes`, shown at once), Escape cancels the edit and not the menu (the field is the card's
+`data-layer` while it is open, which the menu's own Escape asks to give way first), and the menu
+closing saves what was typed. The draft is seeded when the edit starts, so a change made elsewhere
+never overwrites it. Settings, Notes edits the same field.
+
+### Settings, Data: where a board is kept
+
+"Board name" (`web/src/settings/DataTab.tsx`) says under its field where the board is kept: "Kept in
+this browser." in the browser edition, "Kept on this computer." for an Orbit reached at `localhost`
+or a loopback address, else "Kept on" and the server's name (`location.hostname`, drawn as text).
+This is the one place the app says it; the quick menu's board rows don't. In a Settings row
+(`.sheet-inline-form`) a field's `<label>` loses ss-ui's label margin, and a button beside a field
+starts one label line down (`--sheet-label-size` and `--sheet-label-line` on `.settings-sheet`) and
+stretches, so it shares the field's top edge and height; a row too narrow for both (a container
+query on the row) puts the button under the field, at the left.
 
 ### In a frame, and links from other apps
 
@@ -985,6 +1251,7 @@ Every card's description names Shift+Enter.
 | `src/core/cross-board.ts` | links between cards on different boards, and what still blocks |
 | `src/core/move.ts` | moving a card to another board |
 | `src/core/forwards.ts` | following a moved card's forward on reads, and the archive's `moved_to` |
+| `src/core/links.ts` | what a board's links may hold: the strict check for a person's change, the lenient one for imports |
 | `src/node/migrate.ts` | `orbit migrate`: an older Orbit's folder or exports into a new folder |
 | `src/node/host-check.ts`, `src/node/serve.ts` | the names `orbit run` answers to (421 otherwise), and the headers it adds to every response |
 | `src/core/image-types.ts`, `src/client/object-url.ts` | the image types Orbit shows; anything else is a download, an object URL included |

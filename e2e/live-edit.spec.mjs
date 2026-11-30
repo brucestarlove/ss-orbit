@@ -1,6 +1,7 @@
 // An agent writing on the board never erases what a person is typing. Live
-// updates redraw the board at once; the open card and Notes For You wait
-// while someone is mid-edit there, then catch up when they leave. Agents
+// updates redraw the board at once; the open card waits while someone is
+// mid-edit there, then catches up when they leave, and the quick menu's notes
+// row keeps what is typed in it. Agents
 // exist only on `orbit run`, so this runs on the full edition only.
 
 import { activate, afterSave, boardCard, drawer, expect, fresh, test } from "./support/fixtures.mjs";
@@ -88,17 +89,22 @@ test("a person's drafts and focus survive an agent's writes, and catch up after"
   await page.waitForTimeout(LIVE);
   await expect(boardCard(page, "Other card").getByRole("button").first(), "keyboard focus on the board survives a note").toBeFocused();
 
-  // Notes For You: an open editor survives a note.
+  // The quick menu's notes row: an open editor survives a note, and a change to the notes themselves.
   await orbit.notes(board, "Board notes.");
   await fresh(page, orbit.boardUrl(board.slug));
-  await activate(page.getByRole("button", { name: /^Show board notes/ }));
-  const notesDialog = page.getByRole("dialog", { name: "Notes For You" });
-  await activate(notesDialog.getByRole("group", { name: /^Notes For You/ }));
-  const notes = notesDialog.getByRole("textbox", { name: "Edit Notes For You" });
+  await activate(page.getByRole("button", { name: "Quick menu", exact: true }));
+  const quickMenu = page.getByRole("dialog", { name: "Quick menu" });
+  await expect(quickMenu).toBeVisible();
+  await activate(quickMenu.getByRole("group", { name: /^Notes For You/ }));
+  const notes = quickMenu.getByRole("textbox", { name: /Notes For You/ });
   await notes.fill("Board notes, being rewritten");
   await agentNote(other, "Yet more on the other card.");
   await page.waitForTimeout(LIVE);
-  await expect(notes, "an open Notes For You editor survives a note").toHaveValue("Board notes, being rewritten");
+  await expect(notes, "an open notes editor survives a note").toHaveValue("Board notes, being rewritten");
+  await expect(notes, "and keeps focus").toBeFocused();
+  await orbit.notes(board, "Board notes, changed from elsewhere.");
+  await page.waitForTimeout(LIVE);
+  await expect(notes, "and a change to the notes from elsewhere").toHaveValue("Board notes, being rewritten");
 
   expect(pageErrors).toEqual([]);
 });

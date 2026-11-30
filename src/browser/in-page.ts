@@ -38,6 +38,8 @@ export interface BrowserOrbitOptions {
   name?: string;
   /** Make the welcome board when there are no boards. Default: true. */
   seed?: boolean;
+  /** This tab's id, sent with each request as the server's web app sends it: tabs of one browser share the boards, and each tells its own writes from the others'. */
+  tab?: string;
 }
 
 export async function openBrowserOrbit(options: BrowserOrbitOptions): Promise<BrowserOrbit> {
@@ -65,6 +67,6 @@ export async function openBrowserOrbit(options: BrowserOrbitOptions): Promise<Br
     await seedPreviewBoard(orbit, locks);
   }
   const inPage = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => app.fetch(new Request(input, init));
-  const client = createHttpClient({ baseUrl: location.origin, fetch: inPage, images: "object" });
+  const client = createHttpClient({ baseUrl: location.origin, fetch: inPage, images: "object", tab: options.tab });
   return { orbit, app, fetch: inPage, client, close: () => orbit.close() };
 }

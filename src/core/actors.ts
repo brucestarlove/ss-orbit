@@ -5,7 +5,7 @@
  */
 
 import type { Actor } from "./model.ts";
-import { asText } from "./text.ts";
+import { cleanActorName } from "./text.ts";
 
 const ALL = ["owner", "read", "write", "claim"];
 
@@ -19,9 +19,30 @@ export function localAgentActor(): Actor {
   return { id: "local-agent", name: "agent", type: "agent", role: "owner", permissions: [...ALL], boards: ["*"] };
 }
 
+/** An agent's name or id from a header, `?agent=` or ORBIT_AGENT_NAME: one clean line with no control or bidi characters, at most 80 characters. */
 function cleanField(value: unknown, fallback: string): string {
-  const clean = asText(value).trim().replace(/\s+/g, " ").slice(0, 80);
+  const clean = cleanActorName(value).slice(0, 80).trim();
   return clean || fallback;
+}
+
+/**
+ * Names Orbit's readers take for the person: the command language's answers
+ * say "a person" for them, and an older event by one reads as human.
+ */
+export const PERSON_NAMES: ReadonlySet<string> = new Set(["local", "local-owner", "owner", "human"]);
+
+/** What an agent may not be called or known by, compared in lower case: the person's names, and the words answers use for them. */
+const NOT_AN_AGENT = new Set([...PERSON_NAMES, "person", "a person"]);
+
+/**
+ * An agent's name or id that would pass for the person's gets `agent` in
+ * front, so the agent never takes the person's identity: not its id (which
+ * decides "someone else" in notifications and the app's unread dot) and not
+ * its name (which cards, comments and every answer record). Every other name
+ * and id is kept as it is, so agents' sessions and stored events still match.
+ */
+function notThePerson(value: string, joiner: string): string {
+  return NOT_AN_AGENT.has(value.toLowerCase()) ? `agent${joiner}${value}` : value;
 }
 
 function idFromName(name: string): string {
@@ -36,7 +57,7 @@ function idFromName(name: string): string {
 
 /** An agent that says its name. */
 export function namedAgentActor(name: unknown): Actor {
-  const clean = cleanField(name, "agent");
+  const clean = notThePerson(cleanField(name, "agent"), " ");
   return { ...localAgentActor(), id: idFromName(clean), name: clean };
 }
 
@@ -49,7 +70,7 @@ export function actorFromHeaders(header: (name: string) => string | undefined): 
   const type = (header("x-orbit-actor-type") ?? "").trim().toLowerCase();
   const agentName = header("x-orbit-agent-name") ?? "";
   if (type !== "agent" && !agentName.trim()) return localOwnerActor();
-  const name = cleanField(header("x-orbit-actor-name") || agentName, "agent");
-  const id = cleanField(header("x-orbit-actor-id"), idFromName(name));
+  const name = notThePerson(cleanField(header("x-orbit-actor-name") || agentName, "agent"), " ");
+  const id = notThePerson(cleanField(header("x-orbit-actor-id"), idFromName(name)), "-");
   return { ...localAgentActor(), id, name };
 }

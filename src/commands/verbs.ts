@@ -12,6 +12,7 @@ import { onBoard } from "../core/context.ts";
 import type { BoardCtx } from "../core/context.ts";
 import { describeEvent } from "../core/describe.ts";
 import { OrbitError } from "../core/errors.ts";
+import { eventWho, parseData } from "../core/model.ts";
 import type { Comment, Id, Label, OrbitEvent, Priority, State, Ticket } from "../core/model.ts";
 import { parseNebulaUrl } from "../core/nebula-link.ts";
 import { followForward } from "../core/forwards.ts";
@@ -687,6 +688,12 @@ function parseSince(value: string, nowMs: number): string {
 
 const shortStamp = (iso: string): string => `${iso.slice(5, 10)} ${iso.slice(11, 16)}`;
 
+/** Who made a change, by id and type, for --json: a name alone can belong to a person and an agent at once. */
+function whoOf(event: OrbitEvent): { actor_id: string; actor_type: "human" | "agent" } {
+  const who = eventWho(event, parseData(event.body_json));
+  return { actor_id: oneLine(who.id, 200), actor_type: who.type };
+}
+
 export async function cmdChanges(session: Session, args: Args): Promise<Outcome> {
   noMoreWords(args, 1, "changes [board] [--since 2h]");
   const row = await resolveBoard(session, flagString(args, "board") ?? args.positional[0]);
@@ -708,7 +715,7 @@ export async function cmdChanges(session: Session, args: Args): Promise<Outcome>
   for (const event of shown) lines.push(`${shortStamp(event.created_at)} ${authorText(event.actor)} ${describeEvent(event)}`);
   return {
     text: lines.join("\n"),
-    data: { since, changes: shown.map((event) => ({ at: event.created_at, by: authorKey(event.actor), type: event.type, card: event.number, what: describeEvent(event) })) }
+    data: { since, changes: shown.map((event) => ({ at: event.created_at, by: authorKey(event.actor), ...whoOf(event), type: event.type, card: event.number, what: describeEvent(event) })) }
   };
 }
 

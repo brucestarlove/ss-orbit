@@ -75,6 +75,13 @@ const yieldTurn = (): Promise<void> => Promise.resolve();
 
 const copy = <T extends object>(record: T): T => ({ ...record });
 
+/**
+ * The board's record as handed out: its links copied too, since they're the
+ * one field that isn't flat, and a record stored before boards had links
+ * reads as never changed.
+ */
+export const copyBoard = (board: Board): Board => ({ ...board, links: board.links?.map((link) => ({ ...link })) ?? null });
+
 /** Sets the fields a patch names; a field given as undefined is not named. */
 function apply<T extends object>(record: T, patch: Partial<T>): void {
   for (const [key, value] of Object.entries(patch)) {
@@ -127,7 +134,7 @@ export function reader(tables: () => Tables, ready: () => Promise<void> = yieldT
       async get() {
         const { board } = await t();
         if (!board) throw new OrbitError("board_not_found");
-        return copy(board);
+        return copyBoard(board);
       }
     },
     states: {
@@ -310,7 +317,7 @@ export function writer(boardId: Id, draft: Tables, log: WriteLog, checks: WriteC
   const setBoard = (board: Board): void => {
     onBoard(board.id);
     if (checks.slugTaken(board.slug)) throw new OrbitError("board_slug_taken");
-    draft.board = copy(board);
+    draft.board = copyBoard(board);
   };
   function mustFind<T extends { id: Id }>(records: readonly T[], id: Id, code: ConstructorParameters<typeof OrbitError>[0]): T {
     const record = find(records, id);
@@ -348,10 +355,10 @@ export function writer(boardId: Id, draft: Tables, log: WriteLog, checks: WriteC
       async update(patch) {
         await guard();
         if (!draft.board) throw new OrbitError("board_not_found");
-        const next = copy(draft.board);
+        const next = copyBoard(draft.board);
         apply(next, patch);
         setBoard(next);
-        return copy(draft.board);
+        return copyBoard(draft.board);
       }
     },
     states: {

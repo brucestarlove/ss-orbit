@@ -4,19 +4,30 @@
  * them), and each change to a card's text replaces its search document.
  */
 
+import { cleanTab, isAgent } from "./context.ts";
 import type { Ctx } from "./context.ts";
 import { isOrbitError } from "./errors.ts";
 import type { Comment, Id, OrbitEvent, Ticket } from "./model.ts";
 import type { BoardWriter, SearchDocument } from "../store/types.ts";
 
-/** Appends an event by the acting actor, now. */
+/**
+ * Appends an event by the acting actor, now. Every event says who made it by
+ * id and type as well as by name, so a reader never has to guess from a name
+ * (two actors can share one). The actor's own values win over any the caller
+ * put in the body. A person's write also names the tab it came from, when
+ * there is one (`Ctx.tab`); an agent's never does.
+ */
 export async function record(w: BoardWriter, c: Ctx, type: string, ticketId: Id | null, body: Record<string, unknown>): Promise<OrbitEvent> {
+  const who: Record<string, unknown> = { ...body, actor_type: c.actor.type, actor_id: c.actor.id };
+  const tab = isAgent(c.actor) ? undefined : cleanTab(c.tab);
+  if (tab) who.tab = tab;
+  else delete who.tab;
   const event: OrbitEvent = {
     id: c.ids.next(),
     ticket_id: ticketId,
     actor: c.actor.name,
     type,
-    body_json: JSON.stringify(body),
+    body_json: JSON.stringify(who),
     created_at: c.clock.now()
   };
   await w.events.append(event);

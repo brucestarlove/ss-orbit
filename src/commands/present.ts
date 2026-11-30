@@ -10,6 +10,7 @@
  * starts at the left edge is Orbit's.
  */
 
+import { PERSON_NAMES } from "../core/actors.ts";
 import { laneText, oneLine } from "../core/describe.ts";
 import type { Priority } from "../core/model.ts";
 import { asText } from "../core/text.ts";
@@ -21,9 +22,6 @@ export const PRIORITY_WORDS: Readonly<Record<number, string>> = Object.freeze({ 
 
 /** The default priority goes unsaid in a view's card line (one card's facts always say it). */
 const QUIET_PRIORITY = 2;
-
-/** The names Orbit stores for a person in the app (it has no accounts), as the app's actor labels know them. */
-const PERSON_NAMES = new Set(["local", "local-owner", "owner", "human"]);
 
 /** Who wrote something, for an agent: "a person" for someone in the app, else the agent's name, on one line. */
 export function authorText(name: unknown): string {

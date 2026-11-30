@@ -235,7 +235,10 @@ async function runBoardCommand(env: OrbitEnv, words: string[]): Promise<CommandR
     if (!env.apiUrl) throw new Error("ORBIT_MODE=remote requires ORBIT_API_URL.");
     const { createHttpClient } = await import("../client/http.ts");
     // The client reads this repo's orbit.json and sends the board with each command.
-    const client = createHttpClient({ baseUrl: env.apiUrl, headers: { "x-orbit-actor-type": "agent", "x-orbit-agent-name": env.agentName }, board: env.board, repo: () => repo.readRepoBoard(process.cwd()) });
+    const { remoteFetch, remoteHeaders, remoteUrlProblem } = await import("../node/env.ts");
+    const problem = remoteUrlProblem(env);
+    if (problem) throw new Error(problem);
+    const client = createHttpClient({ baseUrl: env.apiUrl, fetch: remoteFetch(env.apiUrl), headers: remoteHeaders(env), board: env.board, repo: () => repo.readRepoBoard(process.cwd()) });
     const link = repo.repoLinkWords(argv);
     if (!link) return client.command(input);
     // The server checks the words and the board; this shell writes the file.

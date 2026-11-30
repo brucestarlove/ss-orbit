@@ -109,6 +109,9 @@ export const ERROR_CODES = {
 
   // Agents
   forbidden: "forbidden",
+  unauthorized: "unauthorized",
+  /** A host's own rule refused it (an allowance used up); the message is the host's and says the way out. */
+  host_refused: "forbidden",
   missing_message: "invalid",
   missing_summary: "invalid",
   invalid_since: "invalid",
@@ -157,6 +160,10 @@ export const ERROR_CODES = {
   // Notifications
   notifications_for_people_only: "forbidden",
   invalid_notification_cursor: "invalid",
+
+  // A board's links
+  invalid_board_links: "invalid",
+  board_links_person_only: "forbidden",
 
   // Requests (raised by the HTTP transport)
   not_found: "not_found",

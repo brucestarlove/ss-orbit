@@ -72,6 +72,86 @@ test("once the page is idle it works offline, asking the network for nothing, an
   expect(pageErrors).toEqual([]);
 });
 
+/** Every script of the app has been fetched: the build's idle warm-up is done. */
+function warmedUp(page, fetched) {
+  page.on("response", (response) => {
+    const name = new URL(response.url()).pathname.match(/^\/app\/js\/([^/]+\.js)$/)?.[1];
+    if (name && response.ok()) fetched.add(name);
+  });
+  return () => expect.poll(() => SCRIPTS.filter((name) => !fetched.has(name)), { timeout: 15_000, message: "every on-demand chunk fetched at idle" }).toEqual([]);
+}
+
+test("offline, a change from another tab still glows its card: the glow's code is warmed", { tag: "@site" }, async ({ page, context, site, pageErrors }) => {
+  const other = await context.newPage();
+  const fetched = new Set();
+  const fetchedOther = new Set();
+  const waitOne = warmedUp(page, fetched);
+  const waitTwo = warmedUp(other, fetchedOther);
+  await page.goto(site.app);
+  await ready(page);
+  await other.goto(site.app);
+  await ready(other);
+  await waitOne();
+  await waitTwo();
+  // A stream that opened less than two seconds ago replays history and never glows; this tab is older.
+  await page.waitForFunction(() => performance.now() > 4000);
+
+  await context.setOffline(true);
+  const asked = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith("data:") && !request.url().startsWith("blob:")) asked.push(request.url());
+  });
+  // Control: the card made in this very tab doesn't glow here; the one from the other tab does.
+  await newCard(page, "Made in this tab");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#drawer")).toBeHidden();
+  await newCard(other, "Made in the other tab");
+  await expect(boardCard(page, "Made in the other tab"), "the other tab's card shows").toHaveCount(1, { timeout: 5000 });
+  await expect(boardCard(page, "Made in the other tab"), "and glows, offline").toHaveAttribute("data-glow", "", { timeout: 5000 });
+  await expect(boardCard(page, "Made in this tab"), "this tab's own change doesn't glow").not.toHaveAttribute("data-glow", "");
+  expect(asked, "requests while offline").toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("a known site's mark shows offline: the brand marks' set is warmed", { tag: "@site" }, async ({ page, context, site, pageErrors }) => {
+  const fetched = new Set();
+  const warm = warmedUp(page, fetched);
+  await page.goto(site.app);
+  await ready(page);
+  // A link to a known site and one to an unknown, added in the quick menu's editor (the browser edition's only way in).
+  const menu = page.getByRole("dialog", { name: "Quick menu" });
+  await page.getByRole("button", { name: "Quick menu", exact: true }).click();
+  await menu.getByRole("button", { name: "Edit", exact: true }).click();
+  await menu.locator('[data-act="edit-links"]').click();
+  for (const [name, url] of [["Source", "https://github.com/example-org/garden"], ["Elsewhere", "https://garden.example/notes"]]) {
+    await menu.locator('[data-act="add-link"]').click();
+    await menu.locator('input[data-fk^="link-name-"]').last().fill(name);
+    await menu.locator('input[data-fk^="link-url-"]').last().fill(url);
+    await menu.locator('[data-act="save-link"]').last().click();
+    await expect(menu.getByRole("button", { name: `Remove ${name}`, exact: true }), `${name} is saved`).toBeVisible();
+  }
+  // A new load: the warm-up must fetch every chunk again, the set among them, before the network goes.
+  fetched.clear();
+  await page.goto("about:blank");
+  await page.goto(site.app);
+  await ready(page);
+  await warm();
+
+  await context.setOffline(true);
+  const asked = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith("data:") && !request.url().startsWith("blob:")) asked.push(request.url());
+  });
+  await page.getByRole("button", { name: "Quick menu", exact: true }).click();
+  const links = menu.locator('[data-k="list-links"]');
+  const source = links.locator('a[data-act="open-link"]', { hasText: "Source" });
+  await expect(source, "the link is listed").toHaveCount(1);
+  await expect(source, "and wears the site's own mark").toHaveAttribute("data-brand", "github");
+  await expect(links.locator('a[data-act="open-link"]', { hasText: "Elsewhere" }), "an unknown site keeps its planet").not.toHaveAttribute("data-brand", /.+/);
+  expect(asked, "requests while offline").toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
 test("two tabs stay in step: a card made in either shows in the other", { tag: "@site" }, async ({ page, context, site, pageErrors }) => {
   const other = await context.newPage();
   const otherErrors = [];

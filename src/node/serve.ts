@@ -5,17 +5,19 @@
  * up past busy ports unless PORT names one, then says what to do next.
  */
 
+import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
+import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { createAdaptorServer } from "@hono/node-server";
-import { createOrbitApp } from "../http/app.ts";
+import { cleanBasePath, createOrbitApp } from "../http/app.ts";
 import { folderAssets } from "./assets.ts";
 import { nextSteps } from "./data-folder.ts";
 import { hostCheck, misdirected } from "./host-check.ts";
 import type { HostCheck } from "./host-check.ts";
 import type { OrbitEnv } from "./env.ts";
 import { hostServices } from "./host-services.ts";
-import { openLocalOrbit, packageVersion, publicDir } from "./local.ts";
+import { PACKAGE_ROOT, openLocalOrbit, packageVersion, publicDir } from "./local.ts";
 
 const DEFAULT_PORT = 13701;
 
@@ -36,12 +38,20 @@ function networkUrls(port: number): string[] {
  * says not to sniff its type and to send the page's address only to Orbit
  * itself.
  */
-function guarded(fetch: (request: Request) => Promise<Response>, check: HostCheck): (request: Request) => Promise<Response> {
+function guarded(fetch: (request: Request) => Promise<Response>, check: HostCheck, basePath: string): (request: Request) => Promise<Response> {
+  const alias = `${basePath}/app`;
   return async (request) => {
     const refused = check.refused(request.headers);
     if (refused !== null) {
       console.error(`Orbit: 421 for the host name ${refused.replace(/[^A-Za-z0-9.:[\]_-]/g, "").slice(0, 120)} on ${request.method} ${new URL(request.url).pathname} (see ORBIT_ALLOWED_HOSTS)`);
       return misdirected(refused);
+    }
+    // /app is the same Orbit as / (older links): its page, files and API, so the page's relative API address works there too.
+    const url = new URL(request.url);
+    if (url.pathname === alias || url.pathname.startsWith(`${alias}/`)) {
+      url.pathname = `${basePath}${url.pathname.slice(alias.length) || "/"}`;
+      const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== null;
+      request = new Request(url, { method: request.method, headers: request.headers, signal: request.signal, ...(hasBody ? { body: request.body, duplex: "half" } : {}) });
     }
     const response = await fetch(request);
     const headers = new Headers(response.headers);
@@ -54,12 +64,15 @@ function guarded(fetch: (request: Request) => Promise<Response>, check: HostChec
 export async function runServer(env: OrbitEnv): Promise<void> {
   const local = await openLocalOrbit(env, { host: hostServices(env, env.dataDir) });
   const { orbit } = local;
+  const basePath = cleanBasePath(env.basePath);
   const app = createOrbitApp(orbit, {
     assets: folderAssets(publicDir()),
     version: packageVersion(),
+    basePath,
+    mcp: { guide: () => readFileSync(join(PACKAGE_ROOT, "docs", "AGENT_GUIDE.md"), "utf8") },
     log: (line) => { console.error(line); }
   });
-  const server = createAdaptorServer({ fetch: guarded(app.fetch, hostCheck({ bind: env.host, allowed: env.allowedHosts })) });
+  const server = createAdaptorServer({ fetch: guarded(app.fetch, hostCheck({ bind: env.host, allowed: env.allowedHosts }), basePath) });
   const first = env.port ?? DEFAULT_PORT;
   let port = first;
 
@@ -82,7 +95,7 @@ export async function runServer(env: OrbitEnv): Promise<void> {
     void (async () => {
       const address = server.address() as AddressInfo | null;
       const boundPort = address?.port ?? port;
-      const url = `http://${displayHost(address?.address ?? env.host)}:${boundPort}`;
+      const url = `http://${displayHost(address?.address ?? env.host)}:${boundPort}${basePath}`;
       const boards = (await orbit.context({ id: "local", name: "local", type: "human", role: "owner", permissions: [], boards: ["*"] }).store.boards.list()).length;
       console.log(`Starscape Orbit listening on ${url}`);
       // An upgrader's first sight of v2: an empty folder, and their old boards one command away, first.
@@ -103,6 +116,7 @@ export async function runServer(env: OrbitEnv): Promise<void> {
   const shutdown = (): void => {
     if (stopping) return;
     stopping = true;
+    void app.close?.();
     server.close(() => {
       void local.close().finally(() => process.exit(0));
     });

@@ -101,7 +101,12 @@ function CreateForm({ laneId }: { laneId: string }) {
   const [parentId, setParentId] = useState("");
   const title = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => title.current?.focus());
+    // A frame can come late (a busy page, a tab not in front). Someone already typing in another
+    // field keeps their place: pulling focus back would put their next words in the title.
+    const frame = requestAnimationFrame(() => {
+      const field = title.current;
+      if (field && !field.form?.contains(document.activeElement)) field.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, []);
 

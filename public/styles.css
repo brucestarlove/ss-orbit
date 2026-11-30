@@ -10,7 +10,6 @@
 @import "@starlove/ui/components/topbar-btn";
 @import "@starlove/ui/components/theme-toggle";
 @import "@starlove/ui/components/topbar-search";
-@import "@starlove/ui/components/topbar-notes";
 @import "@starlove/ui/components/topbar-chip";
 @import "@starlove/ui/components/menu-flyout";
 @import "@starlove/ui/components/create-flyout";
@@ -288,8 +287,6 @@ input[type="file"] {
     --surface-dim: rgba(var(--paper-rgb), 0.58);
     --surface-input: rgba(var(--paper-rgb), 0.76);
     --topbar-bg: rgba(246, 240, 229, 0.88);
-    --drawer-bg: rgba(var(--paper-rgb), 0.97);
-    --drawer-head-bg: rgba(246, 240, 229, 0.92);
     /* Buttons */
     --btn-gradient: linear-gradient(
         135deg,
@@ -818,62 +815,6 @@ details.section > summary h3 {
     object-fit: contain;
 }
 
-.brand-focus-popover {
-    position: absolute;
-    top: calc(100% + 0.55rem);
-    left: 0;
-    z-index: 20;
-    display: flex;
-    width: min(58rem, calc(100vw - 2rem));
-    max-height: min(calc(100vh - 5rem), 42rem);
-    flex-direction: column;
-    overflow: hidden;
-    padding: 1rem;
-    border: 1px solid rgba(var(--accent-rgb), 0.24);
-    border-radius: var(--radius-surface);
-    background: rgba(var(--paper-rgb), 0.97);
-    box-shadow: var(--flyout-shadow);
-    color: var(--ink);
-}
-
-.brand-focus-popover[hidden] {
-    display: none;
-}
-
-.brand-focus-notes-field {
-    display: grid;
-    min-height: 0;
-    flex: 1;
-}
-
-.brand-focus-notes-body {
-    max-height: min(calc(100vh - 11rem), 34rem);
-    overflow-x: hidden;
-    overflow-y: auto;
-}
-
-.brand-focus-notes-edit {
-    overflow-x: hidden;
-    overflow-wrap: anywhere;
-}
-
-[data-theme="dark"] .brand-focus-popover {
-    background: rgba(var(--cosmos-rgb), 0.96);
-    border-color: rgba(var(--starlight-rgb), 0.22);
-    color: #edf3ff;
-}
-
-.brand-notes-strip {
-    --topbar-notes-max-width: min(600px, 42vw);
-    --topbar-notes-color: var(--ink);
-    --topbar-notes-active-color: var(--ink);
-    color: var(--topbar-notes-color);
-}
-
-[data-theme="dark"] .brand-notes-strip {
-    --topbar-notes-active-color: #edf3ff;
-}
-
 h1,
 h2,
 h3,
@@ -942,6 +883,15 @@ h1 {
     flex: 1 1 auto;
     min-width: 1.25rem;
     max-width: none;
+}
+
+/* The search is the one control that gives way: it is widest at 33rem (twice ss-ui's size)
+   and narrows before any other control leaves the window. Every other control keeps its size. */
+.topbar-search {
+    flex: 0 1 33rem;
+    width: 33rem;
+    max-width: 33rem;
+    min-width: 0;
 }
 
 /* Bottom "frame" signature: in document flow below the board, inside the viewport shell. */
@@ -1094,8 +1044,7 @@ h1 {
    Dark mode wears the original low-chroma navy→indigo→steel-blue wash;
    light mode wears a high-lightness translation of the same hues so the
    sleek lowkey character carries across themes. */
-.topbar-btn[data-variant="theme"],
-#themeToggle {
+.topbar-btn[data-variant="theme"] {
     border: 1px solid rgba(60, 80, 160, 0.18);
     background: linear-gradient(
         in oklch 135deg,
@@ -1113,8 +1062,7 @@ h1 {
         transform 180ms ease;
 }
 
-.topbar-btn[data-variant="theme"]:hover,
-#themeToggle:hover {
+.topbar-btn[data-variant="theme"]:hover {
     border-color: rgba(60, 80, 160, 0.32);
     background: linear-gradient(
         in oklch 135deg,
@@ -1126,13 +1074,11 @@ h1 {
     transform: translateY(-1px);
 }
 
-.topbar-btn[data-variant="theme"] .topbar-icon,
-#themeToggle .topbar-icon {
+.topbar-btn[data-variant="theme"] .topbar-icon {
     color: var(--ink);
 }
 
-[data-theme="dark"] .topbar-btn[data-variant="theme"],
-[data-theme="dark"] #themeToggle {
+[data-theme="dark"] .topbar-btn[data-variant="theme"] {
     border-color: rgba(var(--starlight-rgb), 0.15);
     color: #fff;
     background: linear-gradient(
@@ -1144,8 +1090,7 @@ h1 {
     box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.15);
 }
 
-[data-theme="dark"] .topbar-btn[data-variant="theme"]:hover,
-[data-theme="dark"] #themeToggle:hover {
+[data-theme="dark"] .topbar-btn[data-variant="theme"]:hover {
     border-color: rgba(var(--starlight-rgb), 0.3);
     background: linear-gradient(
         in oklch 135deg,
@@ -1156,8 +1101,7 @@ h1 {
     box-shadow: 0 0.5rem 1.5625rem rgba(var(--void-rgb), 0.3);
 }
 
-[data-theme="dark"] .topbar-btn[data-variant="theme"] .topbar-icon,
-[data-theme="dark"] #themeToggle .topbar-icon {
+[data-theme="dark"] .topbar-btn[data-variant="theme"] .topbar-icon {
     color: #fff;
 }
 
@@ -1835,6 +1779,7 @@ button.create-flyout-close::after {
     text-align: center;
     cursor: default;
     user-select: text;
+    -webkit-user-select: text;
 }
 
 .orbit-first-run-eyebrow {
@@ -2294,6 +2239,7 @@ button.add-card-phantom::after,
     opacity: 0.85;
     pointer-events: none;
     user-select: none;
+    -webkit-user-select: none;
 }
 
 .empty-state-visual {
@@ -2765,8 +2711,6 @@ button.add-card-phantom::after,
     padding: 0.75rem 0.85rem 0.7rem;
     border-bottom: 1px solid var(--line);
     background: var(--drawer-head-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
 }
 
 .drawer-title-block {
@@ -3236,6 +3180,7 @@ button.drawer-archive::after {
 
 .drawer.is-settings {
     user-select: none;
+    -webkit-user-select: none;
 }
 
 .drawer.is-settings .drawer-header {
@@ -3258,6 +3203,7 @@ button.drawer-archive::after {
 .drawer.is-settings textarea,
 .drawer.is-settings select {
     user-select: text;
+    -webkit-user-select: text;
 }
 
 .drawer-inner {
@@ -4062,11 +4008,6 @@ details.section > summary {
     gap: 0.42rem;
 }
 
-/* Notes For You: extra air between its heading and the scratch pad. */
-.brand-focus-notes-field {
-    gap: 0.85rem;
-}
-
 .inline-md-field-head {
     display: flex;
     align-items: center;
@@ -4080,13 +4021,6 @@ details.section > summary {
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-}
-
-/* Notes For You's title: a heading, in the heading font. */
-.brand-focus-popover .inline-md-field-label.notes-for-you-title {
-    color: var(--ink);
-    font-size: calc((0.74rem) * var(--type-scale));
-    letter-spacing: 0.08em;
 }
 
 .inline-md-field-body {
@@ -4460,6 +4394,7 @@ details.section > summary {
     font-weight: 600;
     cursor: url("cursors/live_link.cur"), pointer;
     user-select: none;
+    -webkit-user-select: none;
     transition:
         border-color 160ms ease,
         background 160ms ease,
@@ -5323,9 +5258,8 @@ button.toast-close::after {
 @media (max-width: 800px) {
     /* Let the topbar wrap into rows instead of stacking the brand above the
      controls. Dissolving the `.controls` box (display:contents) promotes its
-     children into the topbar's own wrap flow, so the brand and the notes strip
-     share the first row (notes beside the badge, as on desktop) while search
-     and the action buttons fall onto their own rows below. */
+     children into the topbar's own wrap flow, so the brand has the first row
+     while search and the action buttons fall onto their own rows below. */
     .topbar {
         position: static;
         flex-wrap: wrap;
@@ -5343,19 +5277,6 @@ button.toast-close::after {
         display: none;
     }
 
-    /* Clickable, truncated board-notes strip sits right after the badge, hugging
-     its text and ellipsizing if it runs long. Hidden when empty so the badge
-     keeps the row to itself (the logo still opens the notes popover). */
-    .brand-notes-strip {
-        flex: 0 1 auto;
-        min-width: 0;
-        --topbar-notes-max-width: 100%;
-    }
-
-    .brand-notes-strip[data-empty="true"] {
-        display: none;
-    }
-
     /* Reclaim vertical space for the board on mobile. */
     .frame-footer {
         display: none;
@@ -5369,9 +5290,15 @@ button.toast-close::after {
         max-width: none;
     }
 
-    /* On the wrapped action-button row, anchor the utility controls to the right. */
-    #themeToggle {
+    /* On the wrapped action-button row, anchor the utility controls to the right: the group
+       starts at the bell, or at Settings where there is no bell. */
+    .controls > .bell,
+    #settingsBtn {
         margin-left: auto;
+    }
+
+    .bell ~ #settingsBtn {
+        margin-left: 0;
     }
 
     /* Collapse topbar control labels once the rail wraps — matches the Board
@@ -5404,7 +5331,39 @@ button.toast-close::after {
     }
 
     .kanban {
-        grid-auto-columns: minmax(85vw, 1fr);
+        /* A lane is a little narrower than the board's inside, so the lanes
+           on both sides show their edges: the sign that the board swipes. */
+        grid-auto-columns: minmax(max(16rem, calc(100% - 1.4rem)), 1fr);
+        /* One finger moves the board a lane at a time: the browser's own
+           snap carries the swipe's momentum and settles a lane in view. */
+        scroll-snap-type: x mandatory;
+        touch-action: pan-x pan-y;
+        /* Scrolls the app starts (a card's lane) glide; reduced motion's
+           rule for scroll-behavior turns them into jumps. The snap stays:
+           it is where the board stops, not a motion. */
+        scroll-behavior: smooth;
+    }
+
+    .kanban > .lane {
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
+    }
+
+    /* A sideways swipe that starts on a card has to reach the board: the
+       lane's body keeps its scroll to itself only up and down. */
+    .lane[data-flat] > .lane-body {
+        overscroll-behavior: auto contain;
+    }
+
+    /* While the app or a mouse moves the board itself (a pan, a lane or a
+       card being dragged to the board's edge), a snap would pull each step
+       back to the lane it left. A dragged card is over a lane (drag-over)
+       from its first move to its drop. */
+    .kanban.is-grabbing,
+    .kanban:has(.column.drag-over),
+    body.is-lane-dragging .kanban {
+        scroll-snap-type: none;
+        scroll-behavior: auto;
     }
 
     /* On narrow screens the floating card wastes space; go edge-to-edge. */
@@ -5435,7 +5394,8 @@ button.toast-close::after {
     padding: 0;
     border: 1px solid var(--line);
     border-radius: 20px;
-    background: var(--surface-raised);
+    /* Opaque, as the drawers are: nothing of the page shows through a dialog. */
+    background: var(--dialog-bg, var(--paper));
     box-shadow:
         0 24px 60px rgba(12, 18, 26, 0.22),
         0 4px 16px rgba(12, 18, 26, 0.1);
@@ -5478,7 +5438,6 @@ button.toast-close::after {
 }
 
 [data-theme="dark"] .orbit-dialog {
-    background: rgba(16, 24, 48, 0.97);
     box-shadow:
         0 24px 60px rgba(0, 0, 0, 0.5),
         0 4px 16px rgba(0, 0, 0, 0.3);
@@ -6017,8 +5976,6 @@ button.help-dialog-close {
     --surface-dim: rgba(0, 0, 0, 0.2);
     --surface-input: rgba(0, 0, 0, 0.2);
     --topbar-bg: rgba(var(--cosmos-rgb), 0.88);
-    --drawer-bg: rgba(var(--cosmos-rgb), 0.97);
-    --drawer-head-bg: rgba(var(--cosmos-rgb), 0.95);
     /* Buttons */
     --btn-gradient: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
     --btn-border: rgba(var(--starlight-rgb), 0.25);
@@ -6418,8 +6375,6 @@ button.attachment-lightbox-close::after {
     padding: 0.85rem 0.95rem 0.75rem;
     border-bottom: 1px solid var(--line);
     background: var(--drawer-head-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
 }
 
 .artifact-drawer-title-block {
@@ -6517,20 +6472,14 @@ p,
 .comment-body,
 .markdown-body,
 .preserved-text-body,
-.artifact-drawer-body,
-.topbar-notes__text {
+.artifact-drawer-body {
     font-family: var(--orbit-font-body);
 }
 
 label,
 .card-eyebrow,
-.brand-focus-popover .inline-md-field-label,
 .meta span {
     font-family: var(--orbit-font-label);
-}
-
-.brand-focus-popover .inline-md-field-label.notes-for-you-title {
-    font-family: var(--orbit-font-heading);
 }
 
 .state-pill,
@@ -6629,7 +6578,7 @@ textarea,
    In columns. One block, on ss-ui's
    tokens, so it moves into ss-ui as one file when Nebula takes the menu.
    Text colours meet AA: secondary text is #4a5653 on
-   the card by day and starlight at 74% by night; amber text by day is #8a4710.
+   the card by day and starlight at 74% by night; gold text by day is #7c5c00.
    ========================================================================== */
 
 :where(.qm-card, .qm-backdrop) {
@@ -6646,9 +6595,9 @@ textarea,
     --qm-lit-glow: rgba(15, 118, 110, 0.35);
     --qm-lit-text: #0b5f58;
     --qm-link: #0b5f58;
-    --qm-amber: #bf6b21;
-    --qm-amber-glow: rgba(191, 107, 33, 0.35);
-    --qm-amber-text: #8a4710;
+    --qm-amber: #eeb000;
+    --qm-amber-glow: rgba(232, 169, 0, 0.55);
+    --qm-amber-text: #7c5c00;
     --qm-ring: 0 0 0 3px rgba(15, 118, 110, 0.32);
     --qm-border: rgba(15, 118, 110, 0.24);
     --qm-shadow: 0 18px 50px rgba(53, 43, 28, 0.18), 0 4px 12px rgba(12, 18, 26, 0.08);
@@ -6763,6 +6712,7 @@ textarea,
     text-align: left;
     transform-origin: 22px -8px;
     user-select: text;
+    -webkit-user-select: text;
 }
 
 /* The phone sheet drops from the top, where the logo is, and leaves a strip of
@@ -6874,13 +6824,6 @@ textarea,
     text-overflow: ellipsis;
 }
 
-.qm-here-place {
-    margin-left: 4px;
-    color: var(--qm-soft);
-    font-size: 0.78rem;
-    font-weight: 500;
-}
-
 .qm-head-actions {
     display: flex;
     flex: none;
@@ -6958,7 +6901,7 @@ textarea,
     padding: 1px 5px;
     border-radius: 999px;
     background: var(--qm-amber);
-    color: #1d1405;
+    color: #2b2000;
     font-family: inherit;
     font-size: 0.68rem;
     letter-spacing: 0;
@@ -7102,7 +7045,7 @@ textarea,
 
 .qm-sat[data-state="waiting"] {
     background: var(--qm-amber);
-    box-shadow: 0 0 0 3px rgba(191, 107, 33, 0.14), 0 0 10px var(--qm-amber-glow);
+    box-shadow: 0 0 0 3px rgba(238, 176, 0, 0.16), 0 0 10px var(--qm-amber-glow);
 }
 
 @keyframes qm-breathe {
@@ -7385,7 +7328,14 @@ textarea,
     transform: rotate(35deg);
 }
 
-/* Nebula row */
+/* Related Links rows */
+
+.qm-card .qm-links {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
 
 .qm-app-row {
     display: flex;
@@ -7423,13 +7373,19 @@ textarea,
 }
 
 .qm-app-title {
+    overflow: hidden;
     font-size: 0.88rem;
     font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .qm-app-meta {
+    overflow: hidden;
     color: var(--qm-soft);
     font-size: 0.74rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .qm-app-row .qm-i {
@@ -7437,17 +7393,34 @@ textarea,
     color: var(--qm-soft);
 }
 
+/* A link's mark: Nebula's glyph (above), or a planet in the colour its host gives. */
+.qm-link-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+}
+
+/* A known site's own mark, in the text's colour: one ink keeps a column of them calm in both themes. */
+.qm-link-mark .qm-brand {
+    width: 20px;
+    height: 20px;
+    color: var(--qm-ink, currentColor);
+}
+
 /* Text buttons (Edit, Done). No transition: pressed, the label turns white at
    once, and a background fading in behind it would leave it white on the pale
    card until the fade caught up (WebKit holds a transition's first frame for a
    moment after a click). Like the menu's other buttons, they change at once. */
 
-/* Round on purpose, as every control in the quick menu is: its own chip language. */
+/* The title bar's three controls share one height and one corner: the control radius, the
+   theme button's own. */
 .qm-card .qm-text-btn {
-    min-height: 30px;
+    min-height: 34px;
     padding: 4px 11px;
     border: 1px solid var(--qm-faint);
-    border-radius: 999px;
+    border-radius: var(--radius-control);
     font-size: 0.78rem;
     font-weight: 600;
     white-space: nowrap;
@@ -7464,9 +7437,121 @@ textarea,
     color: var(--qm-on-accent);
 }
 
+/* The way to Suite: the title bar's height and corner, in a night-sky wash of its own so it
+   reads as an invitation beside the plain controls. One wash serves both themes: white on
+   either end of it keeps 4.5:1 (5.2 at the blue end), and on the colour under it too. */
+.qm-card .qm-suite-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 4px 12px 4px 9px;
+    border-radius: var(--radius-control);
+    background: #3f51c9 linear-gradient(135deg, #6d3fd6 0%, #3f51c9 55%, #1f6fb8 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 1px 6px rgba(109, 63, 214, 0.35);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+.qm-card .qm-suite-btn:hover {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 1px 12px rgba(109, 63, 214, 0.6);
+    filter: brightness(1.08);
+}
+
+.qm-card .qm-suite-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--qm-ring);
+}
+
+.qm-suite-star {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    fill: #ffe9a8;
+}
+
+@media (pointer: coarse) {
+    .qm-card .qm-suite-btn {
+        min-height: 44px;
+    }
+}
+
+/* On a phone the title bar has room for the star alone; the word stays for screen readers. */
+.qm-card[data-mode="phone"] .qm-suite-btn {
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+}
+
+.qm-card[data-mode="phone"] .qm-suite-star {
+    width: 18px;
+    height: 18px;
+}
+
+.qm-card[data-mode="phone"] .qm-suite-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ss-ui's sun/moon button (its wash, by day and by night), sized for the title bar. The
+   menu's bare-button reset outranks the button's own padding and radius, so they are set
+   here; the lift on hover is the menu's to leave out, like its other buttons. */
+.qm-card .qm-head .qm-theme-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border-radius: var(--radius-control);
+    transition: none;
+}
+
+.qm-card .qm-head .qm-theme-btn .topbar-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.qm-card .qm-head .qm-theme-btn:hover {
+    transform: none;
+}
+
+/* Beats the wash's own box-shadow in every theme and under the system's dark, hovered too. */
+.qm-card .qm-head button.qm-theme-btn[data-theme-toggle]:focus-visible {
+    box-shadow: var(--qm-ring);
+}
+
+@media (pointer: coarse) {
+    .qm-card .qm-text-btn,
+    .qm-card .qm-head .qm-theme-btn {
+        min-height: 44px;
+    }
+
+    .qm-card .qm-head .qm-theme-btn {
+        width: 44px;
+        height: 44px;
+    }
+}
+
 .qm-card[data-mode="phone"] .qm-text-btn {
     min-height: 44px;
     padding: 6px 16px;
+}
+
+.qm-card[data-mode="phone"] .qm-head .qm-theme-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
 }
 
 /* Edit */
@@ -7515,6 +7600,7 @@ textarea,
 .qm-edit-item {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     min-height: 48px;
@@ -7537,6 +7623,7 @@ textarea,
 
 .qm-card.is-dragging {
     user-select: none;
+    -webkit-user-select: none;
 }
 
 .qm-grip {
@@ -7561,7 +7648,7 @@ textarea,
 }
 
 .qm-edit-name {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     padding-left: 2px;
     font-family: var(--qm-label-font);
@@ -7588,10 +7675,27 @@ textarea,
     display: flex;
     flex: none;
     align-items: center;
+    margin-left: auto;
 }
 
-.qm-card .qm-edit-cols:not(.is-stacked) .qm-edit-ctrls .qm-icon-btn {
-    width: 28px;
+.qm-card .qm-edit-cols:not(.is-stacked) :is(.qm-edit-ctrls .qm-icon-btn, .qm-edit-pencil) {
+    width: 26px;
+}
+
+.qm-card .qm-edit-cols:not(.is-stacked) .qm-switch {
+    margin-left: 2px;
+}
+
+/* On a phone every item keeps its name and its controls on two lines, so a long name or a pencil never decides which items wrap. */
+.qm-card[data-mode="phone"] .qm-edit-ctrls {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    margin-left: 0;
+}
+
+.qm-card .qm-edit-pencil[aria-expanded="true"] {
+    background: var(--qm-press);
+    color: var(--qm-ink);
 }
 
 .qm-card .qm-switch {
@@ -7636,6 +7740,234 @@ textarea,
 
 .qm-switch[aria-checked="true"] .qm-switch-knob {
     transform: translateX(18px);
+}
+
+/* Related Links' editor: a card per link under its item in Edit. */
+
+.qm-edit-links {
+    --qm-error: #a63d2f;
+    --qm-x: 34px;
+    display: grid;
+    flex: 1 0 100%;
+    gap: 8px;
+    min-width: 0;
+    padding: 2px 2px 4px;
+    animation: qm-unfold 160ms var(--qm-ease) both;
+}
+
+:where([data-theme="dark"]) .qm-edit-links {
+    --qm-error: #ffaba0;
+}
+
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme="light"])) .qm-edit-links {
+        --qm-error: #ffaba0;
+    }
+}
+
+@media (pointer: coarse) {
+    .qm-edit-links {
+        --qm-x: 44px;
+    }
+}
+
+.qm-card[data-mode="phone"] .qm-edit-links {
+    --qm-x: 44px;
+}
+
+@keyframes qm-unfold {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.qm-edit-note {
+    padding: 2px 4px;
+    color: var(--qm-soft);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.qm-edit-card {
+    position: relative;
+    padding: 0 8px 8px;
+    border-radius: 12px;
+    background: rgba(var(--qm-accent-rgb), 0.07);
+}
+
+.qm-edit-card-form {
+    display: grid;
+    gap: 2px;
+}
+
+.qm-edit-field {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.qm-edit-field + .qm-edit-field {
+    margin-top: 4px;
+}
+
+.qm-edit-label {
+    color: var(--qm-soft);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+/* The first label's line is as tall as the arrows and the X that sit at the card's top right. */
+.qm-edit-card-form > .qm-edit-field:first-child > .qm-edit-label {
+    display: flex;
+    align-items: center;
+    min-height: var(--qm-x);
+    padding-right: calc(var(--qm-x) * 3);
+}
+
+.qm-card .qm-edit-input {
+    width: 100%;
+    min-height: 36px;
+    margin: 0;
+    font-size: 0.88rem;
+    letter-spacing: inherit;
+}
+
+.qm-card[data-mode="phone"] .qm-edit-input {
+    min-height: 44px;
+    font-size: 1rem;
+}
+
+.qm-card .qm-edit-input[aria-invalid="true"] {
+    border-color: var(--qm-error);
+}
+
+.qm-edit-error {
+    color: var(--qm-error);
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+.qm-edit-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.qm-edit-row .qm-edit-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.qm-card .qm-edit-save {
+    flex: none;
+    min-height: 36px;
+    padding: 4px 14px;
+}
+
+.qm-card[data-mode="phone"] .qm-edit-save {
+    min-height: 44px;
+}
+
+.qm-card .qm-edit-save:not(:disabled) {
+    border-color: transparent;
+    background: var(--qm-accent);
+    color: var(--qm-on-accent);
+}
+
+/* On its way: still the card's main action, but it takes no second press. */
+.qm-card .qm-edit-save[aria-disabled="true"] {
+    cursor: progress;
+}
+
+/* Why a save or a removal didn't happen, or that the link went on another screen: under the card's fields. */
+.qm-edit-said {
+    margin-top: 6px;
+    padding: 0;
+}
+
+/* A link removed on another screen, kept while its card holds what was typed. */
+.qm-edit-card.is-gone {
+    background: none;
+    outline: 1px dashed var(--qm-border);
+    outline-offset: -1px;
+}
+
+/* A card's own controls, at its top right: the arrows that move a saved link, then the X. */
+.qm-edit-tools {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    display: flex;
+}
+
+.qm-card .qm-edit-tools .qm-icon-btn {
+    width: var(--qm-x);
+    height: var(--qm-x);
+}
+
+.qm-card .qm-edit-tools .qm-icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.qm-card .qm-edit-add {
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    border: 1px dashed var(--qm-border);
+    border-radius: 12px;
+    color: var(--qm-soft);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.qm-card .qm-edit-add:hover {
+    background: var(--qm-hover);
+    color: var(--qm-ink);
+}
+
+.qm-card .qm-edit-add:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.qm-card .qm-edit-add:disabled:hover {
+    background: none;
+    color: var(--qm-soft);
+}
+
+.qm-card[data-mode="phone"] .qm-edit-add {
+    min-height: 44px;
+}
+
+.qm-edit-undo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 4px 4px 12px;
+    border-radius: 12px;
+    background: var(--qm-toast-bg);
+    color: var(--qm-toast-ink);
+    font-size: 0.8rem;
+}
+
+.qm-edit-undo-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qm-card .qm-edit-undo .qm-link-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    color: inherit;
+}
+
+.qm-card[data-mode="phone"] .qm-edit-undo .qm-link-btn {
+    min-height: 44px;
 }
 
 .qm-drop-marker {
@@ -7694,17 +8026,18 @@ textarea,
     list-style: none;
 }
 
+/* A long name takes two lines at most, so the title bar keeps its height. */
 .qm-card[data-mode="phone"] .qm-here-name {
+    display: -webkit-box;
     white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
-.qm-card[data-mode="phone"] .qm-here-place {
-    display: block;
-    margin-left: 0;
-}
-
-/* On a phone the tab names the panel's first section already. */
-.qm-card[data-mode="phone"] .qm-panel > .qm-sec:first-child .qm-sec-title {
+/* On a phone the tab names the panel's first section already (a tab named
+   Boards names neither of the two board sections, so both keep theirs). */
+.qm-card[data-mode="phone"] .qm-panel > .qm-sec[data-named] .qm-sec-title {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -7973,10 +8306,9 @@ textarea,
 }
 
 /* Before any board exists the header offers only the board menu, which is where
-   a first board is made (first-run review, row 1); board notes need a board too. */
+   a first board is made (first-run review, row 1). */
 [data-no-boards] #newTicketBtn,
-[data-no-boards] #topbarSearch,
-[data-no-boards] #brandNotesBtn {
+[data-no-boards] #topbarSearch {
     display: none;
 }
 
@@ -8026,6 +8358,9 @@ textarea,
     --sheet-mono: var(--orbit-font-code);
     --sheet-code-bg: rgba(var(--warmth-rgb), 0.07);
     --drawer-action-min-inline-size: 0;
+    /* A field label's line: a button beside a field starts this far down (.sheet-inline-form). */
+    --sheet-label-size: calc(0.92rem * var(--type-scale));
+    --sheet-label-line: 1.3;
     padding: 0.5rem 0.25rem 3rem;
     color: var(--ink);
     font-size: calc(0.9rem * var(--type-scale));
@@ -8119,10 +8454,14 @@ h2.drawer-eyebrow {
 .settings-sheet :is(.control-field-label, .settings-row-title, .sheet-more > summary) {
     color: var(--ink);
     font-family: var(--orbit-font-label);
-    font-size: calc(0.92rem * var(--type-scale));
+    font-size: var(--sheet-label-size);
     font-weight: 650;
     letter-spacing: 0.005em;
     text-transform: none;
+}
+
+.settings-sheet .control-field-label {
+    line-height: var(--sheet-label-line);
 }
 
 /* Commands keep their two hyphens: JetBrains Mono's ligatures would join "--". */
@@ -8168,6 +8507,7 @@ h2.drawer-eyebrow {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     user-select: text;
+    -webkit-user-select: text;
 }
 
 .settings-sheet .sheet-code pre code {
@@ -8302,6 +8642,46 @@ h2.drawer-eyebrow {
 .sheet-inline-form > .control-field {
     flex: 1 1 14rem;
     max-width: 24rem;
+}
+
+/* A field in a row is a <label>, and ss-ui gives every label a bottom margin: in a row aligned
+   at its foot that margin lifted the field above the buttons beside it. */
+:is(.sheet-actions, .sheet-inline-form) > .control-field {
+    margin: 0;
+}
+
+/* A button beside a field takes the field's top edge and height: the row stretches its items,
+   and the button starts one label line and the field's gap down, so it spans the field alone.
+   When the row is too narrow for both, the field takes the whole line and the button sits
+   under it, at the left, as tall as its words. */
+.sheet-inline-form:has(> .control-field) {
+    align-items: stretch;
+    container-type: inline-size;
+}
+
+.settings-sheet .sheet-inline-form:has(> .control-field) > button {
+    margin-top: calc(var(--sheet-label-size) * var(--sheet-label-line) + var(--control-field-gap, 0.35rem));
+}
+
+/* Whichever is taller sets the row, and the other grows to it: the field fills its label's
+   second row. */
+.sheet-inline-form:has(> .control-field) > .control-field {
+    grid-template-rows: auto 1fr;
+}
+
+.sheet-inline-form:has(> .control-field) > .control-field > :is(input, select) {
+    align-self: stretch;
+}
+
+@container (max-width: 30rem) {
+    .sheet-inline-form > .control-field {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .settings-sheet .sheet-inline-form:has(> .control-field) > button {
+        margin-top: 0;
+    }
 }
 
 .settings-sheet :is(.sheet-actions, .sheet-inline-form) > button {
@@ -8474,34 +8854,26 @@ h2.drawer-eyebrow {
     --arc-duration: 1.2s;
 }
 
-/* Quick capture: the quick menu's New card row and its board picker. */
-.qm-new {
+/* Board notes, under the quick menu's title bar: one line, closed; the field's height is its
+   text's when open. The closed line and the open field share one box, so opening moves nothing. */
+.qm-notes {
     flex: none;
-    padding: 10px var(--pad);
+    padding: 8px var(--pad);
     border-bottom: 1px solid var(--qm-faint);
 }
 
-.qm-new[hidden] {
-    display: none;
+/* Holds the row's place while its chunk loads: an empty closed line, the same box. */
+.qm-notes--holding {
+    pointer-events: none;
 }
 
-.qm-new-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
-
-.qm-new-field {
+.qm-notes-field {
     position: relative;
-    display: flex;
-    flex: 1 1 14rem;
-    align-items: center;
-    min-width: 0;
 }
 
-.qm-new-field .qm-i {
+.qm-notes-icon {
     position: absolute;
+    top: 10px;
     left: 12px;
     width: 16px;
     height: 16px;
@@ -8509,161 +8881,74 @@ h2.drawer-eyebrow {
     pointer-events: none;
 }
 
-.qm-card .qm-new-title {
+.qm-card .qm-notes-line,
+.qm-card .qm-notes-input {
+    display: block;
+    box-sizing: border-box;
     width: 100%;
-    min-height: 38px;
+    min-height: 0;
     margin: 0;
-    padding: 0 14px 0 34px;
+    padding: 8px 14px 8px 34px;
     border: 1px solid var(--qm-border);
-    border-radius: 999px;
+    border-radius: var(--radius-control);
     background: transparent;
     box-shadow: none;
     color: var(--qm-ink);
     font: inherit;
     font-size: 0.92rem;
     letter-spacing: inherit;
+    line-height: 1.4;
 }
 
-.qm-card .qm-new-title::placeholder {
+.qm-card .qm-notes-line {
+    overflow: hidden;
+    cursor: text;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qm-card .qm-notes-line.is-placeholder {
+    color: var(--qm-soft);
+}
+
+.qm-card .qm-notes-line:hover {
+    border-color: rgba(var(--qm-accent-rgb), 0.45);
+}
+
+/* No fixed height: the text's own, one line when empty, and past 40% of the window it scrolls inside. */
+.qm-card .qm-notes-input {
+    height: auto;
+    max-height: 40vh;
+    max-height: 40dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    field-sizing: content;
+    resize: none;
+}
+
+/* The empty field is one line tall: its placeholder is cut off, as the closed line is. */
+.qm-card .qm-notes-input::placeholder {
+    overflow: hidden;
     color: var(--qm-soft);
     opacity: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.qm-card .qm-new-title:disabled {
-    opacity: 0.55;
-}
-
-.qm-card .qm-new-title:focus-visible {
+.qm-card .qm-notes-line:focus-visible,
+.qm-card .qm-notes-input:focus-visible {
     border-color: rgba(var(--qm-accent-rgb), 0.6);
     box-shadow: var(--qm-ring);
 }
 
-/* Round on purpose: a chip naming the board, in the quick menu's chip language. */
-.qm-card .qm-new-chip {
-    gap: 8px;
-    min-height: 38px;
-    max-width: 15rem;
-    padding: 0 10px 0 12px;
-    border: 1px solid var(--qm-faint);
-    border-radius: 999px;
-    font-size: 0.84rem;
-    font-weight: 600;
-}
-
-.qm-card .qm-new-chip:hover:not(:disabled) {
-    border-color: rgba(var(--qm-accent-rgb), 0.45);
-    background: var(--qm-hover);
-}
-
-.qm-card .qm-new-chip[aria-expanded="true"] {
-    background: var(--qm-press);
-}
-
-.qm-card .qm-new-chip .qm-i {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    color: var(--qm-soft);
-}
-
-.qm-new-board,
-.qm-pick-name {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.qm-new-tag,
-.qm-pick-tag {
-    flex: none;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--qm-chip);
-    color: var(--qm-soft);
-    font-size: 0.68rem;
-    font-weight: 600;
-}
-
-.qm-new-tag[hidden],
-.qm-pick-tag[hidden] {
-    display: none;
-}
-
-.qm-card .qm-new-add:not(:disabled) {
-    border-color: transparent;
-    background: var(--qm-accent);
-    color: var(--qm-on-accent);
-}
-
-.qm-card .qm-new-add:not(:disabled):hover {
-    background: var(--qm-accent);
-    filter: brightness(1.08);
-}
-
-.qm-card .qm-new-add {
-    min-height: 38px;
-    padding: 4px 16px;
-    font-size: 0.84rem;
-}
-
-.qm-card .qm-new-add:disabled {
-    border-color: var(--qm-faint);
-    opacity: 0.55;
-}
-
-.qm-pick {
-    margin-top: 8px;
-}
-
-.qm-pick-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-height: min(15rem, 32dvh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.qm-pick-opt .qm-planet {
-    flex: none;
-}
-
-.qm-pick-name {
-    flex: 1 1 auto;
-}
-
-.qm-card .qm-pick-use {
-    margin-top: 8px;
-}
-
-.qm-card[data-mode="phone"] .qm-new-title,
-.qm-card[data-mode="phone"] .qm-new-chip,
-.qm-card[data-mode="phone"] .qm-new-add {
-    min-height: 44px;
-}
-
-.qm-card[data-mode="phone"] .qm-new-title {
+.qm-card[data-mode="phone"] .qm-notes-line,
+.qm-card[data-mode="phone"] .qm-notes-input {
+    padding-block: 10px;
     font-size: 1rem;
 }
 
-.qm-card[data-mode="phone"] .qm-new-field {
-    flex: 1 1 0;
-}
-
-.qm-card[data-mode="phone"] .qm-new-chip {
-    order: 3;
-    flex: 1 1 100%;
-    justify-content: flex-start;
-    max-width: none;
-}
-
-.qm-card[data-mode="phone"] .qm-new-chip .qm-i {
-    margin-left: auto;
-}
-
-.qm-card[data-mode="phone"] .qm-pick-opt {
-    --item-min-block: 44px;
+.qm-card[data-mode="phone"] .qm-notes-icon {
+    top: 12px;
 }
 
 /* ---- Lanes on the board: rename in place, the lane menu, drag to reorder,
@@ -8875,6 +9160,7 @@ body.is-lane-dragging,
 body.is-lane-dragging * {
     cursor: grabbing !important;
     user-select: none;
+    -webkit-user-select: none;
 }
 
 /* A lane being named where it will sit. */
@@ -9366,4 +9652,614 @@ button.drawer-copy-link::after {
     display: flex;
     justify-content: flex-end;
     margin-top: 0.5rem;
+}
+
+/* The account menu (a host with accounts): who is signed in, then the host's links. */
+.account-menu-who {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0.35rem 0.7rem 0.55rem;
+    color: var(--ink);
+}
+
+.account-menu-detail {
+    color: var(--lede-color, var(--muted));
+    font-size: calc(0.82rem * var(--type-scale));
+}
+
+.account-menu-signout {
+    display: contents;
+}
+
+/* Sign out reads as one more item of the list, not a centred button (the item is a column: its
+   horizontal alignment is align-items, which the button variants centre). */
+.account-menu .account-menu-signout button.menu-flyout-item[data-variant] {
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+}
+
+a.menu-flyout-item {
+    text-decoration: none;
+}
+
+/* ==========================================================================
+   The bell (web/src/bell/): what others did on every board. Its gold is the
+   quick menu's "waiting for you" and its purple dot the cards' unread dot, so
+   each colour keeps one meaning across the app. By day the gold is a coin: a
+   light top into a warm gold, held on paper by a fine darker rim, since gold
+   on cream is only 2:1; its digits are dark (8:1) and gold text is a deep
+   gold, #7c5c00 (6:1 on paper). By night the gold is brighter and needs no rim.
+   ========================================================================== */
+
+:where(.bell, .bell-panel) {
+    --bell-gold: #eeb000;
+    --bell-gold-fill: linear-gradient(180deg, #ffdf6b 0%, #f4bb12 55%, #e3a300 100%);
+    --bell-gold-rim: inset 0 0 0 1px rgba(133, 93, 0, 0.42), inset 0 1px 0 rgba(255, 249, 214, 0.75);
+    --bell-gold-lift: 0 1px 2px rgba(110, 76, 0, 0.32);
+    --bell-gold-ink: #2b2000;
+    --bell-gold-text: #7c5c00;
+    --bell-gold-tint: rgba(238, 176, 0, 0.2);
+    --bell-bg: rgb(var(--paper-rgb, 255, 252, 246));
+}
+
+:where([data-theme="dark"]) :where(.bell, .bell-panel) {
+    --bell-gold: #fbbf24;
+    --bell-gold-fill: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%);
+    --bell-gold-rim: inset 0 1px 0 rgba(255, 247, 214, 0.55);
+    --bell-gold-lift: 0 0 8px rgba(251, 191, 36, 0.28);
+    --bell-gold-text: #fcd34d;
+    --bell-gold-tint: rgba(251, 191, 36, 0.18);
+    --bell-bg: #16213e;
+}
+
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme="light"])) :where(.bell, .bell-panel) {
+        --bell-gold: #fbbf24;
+        --bell-gold-fill: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%);
+        --bell-gold-rim: inset 0 1px 0 rgba(255, 247, 214, 0.55);
+        --bell-gold-lift: 0 0 8px rgba(251, 191, 36, 0.28);
+        --bell-gold-text: #fcd34d;
+        --bell-gold-tint: rgba(251, 191, 36, 0.18);
+        --bell-bg: #16213e;
+    }
+}
+
+.topbar-btn.bell-btn {
+    position: relative;
+    justify-content: center;
+    min-width: var(--topbar-ctl-h, 2.35rem);
+    padding-inline: 0;
+}
+
+/* A count sits on the button's corner, cut out of it by a ring of the page's colour. */
+.bell-badge {
+    position: absolute;
+    top: -0.32rem;
+    right: -0.32rem;
+    z-index: 1;
+    display: grid;
+    box-sizing: border-box;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding: 0 0.28rem;
+    place-items: center;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px var(--bell-bg);
+    font-size: calc(0.66rem * var(--type-scale, 1));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: 0;
+    pointer-events: none;
+    animation: bell-badge-in 280ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.bell-badge[data-tone="waiting"] {
+    background: var(--bell-gold-fill);
+    box-shadow: var(--bell-gold-rim), 0 0 0 2px var(--bell-bg), var(--bell-gold-lift);
+    color: var(--bell-gold-ink);
+}
+
+.bell-badge[data-tone="new"] {
+    background: radial-gradient(circle at 38% 38%, #f4e4ff 0%, #c084fc 50%, #7c3aed 100%);
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+/* A dot alone, inside the button's corner, as Settings' update dot. */
+.bell-badge[data-dot] {
+    top: 0.18rem;
+    right: 0.18rem;
+    width: 0.55rem;
+    min-width: 0;
+    height: 0.55rem;
+    padding: 0;
+    box-shadow: none;
+}
+
+.bell-badge[data-dot][data-tone="new"] {
+    box-shadow:
+        0 0 5px rgba(168, 85, 247, 0.85),
+        0 0 12px rgba(168, 85, 247, 0.5);
+}
+
+@keyframes bell-badge-in {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+/* Opaque, as the quick menu is: a list of words over the board's own words must not ghost. */
+.bell-panel {
+    background: var(--bell-bg);
+    width: min(26rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: min(34rem, calc(100dvh - 5rem));
+    outline: none;
+    animation: bell-panel-in 160ms ease-out both;
+}
+
+@keyframes bell-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+/* --lede-color, not Orbit's --muted, which is 3.4:1 on paper by day. */
+.bell-panel .bell-head {
+    background: var(--bell-bg);
+    color: var(--lede-color, var(--muted));
+}
+
+.bell-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+/* The panel closes by Escape, the bell or a click outside; on a phone it covers the page, so it shows a close button. */
+.bell-panel .bell-close {
+    display: none;
+}
+
+.bell-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0.2rem 0.35rem 0.5rem;
+}
+
+.bell-group-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.6rem 0.6rem 0.25rem;
+    color: var(--lede-color, var(--muted));
+    font-size: calc(0.74rem * var(--type-scale, 1));
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.bell-group[data-group="waiting"] .bell-group-title {
+    color: var(--bell-gold-text);
+}
+
+.bell-group-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    opacity: 0.85;
+}
+
+.bell-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bell-line {
+    --item-align: flex-start;
+    --item-gap: 0.65rem;
+    --item-pad-block: 0.55rem;
+    --item-pad-inline: 0.6rem;
+    position: relative;
+}
+
+/* Rows are links: the base link colours and underline stay off (they outrank the row's zero-weight look). */
+.bell-panel .bell-list a.bell-line,
+.bell-panel .bell-list a.bell-line:hover {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.bell-who {
+    display: grid;
+    flex: none;
+    width: 1.8rem;
+    height: 1.8rem;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    color: var(--accent);
+    font-size: calc(0.74rem * var(--type-scale, 1));
+    font-weight: 700;
+}
+
+/* An agent's mark is a rounded square, a person's a circle. */
+.bell-who[data-type="agent"] {
+    border-radius: 0.5rem;
+}
+
+.bell-line[data-waiting] .bell-who {
+    box-shadow: 0 0 0 2px var(--bell-gold);
+}
+
+.bell-line-body {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.22rem;
+}
+
+.bell-line-text {
+    font-size: calc(0.85rem * var(--type-scale, 1));
+    line-height: 1.38;
+    overflow-wrap: anywhere;
+}
+
+.bell-line-text strong {
+    font-weight: 650;
+}
+
+.bell-line-quote {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--lede-color, var(--muted));
+    font-size: calc(0.82rem * var(--type-scale, 1));
+    line-height: 1.38;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow-wrap: anywhere;
+}
+
+.bell-line-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.45rem;
+    color: var(--lede-color, var(--muted));
+    font-size: calc(0.74rem * var(--type-scale, 1));
+}
+
+.bell-trail::before,
+.bell-line-meta time::before {
+    content: "\00b7";
+    margin-inline-end: 0.45rem;
+}
+
+.bell-line-meta > * {
+    white-space: nowrap;
+}
+
+.bell-place {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+}
+
+.bell-place-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    flex: none;
+    border-radius: 50%;
+}
+
+.bell-needs {
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--bell-gold-tint);
+    color: var(--bell-gold-text);
+    font-weight: 700;
+}
+
+/* A waiting line that was new when the panel opened keeps the cards' unread dot while it stays open;
+   the rest of what is new sits under its own heading. */
+.bell-line[data-waiting][data-new]::after {
+    position: absolute;
+    top: 0.8rem;
+    right: 0.6rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #f4e4ff 0%, #c084fc 50%, #7c3aed 100%);
+    box-shadow: 0 0 5px rgba(168, 85, 247, 0.75);
+    content: "";
+}
+
+.bell-line[data-waiting][data-new] .bell-line-body {
+    padding-inline-end: 0.8rem;
+}
+
+/* What was seen before steps back. */
+.bell-group[data-group="earlier"] .bell-line-text {
+    color: var(--lede-color, var(--muted));
+}
+
+.bell-group[data-group="earlier"] .bell-line-text strong {
+    font-weight: 600;
+}
+
+.bell-note {
+    margin: 0.5rem 0.4rem 0.2rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-control, 10px);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    color: var(--ink);
+    font-size: calc(0.8rem * var(--type-scale, 1));
+    line-height: 1.4;
+}
+
+.bell-panel .bell-link-btn {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.bell-empty {
+    margin: 0;
+    padding: 1.6rem 1.2rem;
+    color: var(--lede-color, var(--muted));
+    font-size: calc(0.85rem * var(--type-scale, 1));
+    line-height: 1.45;
+    text-align: center;
+}
+
+.bell-end {
+    margin: 0.6rem 0.6rem 0.2rem;
+    color: var(--lede-color, var(--muted));
+    font-size: calc(0.74rem * var(--type-scale, 1));
+    text-align: center;
+}
+
+.bell-panel .bell-more {
+    align-self: center;
+    margin: 0.5rem 0 0.2rem;
+}
+
+.bell-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem 0.4rem;
+}
+
+.bell-skeleton span {
+    display: block;
+    height: 2.8rem;
+    border-radius: var(--radius-control, 10px);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.bell-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* On a phone the panel covers the page, edge to edge as the drawer does there, its list scrolling inside. */
+@media (max-width: 640px) {
+    .bell-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 1250;
+        width: auto;
+        max-height: none;
+        border: none;
+        border-radius: 0;
+    }
+
+    .bell-panel .bell-close {
+        display: inline-grid;
+        min-height: 2.25rem;
+        min-width: 2.25rem;
+        place-items: center;
+        padding: 0;
+    }
+
+    .bell-line-text {
+        font-size: calc(0.9rem * var(--type-scale, 1));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) :is(.bell-badge, .bell-panel) {
+        animation: none;
+    }
+}
+
+[data-motion="reduce"] :is(.bell-badge, .bell-panel),
+[data-shot] :is(.bell-badge, .bell-panel) {
+    animation: none;
+}
+
+.bell-slot {
+    width: var(--topbar-ctl-h, 2.35rem);
+    height: var(--topbar-ctl-h, 2.35rem);
+}
+
+/* Changes that glow: a change made elsewhere (another device, another person,
+   an agent) glows once where it shows, set by web/src/board/glow.ts as
+   [data-glow]. A soft halo rises and fades while an arc sweeps the rim once,
+   in the accent's teal and cyan: never the bell's gold or the unread dot's
+   purple, which keep their meanings. The selects in the open card's header
+   can't hold the halo, so they take an outline. Under reduced motion the glow
+   shows still until the app takes it off (two seconds); a capture shows none. */
+:where([data-glow]) {
+    --glow-a: 15, 118, 110;
+    --glow-b: 6, 182, 212;
+}
+
+:where([data-theme="dark"] [data-glow]) {
+    --glow-a: 45, 212, 191;
+    --glow-b: 34, 211, 238;
+}
+
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme="light"]) [data-glow]) {
+        --glow-a: 45, 212, 191;
+        --glow-b: 34, 211, 238;
+    }
+}
+
+:is(.card, .comment, .drawer-title, .detail-description-body)[data-glow] {
+    position: relative;
+}
+
+:is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::before,
+:is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: 3;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    animation: glow-rise 1.5s ease-out both;
+}
+
+:is(.drawer-title, .detail-description-body)[data-glow]::before,
+:is(.drawer-title, .detail-description-body)[data-glow]::after {
+    inset: -4px -6px;
+    border-radius: 10px;
+}
+
+:is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::before {
+    box-shadow:
+        0 0 0 1px rgba(var(--glow-a), 0.3),
+        0 0 16px 2px rgba(var(--glow-b), 0.4);
+}
+
+:is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::after {
+    padding: 1.5px;
+    background: linear-gradient(
+        160deg,
+        transparent 30%,
+        rgba(var(--glow-b), 0) 38%,
+        rgba(var(--glow-a), 0.95) 46%,
+        rgba(var(--glow-b), 0.9) 52%,
+        transparent 62%
+    );
+    background-size: 300% 300%;
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation:
+        glow-rise 1.5s ease-out both,
+        glow-sweep 1.5s ease-in-out both;
+}
+
+.detail-meta-badge[data-glow] {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    animation: glow-outline 1.5s ease-out both;
+}
+
+@keyframes glow-rise {
+    0% {
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    55% {
+        opacity: 0.8;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes glow-sweep {
+    from {
+        background-position: 100% 100%;
+    }
+
+    to {
+        background-position: 0% 0%;
+    }
+}
+
+@keyframes glow-outline {
+    20% {
+        outline-color: rgba(var(--glow-b), 0.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) :is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::before,
+    :root:not([data-motion="full"]) :is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::after {
+        animation: none;
+        opacity: 1;
+    }
+
+    :root:not([data-motion="full"]) :is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::after {
+        background: rgba(var(--glow-a), 0.8);
+    }
+
+    :root:not([data-motion="full"]) .detail-meta-badge[data-glow] {
+        animation: none;
+        outline-color: rgba(var(--glow-b), 0.85);
+    }
+}
+
+[data-motion="reduce"] :is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::before,
+[data-motion="reduce"] :is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::after {
+    animation: none;
+    opacity: 1;
+}
+
+[data-motion="reduce"] :is(.card, .comment, .drawer-title, .detail-description-body)[data-glow]::after {
+    background: rgba(var(--glow-a), 0.8);
+}
+
+[data-motion="reduce"] .detail-meta-badge[data-glow] {
+    animation: none;
+    outline-color: rgba(var(--glow-b), 0.85);
+}
+
+[data-shot] [data-glow]::before,
+[data-shot] [data-glow]::after {
+    content: none;
+}
+
+[data-shot] .detail-meta-badge[data-glow] {
+    animation: none;
+    outline-color: transparent;
 }

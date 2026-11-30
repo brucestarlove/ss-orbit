@@ -2,7 +2,7 @@
 // starscape-motion) opens in that theme and motion, right from the first
 // frame, and again on the next load; a value they can't read is left alone
 // and the OS decides. A choice made afterwards (the sun/moon button in the
-// topbar or in Settings > Appearance, Reduce theme motion) survives a reload;
+// quick menu's title bar or in Settings > Appearance, Reduce theme motion) survives a reload;
 // a ?theme preview isn't saved. Every value the keys take, with the OS in
 // light and in dark, on both targets. Buttons are pressed from the keyboard
 // (Playwright's WebKit stalls on clicks in the drawer).
@@ -54,6 +54,14 @@ function shownIcons(button) {
 }
 
 const themeToggle = (scope) => scope.getByRole("button", { name: /^Switch to (dark|light) theme$/ });
+const quickMenu = (page) => page.getByRole("dialog", { name: "Quick menu" });
+
+/** The quick menu is open (the logo opens it from the keyboard); its title bar holds a sun/moon button. */
+async function openQuickMenu(page) {
+  await activate(page.getByRole("button", { name: "Quick menu", exact: true }));
+  await expect(quickMenu(page)).toBeVisible();
+  return themeToggle(quickMenu(page));
+}
 
 async function load(page, url) {
   await page.goto("about:blank");
@@ -67,8 +75,12 @@ async function load(page, url) {
     for (let i = 0; i < localStorage.length; i += 1) keys[localStorage.key(i)] = localStorage.getItem(localStorage.key(i));
     return { first: window.__prefs.first, log: window.__prefs.log, theme: root.getAttribute("data-theme"), motion: root.getAttribute("data-motion"), keys };
   });
-  const toggle = themeToggle(page.getByRole("banner"));
-  return { ...facts, label: await toggle.getAttribute("aria-label"), icons: await shownIcons(toggle) };
+  const toggle = await openQuickMenu(page);
+  await expect(page.getByRole("banner").getByRole("button", { name: /^Switch to (dark|light) theme$/ }), "the top bar has no sun/moon button").toHaveCount(0);
+  const seen = { label: await toggle.getAttribute("aria-label"), icons: await shownIcons(toggle) };
+  await page.keyboard.press("Escape");
+  await expect(quickMenu(page)).toBeHidden();
+  return { ...facts, ...seen };
 }
 
 const THEMES = [["dark", "dark"], ["light", "light"], [null, "os"], ["blue", "os"]];
@@ -101,7 +113,7 @@ for (const [storedTheme, wantTheme] of THEMES) {
           else expect(s.first.theme, `${pass}: the first frame`).toBe(expectTheme);
           expect(s.first.motion, `${pass}: the first frame's motion`).toBe(wantMotion);
           expect(s.log.filter((entry) => entry.theme && entry.theme !== expectTheme), `${pass}: never another theme`).toEqual([]);
-          expect(s.icons, `${pass}: the sun/moon button shows one icon`).toEqual([expectTheme === "dark" ? "moon" : "sun"]);
+          expect(s.icons, `${pass}: the quick menu's sun/moon button shows one icon`).toEqual([expectTheme === "dark" ? "moon" : "sun"]);
           if (pass === "first load") {
             expect(s.first.js, "data-js before first paint").toBe(true);
             expect(s.keys["starscape-theme"] ?? null, "the saved theme stays as it was").toBe(storedTheme);
@@ -137,10 +149,10 @@ for (const os of ["light", "dark"]) {
       await setStorage(page, urls, { "starscape-theme": os, "starscape-motion": "full" });
       await reload(urls.app);
 
-      await activate(themeToggle(page.getByRole("banner")));
+      await activate(await openQuickMenu(page));
       await expect(page.locator("html")).toHaveAttribute("data-theme", other);
       let s = await reload(urls.app);
-      expect(s.theme, `the topbar's choice (${other}) survives a reload`).toBe(other);
+      expect(s.theme, `the quick menu's choice (${other}) survives a reload`).toBe(other);
       expect(s.first.theme, "from the first frame").toBe(other);
       expect(s.log.every((e) => !e.theme || e.theme === other)).toBe(true);
 
@@ -155,12 +167,12 @@ for (const os of ["light", "dark"]) {
       const icon = os === "dark" ? "moon" : "sun";
       await expect(panel.getByText(word, { exact: true }), "its word follows").toBeVisible();
       expect(await shownIcons(settingsToggle), "its icon follows").toEqual([icon]);
-      expect(await shownIcons(themeToggle(page.getByRole("banner"))), "and the topbar's").toEqual([icon]);
       await expect(page.getByText(`${word} theme enabled`), "and a toast says so").toBeVisible();
+      expect(await shownIcons(await openQuickMenu(page)), "and the quick menu's").toEqual([icon]);
       s = await reload(urls.app);
       expect(s.theme, `Settings' choice (${os}) survives a reload`).toBe(os);
       expect(s.first.theme).toBe(os);
-      await activate(themeToggle(page.getByRole("banner")));
+      await activate(await openQuickMenu(page));
       await expect(page.locator("html")).toHaveAttribute("data-theme", other);
 
       // Reduce theme motion, on and off again.

@@ -1,5 +1,63 @@
 # Changelog
 
+## 2.0.6 (2026-12-01)
+
+Orbit 2.0.6 tells you when something needs you and shows you what changed. A bell counts what waits on you, a change from an agent or another tab glows on its card, and a new top bar and quick menu put search, New Card and each board's links within reach. The board swipes a lane at a time on a phone. Apps that host Orbit get MCP over HTTP at `/mcp`, a base path, an API token and a home address. Update every Orbit you run. Orbit 2.0.5 was never published on its own, so coming from 2.0.4, read its section below too: it closes a hole in how Orbit refuses requests from other websites.
+
+### Highlights
+
+- **A bell for what waits on you.** The top bar's bell counts what needs you: an agent's question, a card held for review. The count is gold. With nothing waiting and something new, the bell shows the purple unread dot instead. Opening the bell lists what's waiting first, then what's new, and marks it seen.
+  - Orbit reads the counts again when you open the bell, when you come back to the tab and after the live updates for the board you're on. It never checks on a timer, so the other boards catch up when you open the bell.
+  - The bell is in Orbit run on a computer or server. It isn't in the browser edition or inside another page's frame.
+- **Changes glow.** A change you didn't make in this tab (an agent's, another tab's, your phone's) glows once on its card. In an open card, the part that changed glows. Nothing glows on first load or when Orbit catches up after a lost connection, and at most a dozen cards glow at once. With reduced motion on, the glow is a still teal ring that stays for two seconds.
+- **The unread dot follows the glow.** A card changed by something other than this tab gets the purple unread dot. That includes your own change from another tab or device. An edit's message now names the fields it changed.
+- **Lanes swipe on phones.** On a screen 640 px wide or less, the board moves one lane at a time and each lane stops in place, with a sliver of the next lane showing so you know there's more. Tablets and desktops keep the lane widths they had.
+- **A new top bar.** Left to right: search, **New Card**, the board menu, the bell, **Settings** and Help, which is a question mark. From 801 px wide it fits on one row, and only the search box gives way. Press **N** when you aren't typing in a field to open **New Card**.
+- **A new quick menu.**
+  - The theme button sits left of **Edit**, with a **Suite** link before it. The link opens Starscape's Suite at suite.starscape.app in a new tab, in every edition. On a phone it is a star alone, and a long board name takes two lines at most.
+  - The board's notes are one line under the title bar. Click it to open the notes where they are and type. The notes are for you: no agent command shows them, and **Settings → Notes** says Notes where it said Reminders.
+  - The sections are **Sessions**, **Pinned Boards**, **Recent Boards** (every board you haven't pinned) and **Related Links**. Board rows no longer say where the board is kept: **Settings → Data** does, under **Board name**.
+  - The **New card** row and **Use as my capture board** are gone. **New Card** in the top bar, and **N**, add a card. Nothing in the app sets a capture board for now.
+- **Related Links belong to the board.** Everyone who opens the board sees the same links, on every device. The default link is Notes in Nebula.
+  - To change them, choose **Edit** in the quick menu, then the pencil on **Related Links**. Each saved link has **Up** and **Down** arrows, left of its X, that move it in the list. A board holds up to 24 links, and only `http` and `https` addresses work. An address without the slashes after its scheme (`https:example.com`) is refused.
+  - Known sites wear their own mark beside the link: GitHub, X and others. Orbit reads the site from the address alone and asks no one for anything. Other links keep the planet.
+  - Only a person can change a board's links. An agent that tries is refused (`board_links_person_only`, 403), and no agent command shows the links.
+- **Cards say it from their side.** In a card's related cards, each one reads **blocks**, **blocked by** or **relates to**, as seen from the card you have open. It used to say "blocks to" and "blocks from".
+- **Title changes in Status History.** Renaming a card adds a row, "Title: old title → new title", with who and when. Renames made before 2.0.6 show too.
+- **Open full only where there is something to open.** **Open full handoff** and **Open full report** show only on a card that has that link. A web link, a file in Nebula for example, opens in a new tab. A file kept with the board opens in the left drawer. The prompt that asked you to type a local path is gone: it never named anything Orbit could open.
+- **Opaque drawers and dialogs.** Drawers and dialogs are solid, not see-through.
+
+### For apps that host Orbit
+
+These are for an app that embeds Orbit or serves it to people with accounts, such as Starscape's Suite. Orbit still has no accounts of its own: whoever reaches an `orbit run` address owns its boards, so keep it on a private address.
+
+- **MCP over HTTP at `/mcp`.** `orbit run` answers MCP's Streamable HTTP, for an app that takes a server's address instead of a command to start. It is the same server as `orbit mcp`: the same two tools, instructions and answers.
+  - A request to `/mcp` is always an agent. `?agent=<name>` names it on the board (a client that can set headers may send `x-orbit-agent-name`); with neither, it shows as "agent". `&board=<slug>` starts it on one board.
+  - When Orbit holds too many sessions, it closes the one used longest ago first.
+  - Web chat apps (ChatGPT or Claude on the web, Le Chat) connect from their makers' servers, which a private Orbit never lets in. Don't put Orbit on a public address to make them work.
+- **`ORBIT_BASE_PATH`.** Behind a reverse proxy that serves Orbit under a path and keeps that path in the request (`https://example.com/orbit/...` reaching Orbit as `/orbit/...`), set `ORBIT_BASE_PATH=/orbit`. The app, the API, `/mcp` and `llms.txt` all answer under it, and anything outside it answers 404. The addresses in notifications and in the shared search answer start with the path. A proxy that strips the path needs nothing: the web app finds its API from the page's own address.
+- **`ORBIT_API_TOKEN`.** For an Orbit run by a host with accounts. With `ORBIT_MODE=remote`, the `orbit` command and `orbit mcp` send it as `Authorization: Bearer <token>`. A computer's own `orbit run` needs none. Orbit sends it only to an `https:` address, or over plain `http:` to this computer or a tailnet address. A tailnet stays private only while Tailscale is connected, so use the server's `https:` address (`tailscale serve`) when you can.
+- **`OrbitHost.home_url`.** The host's home page, such as the Suite's. Where the host gives it, the quick menu's **Suite** link goes there in this tab. In another page's frame, Orbit asks the page that frames it to go there and opens no tab. Without it, the link opens suite.starscape.app in a new tab.
+- **Who made each change.** Every event Orbit records now carries `actor_id` and `actor_type` (`human` or `agent`), so two actors with one name stay apart. A person's change also carries the id of the browser tab it came from, which the web app sends as `x-orbit-tab`. Orbit keeps it only when it is 8 to 64 letters, digits, `_` or `-`, and never for an agent.
+  - The live stream, its replay and `changes --json` give each change both. The text answers agents read don't change.
+  - An older event without them reads as a person when it was by `local`, and as an agent otherwise.
+  - An agent can't take the person's place: an agent named `local`, `owner` and the like shows as `agent local`, and control and direction-changing characters are taken out of an agent's name.
+
+### Your data
+
+- Related Links are stored with the board, in the board's own file. The storage format didn't change: Orbit 2.0.5 opens, edits and renames a board that has links, and keeps them. It doesn't show them.
+  - A board export carries the links. Importing a board as a new board takes them and drops a bad link without refusing the file. Replacing a board takes the file's links, or keeps the board's own when the file has none, as an older export does.
+  - Orbit's own copies of a board (daily, before a delete, before a replace) carry them.
+  - The browser edition of an older Orbit drops the links when it replaces a board from a file.
+- To update, back up first with **Settings → Data → Version and updates → Back up all boards**, then run `npm install -g @starlove/orbit@latest` and restart Orbit. The full guide is in [`docs/UPDATING.md`](docs/UPDATING.md).
+
+### Fixed
+
+- In Safari, Tab keeps focus inside the quick menu. Safari's Tab passes over buttons and links by default, which let focus slip out of the menu.
+- Text in the quick menu, the first-run screen, Settings and code blocks can be selected in Safari.
+- In the links editor, an arrow that goes grey after you press it hands focus to the next arrow, not to the pencil.
+- **New Card** no longer pulls a description's first words into the title when its window opens late.
+
 ## 2.0.5 (2026-11-29)
 
 Orbit 2.0.5 closes one hole in how Orbit refuses requests from other websites. Update every Orbit you run with `orbit run`, on your own computer or on a server.

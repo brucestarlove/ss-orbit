@@ -2,25 +2,36 @@
 // stores, follows the address (hash routes), reads the board, and keeps it
 // live from the client's changes(): each change marks cards unread, says what
 // happened in a toast, and reads the board again (300 ms after the last
-// change, so a burst is one read). In another page's frame (the Suite's
-// shell), the frame's code loads on demand and talks to that page
-// (web/src/frame/bridge.ts); outside a frame none of it loads.
+// change, so a burst is one read). A tab hidden for a while lets its stream
+// go, so a server keeps nothing open for a tab nobody is looking at; shown
+// again, it reads the board and hears what it missed. In another page's frame
+// (the Suite's shell), the frame's code loads on demand and talks to that page
+// (web/src/frame/bridge.ts), and the page's word on whether it shows Orbit
+// counts as the tab's; outside a frame that code does nothing.
 
 import type { OrbitClient, Hint } from "../../../src/client/types.ts";
 import type { Bootstrap } from "../../../src/core/bootstrap.ts";
 import type { BoardChange } from "../../../src/core/model.ts";
 import type { StoreApi } from "zustand/vanilla";
-import { features } from "../config.ts";
+import { edition, features } from "../config.ts";
 import { buildHash, EMPTY_ROUTE, normalizeSettingsTab, parseHash } from "../lib/routes.ts";
 import type { Route, SettingsTab } from "../lib/routes.ts";
 import { bumpUnread, clearUnread, markRead, seedReadIfNeeded } from "../lib/unread.ts";
 import { sessionEnded } from "../frame/session.ts";
+import { tabId } from "../lib/tab.ts";
 import { errorMessage, toast } from "../ui/toast.ts";
 import { createBoardStore, createUiStore, pickBoard, shareBoard } from "./stores.ts";
 import type { BoardMenuPane, BoardState, Ticket, UiState } from "./stores.ts";
 
 /** Changes that touch a card as its person sees it: they count as unread. */
 const CARD_TOUCHING = new Set(["ticket_created", "state_changed", "ticket_updated", "comment_created", "comment_ai_omission_changed", "agent_claimed", "checkpoint_requested", "agent_completed"]);
+
+/** How long a tab stays hidden before it lets its stream go. */
+const LET_GO_MS = 5 * 60_000;
+/** After coming back, changes heard this soon are the ones missed: marked unread and read once, without a toast each. */
+const CATCH_UP_MS = 2000;
+/** The keys an event's data carries for who made it (core's WHO_KEYS, copied: importing a value from the core would pull it into the first load). */
+const WHO = new Set(["actor_type", "actor_id", "tab"]);
 
 export interface NavigateTo {
   boardId?: string;
@@ -54,8 +65,6 @@ export class OrbitApp {
   private wasDown = false;
   private wasLive = false;
   private started = false;
-  /** Cards the person is adding through a screen that announces them itself (quick capture): their live "Card created" is skipped. */
-  private announced: { title: string; at: number }[] = [];
   /** The page that frames Orbit, on Orbit's own origin; null outside a frame. */
   host: FrameHost | null = null;
   private hostVisible = true;
@@ -64,6 +73,14 @@ export class OrbitApp {
   readonly ready: Promise<void> = new Promise((resolve) => {
     this.readyNow = resolve;
   });
+  private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+  private letGo = false;
+  private lastChange: string | null = null;
+  private cameBackAt = 0;
+  /** When the stream last opened: what it replays right after is history, never a glow. */
+  private liveAt = 0;
+  /** A change that glows waits for the board's next read. */
+  private glowWaits = false;
 
   constructor(client: OrbitClient) {
     this.client = client;
@@ -84,7 +101,12 @@ export class OrbitApp {
   /** Reads the board the address names, then follows the address and the board's changes. Returns the stop. */
   start(): () => void {
     const onPop = (): void => void this.applyRoute();
+    const onVisibility = (): void => {
+      this.seen(!document.hidden && this.shownByHost);
+    };
     addEventListener("popstate", onPop);
+    // Only a server's stream costs anyone anything; the in-page edition hears its other tabs for free.
+    if (edition === "full") document.addEventListener("visibilitychange", onVisibility);
     this.prime();
     let stopFrame: (() => void) | null = null;
     let stopped = false;
@@ -98,11 +120,36 @@ export class OrbitApp {
       stopped = true;
       stopFrame?.();
       removeEventListener("popstate", onPop);
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (this.hiddenTimer) clearTimeout(this.hiddenTimer);
+      this.hiddenTimer = null;
+      this.letGo = false;
       this.stopStream?.();
       this.stopStream = null;
       this.streamBoard = "";
       if (this.reloadTimer) clearTimeout(this.reloadTimer);
     };
+  }
+
+  /** The tab was hidden or shown: hidden long enough, it lets the stream go; shown, it takes it up where it left off. */
+  private seen(visible: boolean): void {
+    if (this.hiddenTimer) clearTimeout(this.hiddenTimer);
+    this.hiddenTimer = null;
+    if (!visible) {
+      this.hiddenTimer = setTimeout(() => {
+        this.hiddenTimer = null;
+        if (!this.stopStream) return;
+        this.stopStream();
+        this.stopStream = null;
+        this.letGo = true;
+      }, LET_GO_MS);
+      return;
+    }
+    if (!this.letGo) return;
+    this.letGo = false;
+    this.cameBackAt = Date.now();
+    this.follow(this.streamBoard, this.lastChange);
+    this.reloadSoon();
   }
 
   private async first(): Promise<void> {
@@ -150,6 +197,9 @@ export class OrbitApp {
   setHostVisible(visible: boolean): void {
     const was = this.hostVisible;
     this.hostVisible = visible;
+    // A frame the host hides still calls its document visible, so the host's word runs the
+    // hidden-tab rule too: hidden long enough, the stream goes; shown, it comes back.
+    if (edition === "full") this.seen(!document.hidden && visible);
     if (visible && (!was || sessionEnded())) this.reloadSoon();
   }
 
@@ -183,7 +233,17 @@ export class OrbitApp {
       this.reloadTimer = null;
       const { boardId, boardSlug } = this.board.getState();
       const hint: Hint = boardId ? { board_id: boardId } : boardSlug ? { board: boardSlug } : {};
-      this.call(() => this.client.bootstrap(hint)).then((data) => this.show(data), () => undefined);
+      const glows = this.glowWaits;
+      const started = Date.now();
+      this.glowWaits = false;
+      this.call(() => this.client.bootstrap(hint)).then(
+        (data) => {
+          this.show(data);
+          // The glow goes on once the read the change caused is shown, so its redraw keeps it.
+          if (glows) void import("../board/glow.ts").then((glow) => glow.land(started));
+        },
+        () => undefined
+      );
     }, 300);
   }
 
@@ -221,17 +281,22 @@ export class OrbitApp {
 
   // ------------------------------------------------------------------ live
 
-  private follow(boardId: string): void {
+  private follow(boardId: string, after: string | null = null): void {
     this.stopStream?.();
     this.stopStream = null;
     this.streamBoard = boardId;
+    this.lastChange = after;
     this.wasDown = false;
     this.wasLive = false;
     if (!boardId) return;
+    // A board opened while the tab's stream is let go is followed when the tab is shown.
+    if (this.letGo) return;
     this.stopStream = this.client.changes(boardId, (change) => this.onChange(change), {
+      after,
       onState: (stream) => {
         this.board.setState({ stream });
         if (stream === "live") {
+          this.liveAt = Date.now();
           if (this.wasDown) toast.success("Live updates reconnected");
           this.wasDown = false;
           this.wasLive = true;
@@ -244,17 +309,39 @@ export class OrbitApp {
   }
 
   private onChange(change: BoardChange): void {
+    this.lastChange = change.id;
     const { boardId, data } = this.board.getState();
     const type = change.type;
     const ticket = change.ticket_id ? data?.tickets.find((t) => t.id === change.ticket_id) : undefined;
-    const me = data?.actor.name;
+    // The dot follows the glow, by the glow's own rule: a change this tab didn't make is one to look
+    // at here, the person's own from another tab or device included.
     if (change.ticket_id) {
-      if (me && change.actor === me) markRead(boardId, change.ticket_id, change.timestamp);
+      if (change.tab === tabId) markRead(boardId, change.ticket_id, change.timestamp);
       else if (type === "ticket_deleted") clearUnread(boardId, change.ticket_id);
       else if (CARD_TOUCHING.has(type)) bumpUnread(boardId, change.ticket_id);
     }
-    this.say(type, change, ticket);
+    if (Date.now() - this.cameBackAt > CATCH_UP_MS) this.say(type, change, ticket);
+    this.glow(change);
     this.reloadSoon();
+  }
+
+  /**
+   * Whether a change glows, and where: anything this tab didn't make (another
+   * device, another person, an agent) on its card, and in the open card on the
+   * part it changed. Nothing glows while the stream catches up after opening,
+   * reconnecting or the tab coming back.
+   */
+  private glow(change: BoardChange): void {
+    const id = change.ticket_id;
+    const type = change.type;
+    const now = Date.now();
+    if (!id || change.tab === tabId || !CARD_TOUCHING.has(type) || type === "comment_ai_omission_changed") return;
+    if (now - Math.max(this.cameBackAt, this.liveAt) <= CATCH_UP_MS) return;
+    const route = this.ui.getState().route;
+    // An edit's event names the fields it changed as its keys.
+    const parts = route.view !== "ticket" || route.ticketId !== id ? [] : type === "comment_created" ? ["comment"] : type === "state_changed" ? ["state"] : type === "ticket_updated" ? Object.keys(change.data) : [];
+    this.glowWaits = true;
+    void import("../board/glow.ts").then((glow) => glow.want(id, parts, now));
   }
 
   /** The toast for a change, if it has one. */
@@ -263,13 +350,6 @@ export class OrbitApp {
     switch (type) {
       case "ticket_created": {
         const title = text(change.data.title);
-        const now = Date.now();
-        this.announced = this.announced.filter((entry) => now - entry.at < 15_000);
-        const mine = this.announced.findIndex((entry) => entry.title === title);
-        if (mine >= 0) {
-          this.announced.splice(mine, 1);
-          return;
-        }
         toast.success(`Card created: ${title || "New card"}`);
         return;
       }
@@ -277,7 +357,11 @@ export class OrbitApp {
         toast.info(`${ticket ? `#${ticket.number} ${ticket.title}` : "Card"} → ${text(change.data.to)}`);
         return;
       case "ticket_updated": {
-        const fields = change.data.fields && typeof change.data.fields === "object" ? Object.keys(change.data.fields).join(", ") : "";
+        // An edit's event names the fields it changed as its keys, beside who made it.
+        const fields = Object.keys(change.data)
+          .filter((key) => !WHO.has(key))
+          .map((key) => key.replace(/_/g, " "))
+          .join(", ");
         toast.info(`${ticket ? `#${ticket.number}` : "Card"} updated${fields ? `: ${fields}` : ""}`);
         return;
       }
@@ -359,11 +443,6 @@ export class OrbitApp {
   }
 
   // ------------------------------------------------------------------ UI
-
-  /** A card the person is about to add, whose screen says so itself: the board's own "Card created" stays quiet for it. */
-  announceOwnCard(title: string): void {
-    this.announced.push({ title, at: Date.now() });
-  }
 
   closePopovers(): void {
     const ui = this.ui.getState();

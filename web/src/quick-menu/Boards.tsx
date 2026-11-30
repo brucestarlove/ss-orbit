@@ -1,4 +1,4 @@
-// Quick menu: the Pinned and Recent sections. A board row opens the board
+// Quick menu: the Pinned Boards and Recent Boards sections. A board row opens the board
 // and says what's happening on it (an agent waiting or working, else when it
 // was last active); its pin moves it between the two.
 
@@ -27,7 +27,6 @@ function BoardRow({ board }: { board: MenuBoard }) {
             </span>
           </span>
           <span className="qm-board-meta">
-            <span className="qm-board-place">{`${adapter.placeLabel} \u00b7 `}</span>
             <span className="qm-activity" data-state={live?.state}>
               {live ? live.words : board.lastActiveAt ? `active ${ago(board.lastActiveAt, s.now)}` : "not opened yet"}
             </span>
@@ -55,7 +54,7 @@ export function PinnedBody() {
   const { s, view } = useMenu();
   if (view.pinnedBoards.length) return <BoardList key="list-pinned" name="list-pinned" boards={view.pinnedBoards} />;
   if (!s.loaded) return <Empty key="empty-pinned" name="empty-pinned" words="Looking for your boards." />;
-  return <Empty key="empty-pinned" name="empty-pinned" words={s.boards.length ? "Nothing pinned yet. Pin a board in Recent with its pin, and it stays here." : "Nothing pinned yet. Create a board, then pin it here."} />;
+  return <Empty key="empty-pinned" name="empty-pinned" words={s.boards.length ? "Nothing pinned yet. Pin a board in Recent Boards with its pin, and it stays here." : "Nothing pinned yet. Create a board, then pin it here."} />;
 }
 
 export function RecentBody() {

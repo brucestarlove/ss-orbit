@@ -3,24 +3,52 @@
 // boards, sessions and ways to go somewhere.
 //
 // Whether it's open is the UI store's `popover`, so one topbar popover is
-// open at a time: opening the menu closes Notes For You, and the reverse.
+// open at a time: opening the menu closes New Card, and the reverse.
 
-import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { features } from "../config.ts";
+import { safeLink } from "../lib/host-link.ts";
 import { buildHash } from "../lib/routes.ts";
-import { useBoard, useOrbit, useUi } from "../orbit/context.tsx";
+import type { Board } from "../../../src/core/model.ts";
+import { useBoard, useCurrentBoard, useOrbit, useUi } from "../orbit/context.tsx";
+import { errorMessage } from "../ui/toast.ts";
 import { boardColour } from "./colour.ts";
-import type { CapturedCard, MenuBoard, MenuSession, QuickMenuAdapter } from "./model.ts";
+import type { MenuBoard, MenuLink, MenuSession, QuickMenuAdapter, QuickMenuLinks } from "./model.ts";
 
 // The menu itself loads when first opened (the build's warm-up fetches it once
 // the board is up), so the board paints sooner.
 const QuickMenuCard = lazy(() => import("./QuickMenuCard.tsx").then((m) => ({ default: m.QuickMenuCard })));
+const BoardNotes = lazy(() => import("./BoardNotes.tsx"));
 
 /**
- * Where the Nebula row goes. A board doesn't know its Nebula project yet
- * (boards have no `project_id` yet), so it opens Nebula's home.
+ * Nebula's app: where a board's default link, Notes in Nebula, goes. A board
+ * doesn't know its Nebula project yet, so it opens the app's home.
  */
-export const NEBULA_URL = "https://nebula.starscape.app/";
+export const NEBULA_URL = "https://nebula.starscape.app/app";
+
+/** What a board whose links were never changed shows: one link, Notes in Nebula. The core stores nothing for it. */
+const DEFAULT_LINKS: MenuLink[] = [{ id: "nebula", name: "Notes in Nebula", url: NEBULA_URL }];
+
+/**
+ * The links of the board in view, and how a change to them is saved: the whole
+ * list replaces the board's, and the board the server answered with is shown at
+ * once. A refusal rejects with the server's words (the editor shows them under
+ * its card), so no toast.
+ */
+function boardLinks(app: ReturnType<typeof useOrbit>, board: Board | undefined): QuickMenuLinks {
+  if (!board) return { items: null, save: () => Promise.reject(new Error("Open a board to change its links.")) };
+  const id = board.id;
+  return {
+    items: board.links ?? DEFAULT_LINKS,
+    async save(next) {
+      try {
+        app.upsertBoard(await app.client.boards.update(id, { links: next.map(({ id: linkId, name, url }) => ({ id: linkId, name, url })) }));
+      } catch (error) {
+        throw new Error(errorMessage(error), { cause: error });
+      }
+    }
+  };
+}
 
 /** This Orbit's place in pins. Place names come later; for now every pin is this computer's. */
 const PLACE = "this-computer";
@@ -29,20 +57,8 @@ const PLACE = "this-computer";
 const CARD_ID = "quickMenuCard";
 const LOGO_ID = "brandFocusBtn";
 
-/** The place's words: this computer when the app runs here, else the server's name. */
-function placeLabel(hostname = location.hostname): string {
-  return ["localhost", "127.0.0.1", "::1", "[::1]", ""].includes(hostname) ? "This computer" : hostname;
-}
-
 const boardHash = (slug: string): string => buildHash({ boardSlug: slug, view: "board", ticketId: "", tab: "" });
 const sessionHash = (s: MenuSession): string => (s.card ? buildHash({ boardSlug: s.board.slug, view: "ticket", ticketId: s.card.id, tab: "" }) : boardHash(s.board.slug));
-
-/** Where a key press is typing: a field, a menu's search, an editor. The shortcut leaves those alone. */
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  if (target instanceof HTMLInputElement) return !["button", "checkbox", "radio", "range", "color", "file", "submit", "reset", "image"].includes(target.type);
-  return Boolean(target.closest("textarea, select, [contenteditable]:not([contenteditable=\"false\"]), [role=\"textbox\"], [role=\"combobox\"]"));
-}
 
 /** The logo: it opens the quick menu, and closes it again. */
 export function QuickMenuLogo() {
@@ -58,7 +74,6 @@ export function QuickMenuLogo() {
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls={CARD_ID}
-      aria-keyshortcuts="n"
       onClick={(event) => {
         // No stopPropagation: other popovers close on this click.
         event.preventDefault();
@@ -80,37 +95,24 @@ export function QuickMenu() {
   const app = useOrbit();
   const open = useUi((s) => s.popover === "quick-menu");
   const boardId = useBoard((s) => s.boardId);
+  const board = useCurrentBoard();
+  // Inside the Suite the host names its own home; anywhere else the link is the menu's own, to Starscape's Suite.
+  const home = safeLink(useBoard((s) => s.data?.host?.home_url));
   // Once opened it stays in the page, so its close can fade.
   const [opened, setOpened] = useState(false);
   if (open && !opened) setOpened(true);
-  // The shortcut opens the menu with its title field focused; the logo doesn't ask for that.
-  const [fieldAsked, setFieldAsked] = useState(false);
-  if (!open && fieldAsked) setFieldAsked(false);
-
-  // N, when nothing is being typed and nothing else is in front, makes a card from anywhere.
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "n" && event.key !== "N") return;
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat || event.isComposing) return;
-    if (isTyping(event.target)) return;
-    const ui = app.ui.getState();
-    if (ui.helpOpen || ui.cardMenu || document.querySelector("dialog[open], .attachment-lightbox-panel")) return;
-    event.preventDefault();
-    if (ui.popover === "quick-menu") {
-      document.querySelector<HTMLElement>(`#${CARD_ID} .qm-new-title`)?.focus();
-      return;
-    }
-    setFieldAsked(true);
-    app.ui.setState({ popover: "quick-menu" });
-  });
-  useEffect(() => {
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
   const adapter: QuickMenuAdapter = {
     app: "orbit",
     place: PLACE,
-    placeLabel: placeLabel(),
     nebulaUrl: NEBULA_URL,
+    suite: {
+      ...(home ? { home } : {}),
+      viaHost: (url) => {
+        app.host?.open(url);
+        return Boolean(app.host);
+      }
+    },
+    links: boardLinks(app, board),
     currentBoardId: boardId || null,
     // Reads go straight to the client, not through app.call: the menu reads
     // every 30 seconds while open and says a failure itself, so no toast.
@@ -128,21 +130,21 @@ export function QuickMenu() {
     sessionHref: sessionHash,
     openBoard: (board) => void app.navigate({ boardSlug: board.slug, boardId: board.id, view: "board" }),
     openSession: (s) => void app.navigate(s.card ? { boardSlug: s.board.slug, boardId: s.board.id, view: "ticket", ticketId: s.card.id } : { boardSlug: s.board.slug, boardId: s.board.id, view: "board" }),
-    capture: {
-      focusField: fieldAsked,
-      // Straight to the client, as the reads above: the row says a refusal itself, in the menu.
-      getBoard: async () => (await app.client.capture.get()).board?.id ?? null,
-      setBoard: async (id) => {
-        await app.client.capture.set(id);
-      },
-      add: async (title, boardId): Promise<CapturedCard> => {
-        // The row's own toast names the card; the board's "Card created" would say it twice.
-        app.announceOwnCard(title);
-        const made = await app.client.capture.add({ title, board: boardId });
-        return { id: made.ticket.id, boardId: made.ticket.board_id, boardSlug: made.board, ref: made.ref };
-      },
-      open: (card) => void app.navigate({ boardSlug: card.boardSlug, boardId: card.boardId, view: "ticket", ticketId: card.id })
-    }
+    // Orbit's own row under the title bar: the board's notes. It loads on demand; its stand-in
+    // holds its height so the sections don't move when it arrives.
+    headRow: boardId ? (
+      <Suspense
+        fallback={
+          <div className="qm-notes qm-notes--holding" aria-hidden="true">
+            <div className="qm-notes-field">
+              <div className="qm-notes-line">{"\u00a0"}</div>
+            </div>
+          </div>
+        }
+      >
+        <BoardNotes />
+      </Suspense>
+    ) : null
   };
   return (
     <div id="quickMenu" className="qm-mount">

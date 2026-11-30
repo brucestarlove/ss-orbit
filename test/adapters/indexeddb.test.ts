@@ -15,7 +15,7 @@ let databases = 0;
 const at = (n: number): string => new Date(Date.UTC(2026, 0, 1, 0, 0, n)).toISOString();
 
 function boardRecord(id: string, slug: string): Board {
-  return { id, slug, name: slug, repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at(0), updated_at: at(0) };
+  return { id, slug, name: slug, repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at(0), updated_at: at(0), links: null };
 }
 
 function newTicket(id: string, boardId: string, stateId: string): NewTicket {

@@ -16,7 +16,6 @@ import {
   MCP_MAIN_APPS,
   MCP_MORE_APPS,
   MCP_OTHER_APP,
-  REMOTE_ONLY_APPS_LINE,
   connectSentence,
   connectSetupOptions,
   isLoopbackHost,
@@ -271,7 +270,6 @@ function McpSteps({ deployment, remote }: { deployment: Deployment; remote: stri
           <input id="mcpAgentNameInput" value={agentName} autoComplete="off" spellCheck={false} onChange={(event) => setAgentName(event.currentTarget.value)} />
         </label>
       </div>
-      <p className="sheet-note">{REMOTE_ONLY_APPS_LINE}</p>
       <p className="sheet-lead" data-mcp-helper="">
         {chosen.where}
       </p>

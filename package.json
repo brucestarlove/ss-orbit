@@ -1,6 +1,6 @@
 {
   "name": "@starlove/orbit",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Starscape Orbit: a local-first kanban board for people and their AI agents.",
   "license": "AGPL-3.0",
   "type": "module",
@@ -115,8 +115,8 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
     "@rolldown/plugin-babel": "0.2.4",
-    "@starlove/ui": "^3.4.1",
-    "@starlove/ui-react": "3.4.1",
+    "@starlove/ui": "^3.4.2",
+    "@starlove/ui-react": "3.4.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.5",

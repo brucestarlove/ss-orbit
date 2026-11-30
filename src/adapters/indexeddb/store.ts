@@ -27,7 +27,7 @@ import { OrbitError } from "../../core/errors.ts";
 import { changeOf } from "../../core/model.ts";
 import type { Board, BoardChange, Id, RegisteredBoard } from "../../core/model.ts";
 import type { BlobStore, BoardDirectory, BoardStore, BoardWriter, OrbitStore } from "../../store/types.ts";
-import { byCodePoint, emptyTables, reader, writer } from "../memory/board.ts";
+import { byCodePoint, copyBoard, emptyTables, reader, writer } from "../memory/board.ts";
 import type { Tables, WriteLog } from "../memory/board.ts";
 import { createIndexedDbBlobStore } from "./blobs.ts";
 import { BOARDS, HEADS, ROWS, SETTINGS, openDatabase, rowRange, transact } from "./database.ts";
@@ -306,7 +306,7 @@ export async function openIndexedDbStore(options: IndexedDbStoreOptions = {}): P
       if (existing.some((entry) => entry.id === board.id)) throw new OrbitError("duplicate_id");
       if (slugTaken(board.slug)) throw new OrbitError("board_slug_taken");
       const base = emptyTables();
-      base.board = { ...board };
+      base.board = copyBoard(board);
       const empty: Snapshot = { revision: 0, seq: 0, tables: emptyTables(), seqs: new Map() };
       const { draft } = await runWrite(board.id, base, slugTaken, seed);
       const changes = changesOf(board.id, empty, draft);

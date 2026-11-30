@@ -38,7 +38,7 @@ registerBlobConformance({ describe, it }, "sqlite", async () => {
   for (const id of ["b1", "b2"]) {
     const at = new Date(0).toISOString();
     await store.boards.create(
-      { id, slug: id, name: id, repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at, updated_at: at },
+      { id, slug: id, name: id, repo_url: "", default_branch: "main", project_notes: "", agent_instructions: "", ai_enabled: 1, created_at: at, updated_at: at, links: null },
       () => Promise.resolve()
     );
   }

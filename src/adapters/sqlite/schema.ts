@@ -273,7 +273,13 @@ CREATE TRIGGER tickets_drop_document AFTER DELETE ON tickets BEGIN
   DELETE FROM search WHERE rowid = old.number;
 END;
 
--- What this file knows about itself: the search index's version.
+-- What this file knows about itself: the search index's version, and the
+-- board's links (key 'links', a JSON list; no row while they were never
+-- changed). The links are part of the board's record, kept here rather than
+-- in a column of board so the file's schema and SCHEMA_VERSION stay as they
+-- were: an older Orbit still opens the file, leaves this row alone, and
+-- simply doesn't show the links. They travel with the file into its backups
+-- and copies. A column can take them in the next change of schema.
 CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL

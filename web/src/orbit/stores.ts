@@ -25,7 +25,7 @@ export interface BoardState {
   stream: StreamState;
 }
 
-export type Popover = "board-menu" | "create" | "notes" | "quick-menu" | null;
+export type Popover = "board-menu" | "create" | "quick-menu" | null;
 export type BoardMenuPane = "list" | "new" | "export";
 
 export interface CardMenu {
